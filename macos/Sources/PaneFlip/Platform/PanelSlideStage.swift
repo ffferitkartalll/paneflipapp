@@ -6,9 +6,9 @@ import QuartzCore
 /// runs: a window that turns up while the island's front card moves disturbs the island for a few frames.
 /// The animation runs in the render server, not in the app: it does not stutter when the app is busy.
 final class PanelSlideStage: SlideStaging {
-    /// The hand-over to the real window starts this far into the slide (of its settling time), while the picture is
-    /// all but at rest: the last part of a spring only creeps.
-    static let handOver = 0.7
+    /// The hand-over to the real window starts once the slide has settled (of its settling time): a picture still creeping is between two pixels and drawn blurred,
+    /// and the text sharpened as the window came through (measured on the owner's display at 0.7).
+    static let handOver = 1.0
     /// When, as a part of the slide's duration, the real window is brought forward.
     static let bringForwardAt = 0.4
     /// The pictures give way to the real windows with a short fade: the real window is active and has its own
@@ -19,6 +19,10 @@ final class PanelSlideStage: SlideStaging {
 
     private let screens: ScreenProviding
     private let panels: StagePanels
+    /// The pictures of this zone (top-left origin) slide on this panel: the zone's own edge goes just above it, where it stays (`ZoneFrames.lift`).
+    var onBegin: ((_ zone: CGRect, _ panel: Int) -> Void)?
+    /// The pictures of this zone are gone: its edge goes back among the windows (`ZoneFrames.lower`).
+    var onEnd: ((_ zone: CGRect) -> Void)?
 
     init(screens: ScreenProviding, panels: StagePanels) {
         self.screens = screens
@@ -51,6 +55,7 @@ final class PanelSlideStage: SlideStaging {
         let layers = pictures.enumerated().map { index, picture in layer(picture, in: zone, shiftedBy: CGFloat(index - current) * zone.width) }
         layers.forEach { clip.addSublayer($0) }
         root.addSublayer(clip)
+        onBegin?(zone, panels.panel(for: screen).windowNumber)
         let slide = Running(clip: clip, zone: zone, forward: true, completion: {})
         slide.started = true
         running = slide
@@ -152,6 +157,7 @@ final class PanelSlideStage: SlideStaging {
         clip.addSublayer(out)
         clip.addSublayer(into)
         root.addSublayer(clip)
+        onBegin?(zone, panels.panel(for: screen).windowNumber)
         let slide = Running(clip: clip, zone: zone, forward: forward, completion: completion)
         slide.items = [.init(layer: out, restLeft: -side * zone.width), .init(layer: into, restLeft: 0)]
         running = slide
@@ -208,6 +214,7 @@ final class PanelSlideStage: SlideStaging {
                 // Carried on meanwhile: the slide is not over.
                 guard slide.generation == generation, slide.fading else { return }
                 slide.clip.removeFromSuperlayer()
+                self?.onEnd?(slide.zone)
                 if self?.running === slide { self?.running = nil }
                 slide.completion()
             }

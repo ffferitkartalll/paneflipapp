@@ -113,6 +113,13 @@ jobs:
       - name: Sign and pack
         run: |
           app="$RUNNER_TEMP/build/Build/Products/Release/PaneFlip.app"
+          # Nested code is signed before the app that holds it, or the app's strict check fails. The helper keeps the debugger
+          # entitlement it loads the payload with (no root); the payload has none.
+          codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" \
+            "$app/Contents/MacOS/PaneFlipDockPayload.dylib"
+          codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" \
+            --entitlements "$GITHUB_WORKSPACE/macos/Config/PaneFlipDockInstaller.entitlements" \
+            "$app/Contents/MacOS/PaneFlipDockInstaller"
           # The same certificate for every release keeps the app's identity, so the permissions macOS gave it stay.
           codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" "$app"
           codesign --verify --strict "$app"

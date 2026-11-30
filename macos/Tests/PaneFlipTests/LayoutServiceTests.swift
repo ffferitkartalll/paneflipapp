@@ -204,9 +204,6 @@ final class LayoutServiceTests: XCTestCase {
     func testWhatIsDoneInTheNewLayoutNeverReachesTheOldOne() {
         let repository = LayoutRepository(store: MemoryDocumentStore())
         let memory = StackMemory(store: MemoryDocumentStore())
-        let coordinator = StackCoordinator(windows: FakeWindowSystem(), memory: memory,
-                                           settings: AppSettings(storage: StubSettingsStorage()), apps: FakeApps())
-        let service = LayoutService(repository: repository, memory: memory, coordinator: coordinator, screens: FakeScreens())
         let first = repository.addLayout(for: "screen")
         let other = repository.addLayout(for: "screen")
         let (one, two) = (first.root.leafIDs[0], other.root.leafIDs[0])

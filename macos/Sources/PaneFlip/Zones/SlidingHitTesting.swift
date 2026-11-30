@@ -5,5 +5,5 @@ import SwiftUI
 struct SlidingHitTesting: ViewModifier {
     let model: ZoneWindowsModel
 
-    func body(content: Content) -> some View { content.allowsHitTesting(!model.sliding) }
+    func body(content: Content) -> some View { content.allowsHitTesting(!model.ignoresPointer) }
 }

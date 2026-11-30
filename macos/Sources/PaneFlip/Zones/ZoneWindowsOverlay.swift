@@ -43,6 +43,8 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
     /// The way the fingers went toward where the grid is heading, with its speed: a fast flick that way goes on as far as a long swipe does, as between the windows of a zone.
     private var leadScrub = ScrubGesture()
     /// Moves the pictures (`ZoneWindowsModel.appear`): where they are now is its value, so that whatever comes in the middle (the fingers, the shortcut, a click) goes on from there.
+    /// Each slide counts: only the end of the last one frees the pointer.
+    private var slideRun = 0
     private lazy var driver = AppearDriver { [weak self] in self?.model?.appear = $0 }
     /// Counts the times the grid began to close: the end of a closing slide that was taken back does nothing.
     private var closeRun = 0
@@ -59,6 +61,12 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
     private static let reorder = Animation.smooth(duration: 0.25)
     /// An app that does not answer in time does not hold the grid back for good.
     private static let waitForWindows: TimeInterval = 0.3
+
+    /// The zone's own edge goes above the grid and follows the front card (`ZoneFrames.follow`): the window number of its panel, which the grid's goes just below.
+    var onEdgeFollow: ((UUID, ZoneEdgeFollow) -> Int?)?
+    var onEdgeStop: ((UUID) -> Void)?
+    /// The edge the zones carry (`CardEdgePicturing`), when they do: the cards have the same.
+    var edges: CardEdgePicturing?
 
     init(coordinator: StackCoordinator, screens: ScreenProviding, source: ZoneCardSource, snapshots: WindowSnapshotting, planner: ZonePlanner, mover: WindowMover,
          refresher: ZoneRefreshing, gapOf: @escaping (ScreenInfo) -> CGFloat) {
@@ -139,7 +147,9 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
         model.size = frame.size
         model.gap = screen.map(gapOf) ?? 0
         model.front = cards.first(where: \.isActive)?.id
+        model.edges = edges
         model.highlighted = model.front ?? cards.first?.id
+        model.sliding = true   // the pointer is ignored until the grid is open
         for (id, picture) in pictures {
             model.pictures["w\(id)"] = picture
             model.origins["w\(id)"] = CGRect(x: picture.frame.minX - stack.rect.minX, y: picture.frame.minY - stack.rect.minY, width: picture.frame.width, height: picture.frame.height)
@@ -163,7 +173,18 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
         host.sizingOptions = []
         panel.contentView = host
         panel.setFrame(placement.panel, display: true)
-        panel.orderFrontRegardless()
+        // The zone's edge follows the front card, the very same edge from over the window to the card's place: the grid goes just below it.
+        model.edgeCard = model.edges != nil ? model.front : nil
+        let zoneAX = stack.rect
+        let follow = ZoneEdgeFollow(area: zoneAX, grid: model, cardID: model.edgeCard ?? "") { [weak model] in
+            model?.edgeCardFrame.map { ($0.rect.offsetBy(dx: zoneAX.minX, dy: zoneAX.minY), $0.radius, model?.appear ?? 0) }
+        }
+        if model.edgeCard != nil, let edge = onEdgeFollow?(zone, follow) {
+            panel.order(.below, relativeTo: edge)
+        } else {
+            model.edgeCard = nil
+            panel.orderFrontRegardless()
+        }
         self.panel = panel
         self.model = model
         coordinator.switchLocked = true   // from now on only a click on a card switches the windows of the zone
@@ -225,7 +246,14 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
     }
 
     private func slide(_ model: ZoneWindowsModel, to value: CGFloat, then: @escaping () -> Void = {}) {
-        driver.slide(to: value, then: then)
+        slideRun += 1
+        let mine = slideRun
+        model.sliding = true
+        if value < 1 { model.hovered = nil; model.pointed = nil }
+        driver.slide(to: value) { [weak self, weak model] in
+            if let self, slideRun == mine, value >= 1 { model?.sliding = false }
+            then()
+        }
     }
 
     // MARK: Led by the fingers
@@ -297,7 +325,13 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
     private func setAppear(_ value: CGFloat, of model: ZoneWindowsModel) { driver.follow(to: value) }
 
     /// The pictures stop where they are, in the middle of a slide: the fingers have them from there.
-    private func hold(_ model: ZoneWindowsModel) { driver.hold() }
+    private func hold(_ model: ZoneWindowsModel) {
+        driver.hold()
+        slideRun += 1   // a slide that ends meanwhile does not free the pointer: the fingers have the cards
+        model.sliding = true
+        model.hovered = nil
+        model.pointed = nil
+    }
 
     // MARK: Closing
 
@@ -377,6 +411,7 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
         }
         release()
         panel?.orderOut(nil)
+        if let zone, model?.edgeCard != nil { onEdgeStop?(zone) }
         panel = nil
         model = nil
         zone = nil

@@ -8,8 +8,13 @@ struct LayoutGridGhostView: View {
     /// The card grows to its lifted size as it is taken up, not at once.
     @State private var taken = false
     var body: some View {
-        ZoneWindowsCard(model: ghost.model, card: ghost.card, size: ghost.size, showsPicture: ghost.showsPicture)
-            .scaleEffect(taken && ghost.lifted ? 1.04 : 1)
+        let grown: CGFloat = taken && ghost.lifted ? 1.04 : 1
+        let picture = ghost.showsPicture ? ghost.model.pictures[ghost.card.id] : nil
+        ZoneWindowsCard(model: ghost.model, card: ghost.card, size: ghost.size, showsPicture: ghost.showsPicture, edgeOutside: true)
+            .scaleEffect(grown)
+            // The edge and the shadow of every card (`CardGlideEdge`), at the size it has, never scaled with the card.
+            .modifier(CardGlideEdge(model: ghost.model, card: ghost.card.id, size: CGSize(width: ghost.size.width * grown, height: ghost.size.height * grown),
+                                    radius: ZoneWindowsCard.radius(of: picture, in: ghost.size) * grown))
             .animation(.easeOut(duration: 0.15), value: taken && ghost.lifted)
             .position(ghost.at)
             .allowsHitTesting(false)

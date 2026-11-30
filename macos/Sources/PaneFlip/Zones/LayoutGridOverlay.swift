@@ -106,6 +106,12 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
     private var wheelSteps = WheelSteps()
     private lazy var wheelIdle = WheelIdle { [weak self] in self?.endWheelSwipe() }
 
+    /// The zones' own edges go above the grid and follow their front cards (`ZoneFrames.follow`): the window number of a zone's panel, which its display's grid goes just below.
+    var onEdgeFollow: ((UUID, ZoneEdgeFollow) -> Int?)?
+    var onEdgeStop: ((UUID) -> Void)?
+    /// The edge the zones carry (`CardEdgePicturing`), when they do: the cards have the same.
+    var edges: CardEdgePicturing?
+
     init(coordinator: StackCoordinator, screens: ScreenProviding, source: ZoneCardSource, snapshots: WindowSnapshotting, planner: ZonePlanner, mover: WindowMover,
          refresher: ZoneRefreshing, gapOf: @escaping (ScreenInfo) -> CGFloat, gain: @escaping () -> CGFloat, deskRect: @escaping (CGRect) -> CGRect,
          wheelMode: @escaping () -> WheelMode?) {
@@ -224,6 +230,7 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
     /// The pictures stop where they are, in the middle of a slide: the fingers have them from there.
     private func hold() {
         driver.hold()
+        displays.forEach { $0.model.zones.forEach { $0.model.releaseAccent(after: 0) } }
         cancelCarry()   // the cards go inert under the fingers: a card in the air would never be let go
         setSliding(true)
     }
@@ -274,6 +281,7 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         // The display the grid was asked for on has the search bar (and the room for it): the one the pointer was on, else the first.
         let searching = plans.firstIndex { screens.flip($0.screen.cocoaFrame).insetBy(dx: -2, dy: -2).contains(triggerPoint) } ?? 0
         displays = plans.enumerated().map { makeDisplay($1, pictures: pictures, searching: $0 == searching) }
+        displays.forEach(show)
         updateSearchCounts()
         coordinator.switchLocked = true
         let mine = run
@@ -310,6 +318,7 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
             grid.size = zone.rect.size
             grid.gap = gap
             grid.front = zone.cards.first(where: \.isActive)?.id
+            grid.edges = edges
             // Only the zone that has the focus marks its card with the focus.
             grid.tracksFocus = zone.id == coordinator.focusedZoneID
             grid.highlighted = grid.tracksFocus ? grid.front ?? zone.cards.first?.id : nil
@@ -350,7 +359,6 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         host.sizingOptions = []
         panel.contentView = host
         panel.setFrame(frame, display: true)
-        panel.orderFrontRegardless()
         return LayoutGridDisplay(screen: plan.screen, frame: screens.flip(plan.screen.cocoaFrame), area: area, offset: plan.offset, model: model, panel: panel)
     }
 
@@ -407,6 +415,31 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
             revealOffView()
             coordinator.holdsStill = true   // a window closed from a card turns it into the card of a closed window
         }
+    }
+
+    /// Puts a display's grid on screen, just below the zones' own edges, which go above it and follow the front cards (`ZoneEdgeView`): the very same edges, from over the
+    /// windows to the cards' places.
+    private func show(_ display: LayoutGridDisplay) {
+        let grid = display.model, area = display.area
+        var lowest: Int?
+        for zone in grid.zones where zone.model.edges != nil {
+            let model = zone.model
+            model.edgeCard = model.front
+            let follow = ZoneEdgeFollow(area: display.frame, grid: model, cardID: model.edgeCard ?? "") { [weak grid, weak model] in
+                guard let grid, let model, let card = model.edgeCardFrame else { return nil }
+                // As `LayoutGridView` places the zone's grid: scrolled by `shift`, made lower for the search bar (`GridMakesRoom`), in the usable area.
+                let appear = grid.appear, squeeze = 1 - (1 - grid.gridScale) * appear
+                let x = zone.rect.minX + card.rect.minX - grid.shift
+                let y = grid.blockTop + (zone.rect.minY + card.rect.minY - grid.blockTop) * squeeze + grid.room * appear
+                return (CGRect(x: area.minX + x, y: area.minY + y, width: card.rect.width, height: card.rect.height * squeeze), card.radius, appear)
+            }
+            if let number = onEdgeFollow?(zone.id, follow) {
+                if lowest == nil { lowest = number }
+            } else {
+                model.edgeCard = nil
+            }
+        }
+        if let lowest { display.panel.order(.below, relativeTo: lowest) } else { display.panel.orderFrontRegardless() }
     }
 
     private func resume() {
@@ -753,6 +786,7 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         let inGrid = display.model.inGrid(CGPoint(x: point.x - display.area.minX, y: point.y - display.area.minY))
         grab = CGPoint(x: inGrid.x + display.model.shift - home.rect.minX - cell.midX, y: inGrid.y - home.rect.minY - cell.midY)
         carrying = (card, home.id, zone.pictures[card.id], cell.size)
+        displays.forEach { $0.model.zones.forEach { $0.model.holdAccent() } }   // no frame while a card is carried, in any zone
         shown = (cell.size, LayoutGridGhost.fits(zone.pictures[card.id], in: cell.size))
         edge = nil
         carryTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.carryTick() }
@@ -857,6 +891,8 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         move.index = index
         if move.target != move.origin { moves.append(move) }
         zone.model.pictures[carried.card.id] = carried.picture
+        // The window that has the focus keeps the frame that shows it, in whichever zone it is put.
+        if let from = zoneModel(carried.zone) { zone.model.takeFocus(of: carried.card.id, from: from) }
         // The card is taken out of the zone it leaves while it is still hidden there: it leaves no silhouette.
         reload(carried.zone)
         reload(zone.id)
@@ -882,6 +918,7 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
     /// The mouse is let go: the card stays where it was put. Let go off every display, it goes back to its zone.
     private func endCarry() {
         guard let carried = carrying else { return }
+        displays.forEach { $0.model.zones.forEach { $0.model.settle(for: ZoneWindowsModel.landing) } }   // nothing is under the pointer while the card settles
         let off = display(at: screens.pointerAX) == nil
         carryTimer?.invalidate()
         carryTimer = nil
@@ -1042,6 +1079,9 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
             mover.flush {}
         }
         displays.forEach { $0.panel.orderOut(nil) }
+        for display in displays {
+            for zone in display.model.zones where zone.model.edgeCard != nil { onEdgeStop?(zone.id) }
+        }
         release()
         displays = []
         phase = nil
