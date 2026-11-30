@@ -30,6 +30,19 @@ targets:
     dependencies:
       - package: PaneFlip
         product: PaneFlipCore
+      # The Dock payload and the tool that loads it: arm64e, as the Dock is. Both stand next to the app in Contents/MacOS.
+      - target: PaneFlipDockInstaller
+        link: false
+        embed: true
+        codeSign: false
+        copy:
+          destination: executables
+      - target: PaneFlipDockPayload
+        link: false
+        embed: true
+        codeSign: false
+        copy:
+          destination: executables
     settings:
       base:
         PRODUCT_NAME: PaneFlip
@@ -68,6 +81,43 @@ targets:
           PRODUCT_NAME: PaneFlip Debug
           PRODUCT_BUNDLE_IDENTIFIER: $(PANEFLIP_BUNDLE_ID).debug
           INFOPLIST_KEY_CFBundleDisplayName: PaneFlip Debug
+
+  # Loads the payload into the Dock. arm64e, as the Dock is, with the debugger entitlement: it needs no root. It is not linked into
+  # the app; a post-build copy puts it next to the app's executable.
+  PaneFlipDockInstaller:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/PaneFlipDockInstaller
+    settings:
+      base:
+        PRODUCT_NAME: PaneFlipDockInstaller
+        ARCHS: arm64e
+        ONLY_ACTIVE_ARCH: NO
+        CLANG_ENABLE_OBJC_ARC: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "PaneFlip Local Development"
+        CODE_SIGN_ENTITLEMENTS: Config/PaneFlipDockInstaller.entitlements
+        ENABLE_HARDENED_RUNTIME: NO
+        OTHER_LDFLAGS: "-framework Cocoa"
+
+  # The payload the Dock loads: it takes the shadow and the one-point outline off other apps' windows. arm64e too, as the Dock is.
+  PaneFlipDockPayload:
+    type: library.dynamic
+    platform: macOS
+    sources:
+      - path: Sources/PaneFlipDockPayload
+    settings:
+      base:
+        PRODUCT_NAME: PaneFlipDockPayload
+        EXECUTABLE_PREFIX: ""   # PaneFlipDockPayload.dylib, not libPaneFlipDockPayload.dylib
+        ARCHS: arm64e
+        ONLY_ACTIVE_ARCH: NO
+        CLANG_ENABLE_OBJC_ARC: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "PaneFlip Local Development"
+        ENABLE_HARDENED_RUNTIME: NO
+        OTHER_LDFLAGS: "-framework AppKit -framework CoreGraphics"
 
   # Logic tests of the app layer. The app is not launched: the tests compile the services and the ports they use
   # directly and drive them with fakes (Tests/PaneFlipTests/Fakes).
@@ -126,6 +176,9 @@ targets:
       - path: Sources/PaneFlip/Snap/DividerMouseView.swift
       - path: Sources/PaneFlip/Snap/WindowDragCheck.swift
       - path: Sources/PaneFlip/Platform/TaskDeadline.swift
+      - path: Sources/PaneFlip/Platform/DockPayloadInstalling.swift
+      - path: Sources/PaneFlip/Platform/DockProcessWatching.swift
+      - path: Sources/PaneFlip/Platform/DockPayloadService.swift
       - path: Sources/PaneFlip/Zones/AppearDriver.swift
       - path: Sources/PaneFlip/Platform/KeyStateProviding.swift
       - path: Sources/PaneFlip/Platform/SnapTrigger+KeyState.swift
@@ -160,6 +213,12 @@ targets:
       - path: Sources/PaneFlip/Zones/LayoutGridGhost.swift
       - path: Sources/PaneFlip/Zones/ZoneCardCarrying.swift
       - path: Sources/PaneFlip/Zones/ZoneWindowsModel.swift
+      - path: Sources/PaneFlip/Zones/CardEdge.swift
+      - path: Sources/PaneFlip/Snap/ZoneCorner.swift
+      - path: Sources/PaneFlip/Zones/CardEdgePicture.swift
+      - path: Sources/PaneFlip/Zones/CardEdgePicturing.swift
+      - path: Sources/PaneFlip/Zones/CardEdgePicture+Image.swift
+      - path: Sources/PaneFlip/Zones/CardEdgePictures.swift
       - path: Sources/PaneFlip/Zones/LayoutGridZone.swift
       - path: Sources/PaneFlip/Island/IslandCardAction.swift
       - path: Sources/PaneFlip/Island/IslandCornerAction.swift

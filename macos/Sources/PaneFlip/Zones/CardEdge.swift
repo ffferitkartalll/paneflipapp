@@ -8,6 +8,11 @@ enum CardEdge {
     static let shadow = Color(light: .black.opacity(0.3), dark: .black.opacity(0.5))
     /// What the plain shape that casts the shadow is filled with: it shows through a card that is not opaque.
     static let ground = Color.canvas
+    /// The blur of the shadow and how far it falls below the card.
+    static let shadowRadius: CGFloat = 16
+    static let shadowY: CGFloat = 5
+    /// Room round a card for the blur of its shadow and its drop.
+    static let margin = 2 * shadowRadius + shadowY
 
     /// The round buttons over the picture of a card (the notch's cards, the layout cards of the settings): dark with a light picture on them, light in the light appearance.
     static func buttonFill(hover: Bool) -> Color { Color(light: .white.opacity(hover ? 0.9 : 0.7), dark: .black.opacity(hover ? 0.85 : 0.6)) }

@@ -14,7 +14,13 @@ final class AppContainer {
     let windows: WindowSystem
     /// Whether the Mac's System Integrity Protection is off far enough for a payload to be loaded into the Dock, read at every start. The features that need it are on only then;
     /// with it on (or when the system does not say) the app works as it does for everyone.
-    let advancedMode = CSRSystemIntegrity().read()?.allowsDockPayload ?? false
+    let advancedMode: Bool = {
+        #if DEBUG
+        // For trying the app as it is with the protection on, on a Mac where it is off: `defaults write <bundle id> debugPretendSIPOn -bool YES`, then start again.
+        if UserDefaults.standard.bool(forKey: "debugPretendSIPOn") { return false }
+        #endif
+        return CSRSystemIntegrity().read()?.allowsDockPayload ?? false
+    }()
 
     // Services
     let layouts: LayoutService
@@ -32,6 +38,7 @@ final class AppContainer {
     let menuBar: MenuBarController
 
     private let launcher: AppLauncher
+    private let dockPayload: DockPayloadService?
 
     init() {
         let documents = UserDefaultsDocumentStore()
@@ -58,6 +65,9 @@ final class AppContainer {
         coordinator.placementOnly = { windowManagerDefaults?.bool(forKey: "GloballyEnabled") ?? false }
         let stagePanels = StagePanels()
         let capture = ScreenCaptureWindowSnapshots()
+        // With the payload in the Dock the windows of zones have no shadow of their own: the zones carry the edge and the shadow of the grid's cards, and so do the
+        // pictures that slide.
+        let windowShadows: CardEdgePictures? = advancedMode ? CardEdgePictures() : nil
         let slideStage = PanelSlideStage(screens: screens, panels: stagePanels)
         // The swaps of the slides (windows brought forward) run one after another, in the order they were asked for.
         let swapQueue = DispatchQueue(label: "PaneFlip.swap", qos: .userInteractive)
@@ -100,6 +110,11 @@ final class AppContainer {
         engine.add(presenter: island)
         let notches = ZoneNotches(coordinator: coordinator, settings: settings, screens: screens, screensNow: { [unowned engine] in engine.lastScreens }, source: island)
         engine.add(presenter: notches)
+        let frames = windowShadows.map { ZoneFrames(coordinator: coordinator, screens: screens, screensNow: { [unowned engine] in engine.lastScreens }, edges: $0) }
+        // The pictures of a zone's windows slide under the zone's own edge (`ZoneFrames.lift`).
+        slideStage.onBegin = { [weak frames] zone, panel in frames?.lift(zone: zone, above: panel) }
+        slideStage.onEnd = { [weak frames] in frames?.lower(zone: $0) }
+        frames.map { engine.add(presenter: $0) }
         let zoneWindows = ZoneWindowsOverlay(coordinator: coordinator, screens: screens, source: island, snapshots: capture, planner: planner,
                                              mover: WindowMover(windows: windows, background: { DispatchQueue.global(qos: .userInteractive).async(execute: $0) }),
                                              refresher: engine,
@@ -122,6 +137,13 @@ final class AppContainer {
         launchers.isQuiet = { [weak island, weak zoneWindows, weak layoutGrid, coordinator] in
             island?.isOpen != true && zoneWindows?.isShown != true && layoutGrid?.isShown != true && !coordinator.isMoving && !coordinator.switchLocked
         }
+        // The grids' cards take the zones' edges over (`ZoneFrames`) and give them back.
+        zoneWindows.edges = windowShadows
+        zoneWindows.onEdgeFollow = { [weak frames] zone, follow in frames?.follow(zone: zone, follow) }
+        zoneWindows.onEdgeStop = { [weak frames] in frames?.stopFollowing(zone: $0) }
+        layoutGrid.edges = windowShadows
+        layoutGrid.onEdgeFollow = { [weak frames] zone, follow in frames?.follow(zone: zone, follow) }
+        layoutGrid.onEdgeStop = { [weak frames] in frames?.stopFollowing(zone: $0) }
         layoutGrid.isBlocked = { [weak zoneWindows] in zoneWindows?.isShown ?? false }
         layoutGrid.islandShape = { [weak island] in island?.restingFrame(on: $0) }
         layoutGrid.onGlide = { [weak island] screen, to in island?.glide(on: screen, from: nil, to: to) }
@@ -135,8 +157,15 @@ final class AppContainer {
         coordinator.displayOf = { desk.display(of: $0) }
         coordinator.onFocusMoved = { [weak island, weak notches] in island?.focusDidMove(); notches?.zonesDidChange() }
         let motionEnded = coordinator.onMotionEnded
-        coordinator.onMotionEnded = { [weak notches, weak coordinator] in
+        var writePayloadWindows: (() -> Void)?   // set once the payload service exists
+        coordinator.onMotionEnded = { [weak notches, weak frames, weak coordinator, advancedMode] in
             motionEnded?()
+            writePayloadWindows?()   // a window put in a zone is listed for the payload at once, not at its next round
+            // The windows moved: their shadows go again at once, and again over the next second, as the apps raise their windows (some late).
+            if advancedMode {
+                for delay in [0, 0.15, 0.35, 0.6, 1.0] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { DockPayloadService.retag() } }
+            }
+            if coordinator?.isMoving == false { frames?.zonesDidChange() }
             // The notches were left as they were while the windows moved; put right once nothing moves (a swipe's end comes while its pictures still glide).
             if coordinator?.isMoving == false { notches?.zonesDidChange() }
             // The list of windows the photographs are taken from is read again once the windows are at rest, not in the wait of the next swipe.
@@ -273,9 +302,14 @@ final class AppContainer {
             return target != nil && missionControl() ? nil : target
         }
         let mover = WindowMover(windows: windows, background: { DispatchQueue.global(qos: .userInteractive).async(execute: $0) })
+        let scrollStage = PanelScrollStage(screens: screens, panels: stagePanels)
+        // The zones' own edges move with the pictures of the scroll (`ZoneFrames`).
+        scrollStage.onBegin = { [weak frames] fronts, screen, panel in frames?.beginScroll(fronts: fronts, screen: screen, above: panel) }
+        scrollStage.onShift = { [weak frames] in frames?.scroll(by: $0) }
+        scrollStage.onEnd = { [weak frames] in frames?.endScroll() }
         let scroller = StripScroller(screens: screens, planner: planner, viewport: viewport,
                                      settings: settings, coordinator: coordinator, mover: mover, snapshots: capture,
-                                     stage: PanelScrollStage(screens: screens, panels: stagePanels),
+                                     stage: scrollStage,
                                      metronome: DisplayLinkMetronome.start, refresher: engine,
                                      reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
                                      isBusy: { coordinator.placementOnly() || editor.isShown || missionControl() || zoneWindows.isShown || layoutGrid.isShown })
@@ -337,6 +371,7 @@ final class AppContainer {
                 }
             }
             notches.start()
+            frames?.start()
             launchers.start()
             pointerCrossing.start()
             capsLock.remap(settings.values.capsLockAsModifier)
@@ -359,10 +394,23 @@ final class AppContainer {
         }
         engine.onPermissionLost = { [weak launcher] in launcher?.recoverPermissions() }
         self.launcher = launcher
+
+        // The windows of other apps lose their shadows and their one-point outline while the app runs, when the system's protection is off far enough for
+        // the payload to be loaded into the Dock. It restores them by itself when this process ends; a new Dock is found and gets the payload again.
+        if advancedMode, let executable = Bundle.main.executableURL?.resolvingSymlinksInPath().path {
+            dockPayload = DockPayloadService(installer: ProcessDockPayloadInstaller(), dock: RunningDockProcess(),
+                                             owner: DockPayloadOwner(processIdentifier: ProcessInfo.processInfo.processIdentifier, executable: executable),
+                                             ownerFile: DockPayloadService.defaultOwnerFile,
+                                             windowIDs: { memory.boundWindowIDs })
+        } else {
+            dockPayload = nil
+        }
+        writePayloadWindows = { [dockPayload] in dockPayload?.writeWindowIDs(force: false) }
     }
 
     /// Checks permissions, then starts the services (immediately, or once the user has granted them).
     func start() {
+        dockPayload?.start()   // needs no permission, so it does not wait for the launcher's gate
         menuBar.install()
         layouts.migrateKeys()
         layouts.prune()   // drop remembered apps whose zone no longer exists in any layout

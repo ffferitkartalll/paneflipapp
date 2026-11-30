@@ -1,7 +1,8 @@
 import AppKit
 import QuartzCore
 
-/// The scroll's pictures, in one layer that moves as a whole, inside a clip layer cut off at the screen's usable area.
+/// The scroll's pictures, in one layer that moves as a whole, inside a clip layer cut off at the screen's usable area. The zones' own edges (`ZoneFrames`) go just above
+/// the pictures and move with them, in the same transaction (`onBegin`, `onShift`, `onEnd`).
 final class PanelScrollStage: ScrollStaging {
     private let screens: ScreenProviding
     private let panels: StagePanels
@@ -11,6 +12,16 @@ final class PanelScrollStage: ScrollStaging {
     private var visible = CGRect.zero
     /// The screen's panel while it stands among the windows, not above them.
     private var raised: NSPanel?
+    /// The pictures of these front windows (where they stand, top-left origin) are on the screen (top-left origin) in this panel: the zones' edges go above it
+    /// (`ZoneFrames.beginScroll`).
+    var onBegin: ((_ fronts: [CGWindowID: CGRect], _ screen: CGRect, _ panel: Int) -> Void)?
+    /// The pictures have moved this far since they were put on, in the transaction that moves them (`ZoneFrames.scroll(by:)`).
+    var onShift: ((CGFloat) -> Void)?
+    /// The pictures are gone (`ZoneFrames.endScroll`).
+    var onEnd: (() -> Void)?
+    /// How far the pictures have moved, for pictures that join later; the screen and the panel they are on.
+    private var shift: CGFloat = 0
+    private var shown: (screen: CGRect, panel: Int)?
 
     init(screens: ScreenProviding, panels: StagePanels) {
         self.screens = screens
@@ -31,6 +42,9 @@ final class PanelScrollStage: ScrollStaging {
             panel.order(.above, relativeTo: Int(front))
             raised = panel
         }
+        // Not faded in: the zones' edges go the moment these are on screen.
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         let clip = CALayer()
         clip.frame = cocoa.offsetBy(dx: -screen.frame.minX, dy: -screen.frame.minY)
         clip.masksToBounds = true
@@ -42,7 +56,10 @@ final class PanelScrollStage: ScrollStaging {
         clip.addSublayer(strip)
         root.addSublayer(clip)
         self.clip = clip
-        self.strip = strip
+        shift = 0
+        shown = (screens.flip(screen.frame), panel.windowNumber)
+        onBegin?(Dictionary(pictures.map { ($0.id, $0.picture.frame) }, uniquingKeysWith: { first, _ in first }), screens.flip(screen.frame), panel.windowNumber)
+        CATransaction.commit()
         // A few frames for the window server to put the pictures on screen.
         DispatchQueue.main.asyncAfter(deadline: .now() + PanelSlideStage.settle) { covered() }
     }
@@ -53,8 +70,14 @@ final class PanelScrollStage: ScrollStaging {
         guard strip != nil else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        var joined: [CGWindowID: CGRect] = [:]
         for item in pictures {
-            if let layer = layers[item.id] { layer.contents = item.picture.image } else { add(item) }
+            if let layer = layers[item.id] { layer.contents = item.picture.image } else { add(item); joined[item.id] = item.picture.frame }
+        }
+        // Their zones' edges join too, where the others are by now.
+        if !joined.isEmpty, let shown {
+            onBegin?(joined, shown.screen, shown.panel)
+            onShift?(shift)
         }
         CATransaction.commit()
     }
@@ -80,6 +103,8 @@ final class PanelScrollStage: ScrollStaging {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         strip.position = CGPoint(x: clip.bounds.midX + shift, y: clip.bounds.midY)
+        self.shift = shift
+        onShift?(shift)
         CATransaction.commit()
     }
 
@@ -112,6 +137,8 @@ final class PanelScrollStage: ScrollStaging {
     }
 
     private func remove() {
+        if clip != nil { onEnd?() }
+        shown = nil
         clip?.removeFromSuperlayer()
         raised?.level = StagePanels.level
         raised?.orderFrontRegardless()

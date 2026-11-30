@@ -39,6 +39,11 @@ final class ZoneWindowsModel {
     var matching: Set<String>?
     /// The pointer is not to take the mark while the cards move under it (a scroll the search made): they pass under a pointer that stays still.
     @ObservationIgnored var ignoresHover = false
+    /// The edge the zones carry (`ZoneFrames`), when they do: the cards have the very same, drawn at their size as they move, never scaled (`CardGlide`), and the
+    /// front card has it from the start, over its window, taking it from the zone.
+    @ObservationIgnored var edges: CardEdgePicturing?
+    /// The card the zone's own edge follows as the grid opens and closes (`ZoneFrames.follow`, `ZoneEdgeView`): the front card when the grid opened. It draws no edge of its own.
+    @ObservationIgnored var edgeCard: String?
     /// The card the pointer is on.
     var hovered: String?
     /// The card that has the focus: the window in front of the zone. It has a frame in the accent colour, which stays on it while the cards are gone through.
@@ -117,6 +122,7 @@ final class ZoneWindowsModel {
         if carried == nil {
             guard hypot(point.x - start.x, point.y - start.y) >= 4 else { return }
             grab = CGPoint(x: start.x - cells[from].midX, y: start.y - cells[from].midY)
+            holdAccent()
             carried = card.id
             carrier?.carryBegan(card, from: self)
         }
@@ -129,10 +135,60 @@ final class ZoneWindowsModel {
         onMove(card, cards[to])
     }
 
+    /// The card with the focus was carried here from `other`: the frame that shows the focus goes with it.
+    func takeFocus(of card: String, from other: ZoneWindowsModel) {
+        guard other !== self, other.highlighted == card else { return }
+        other.tracksFocus = false
+        tracksFocus = true
+        highlighted = card
+    }
+
+    /// How long a card takes to settle in its place.
+    static let landing: TimeInterval = 0.3
+
+    /// A card is carried, or has just been let go and is settling: the frames in the accent colour are away (`CardAccentFrame`) and come back, softly, once it has settled.
+    private(set) var accentHeld = false
+    @ObservationIgnored private var held = 0
+
+    func holdAccent() {
+        held += 1
+        if !accentHeld { accentHeld = true }
+    }
+
+    /// The accent frames come back after `time`, unless a card is taken up meanwhile.
+    func releaseAccent(after time: TimeInterval) {
+        held += 1
+        let mine = held
+        DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+            if let self, held == mine, accentHeld { accentHeld = false }
+        }
+    }
+
+    /// The pointer is ignored while a card settles (`SlidingHitTesting`): no card is marked or chosen under it, no buttons and frames of the card it is over show. A flag of its
+    /// own, so that the end of this rest does not free the pointer in the middle of a slide.
+    private(set) var pointerRests = false
+    /// The cards take no pointer: they slide, or a card settles. (A scroll's `ignoresHover` only stops the marks, not the clicks.)
+    var ignoresPointer: Bool { sliding || pointerRests }
+    @ObservationIgnored private var resting = 0
+
+    /// The card has been let go: the pointer rests for `time`, and the accent frames come back once the card has settled.
+    func settle(for time: TimeInterval) {
+        hovered = nil
+        pointed = nil
+        pointerRests = true
+        resting += 1
+        let mine = resting
+        releaseAccent(after: time)
+        DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+            if let self, resting == mine { pointerRests = false }
+        }
+    }
+
     /// The mouse is let go: a card held where it was is chosen; a carried one goes to its place.
     func dropped(_ card: IslandWindow) {
         guard carried != nil else { return onChoose(card) }
         if let carrier { return carrier.carryEnded(card, from: self) }   // the grid of the whole layout lands the card itself
         carried = nil   // from where the mouse let it go to its place (where `cells` say)
+        settle(for: Self.landing)
     }
 }

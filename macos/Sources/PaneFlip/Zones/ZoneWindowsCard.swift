@@ -10,10 +10,11 @@ struct ZoneWindowsCard: View {
     let size: CGSize
     /// False: the card shows the glyph of its app, as one that has no picture does.
     var showsPicture = true
+    /// The grid draws the edge, the shadow and the corners round the card as it moves (`CardGlide`, when the zones carry an edge): the card draws none.
+    var edgeOutside = false
     @State private var hoveredButton: IslandButton?
     /// The buttons and the accent frame stay in the card while they fade out.
     @State private var buttonsMounted = false
-    @State private var frameMounted = false
 
     /// How far the title and the buttons stand further inside the card than the island's cards have them: they lie on the picture, in the accent colour, and must be seen to
     /// belong to the card.
@@ -22,9 +23,14 @@ struct ZoneWindowsCard: View {
     /// As large as the picture of the app on a card of the island's row: never large on a large card.
     private static func glyphSide(in size: CGSize) -> CGFloat { min(32, max(14, min(size.width, size.height) * 0.4)) }
 
+    /// The corners of a card: those of its window, scaled to the card.
+    static func radius(of picture: WindowPicture?, in size: CGSize) -> CGFloat { picture.map { $0.cornerRadius * size.width / max($0.frame.width, 1) } ?? 8 }
+
+    private var drawsEdge: Bool { !(edgeOutside && model.edges != nil) }
+
     var body: some View {
         let picture = showsPicture ? model.pictures[card.id] : nil
-        let radius = picture.map { $0.cornerRadius * size.width / max($0.frame.width, 1) } ?? 8
+        let radius = Self.radius(of: picture, in: size)
         ZStack(alignment: .topLeading) {
             if let picture {
                 Image(decorative: picture.image, scale: 1).resizable().interpolation(.high).frame(width: size.width, height: size.height)
@@ -46,37 +52,33 @@ struct ZoneWindowsCard: View {
         // The edge and the shadow macOS gives a window that is not in focus, measured on one: a light line of 1 point inside the edge, a dark one outside it, and a shadow
         // (black, blurred 16, 5 points lower). They come with the cards: over its window the picture must not differ from it.
         .overlay {
+            if drawsEdge {
             ZStack {
                 RoundedRectangle(cornerRadius: radius).strokeBorder(CardEdge.inner, lineWidth: 1)
                 RoundedRectangle(cornerRadius: radius + 1).strokeBorder(CardEdge.outer, lineWidth: 1).padding(-1)
             }
-            .modifier(AppearOpacity(model: model))
+            .modifier(CardEdgeOpacity(model: model, card: card.id))
+            }
         }
         // The shadow is cast by a plain shape behind the card, not by the picture: blurring a large picture again at every step of the slide made the grid late in showing.
         // The shadow itself stays as it is and only its layer fades in: a blur whose colour changes is drawn again at every step of the slide, one that only fades is not.
-        .background { RoundedRectangle(cornerRadius: radius).fill(CardEdge.ground).shadow(color: CardEdge.shadow, radius: 16, y: 5).modifier(AppearOpacity(model: model)) }
+        .background {
+            if drawsEdge {
+                RoundedRectangle(cornerRadius: radius).fill(CardEdge.ground).shadow(color: CardEdge.shadow, radius: CardEdge.shadowRadius, y: CardEdge.shadowY).modifier(CardEdgeOpacity(model: model, card: card.id))
+            } else {
+                RoundedRectangle(cornerRadius: radius).fill(CardEdge.ground)   // no blur at all: the grid stretches a picture of the edge round it (`CardGlideEdge`)
+            }
+        }
         // Two frames in the accent colour, which come and go softly (and with the cards: over its window the picture must not differ from it): the card with the focus
         // (the window in front) has the thickness of the frame that shows where the focus went between zones, the card to be chosen (under the pointer, or where the arrow keys
         // went) twice that: where the focus is, and where a click or Return would send it, are always told apart.
         .overlay {
-            let focused = model.highlighted == card.id, pointed = (model.pointed == card.id || (focused && !(model.chosenAnywhere ?? (model.pointed != nil)))) && model.carried == nil
-            // Only a card with a frame (or one fading out) has it: the others have nothing to draw or to follow the slide with.
-            ZStack {
-                if focused || pointed || frameMounted {
-                    RoundedRectangle(cornerRadius: radius).strokeBorder(AppAccent.color, lineWidth: pointed ? 2 * ZoneFlash.lineWidth : ZoneFlash.lineWidth)
-                        .opacity(focused || pointed ? 1 : 0)
-                        .modifier(AppearOpacity(model: model))
-                        .transition(.opacity)
-                        .task(id: focused || pointed) { await keep(focused || pointed, for: 0.15) { frameMounted = $0 } }
-                }
-            }
-            .animation(.easeOut(duration: 0.15), value: focused)
-            .animation(.easeOut(duration: 0.15), value: pointed)
+            if drawsEdge { CardAccentFrame(model: model, card: card.id, radius: radius) }   // else drawn over the edge round the card (`CardGlideEdge`, `ZoneEdgeView`)
         }
         .onContinuousHover { phase in
             switch phase {
             case .active:
-                guard !model.ignoresHover else { return }
+                guard !model.ignoresHover, !model.ignoresPointer else { return }
                 if model.hovered != card.id { model.hovered = card.id }
                 if model.pointed != card.id { model.pointed = card.id }
             case .ended:
