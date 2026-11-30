@@ -46,6 +46,10 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
     private var carryTimer: Timer?
     /// Two fingers have hold of a display's grid: the display, how far they have taken it, and where it was.
     private var swiping: (display: LayoutGridDisplay, scrub: ScrubGesture, start: CGFloat)?
+    /// Where the fingers have taken the grid, where it is drawn on its way there, and when it was drawn last.
+    private var followAim: CGFloat = 0
+    private var followAt: CFTimeInterval = 0
+    private var followTicking = false
     /// What the carried card shows now: its size and whether it shows its picture. They follow the zone it is over by steps: from the picture to the glyph it changes its face first,
     /// at the size it has, then its size; from the glyph to the picture its size first, then its face. `ghostSteps` counts the changes: a step of an earlier one does nothing.
     private var shown: (size: CGSize, picture: Bool) = (.zero, false)
@@ -90,10 +94,9 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
 
     /// When the slide in progress ends.
     private var slideEnds = Date.distantPast
-    /// The layout's scroll follows the fingers, each step glided to in a moment. Not a spring: a spring keeps the speed it had and swings past a target that is near (or at the end of the way).
-    private static let follow = Animation.easeOut(duration: 0.1)
     /// The motion of the layout's own scroll from one screen to the next.
-    private static let scrollSlide = Animation.timingCurve(0.215, 0.61, 0.355, 1, duration: 0.3)
+    private static let scrollTime = 0.3
+    private static let scrollSlide = Animation.timingCurve(0.215, 0.61, 0.355, 1, duration: scrollTime)
     private static let waitForWindows: TimeInterval = 0.3
     /// How near the pointer is to a display's left or right edge to count as at it, how long it stays there before the grid goes on to the next screen, and the same again for each
     /// screen after it.
@@ -481,7 +484,17 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         guard phase == .open, abs(rest - display.model.shift) > 0.5 else { return }
         revealAllOffView()
         onGlide?(display.screen, display.offset + rest)
+        ignorePointer(for: Self.scrollTime)
         withAnimation(Self.scrollSlide) { display.model.shift = rest }
+    }
+
+    /// The cards take no pointer while the grid scrolls from one screen to another: `time` from now (a later call, or the start of a swipe, takes over).
+    private func ignorePointer(for time: TimeInterval) {
+        setSliding(true)
+        let mine = slideRun
+        DispatchQueue.main.asyncAfter(deadline: .now() + time) { [weak self] in
+            if let self, slideRun == mine { setSliding(false) }
+        }
     }
 
     /// The mouse wheel, a notch for a screen, and two fingers sideways, a swipe for a screen, on the display the pointer is on. A wheel a mouse driver smooths (precise
@@ -524,23 +537,50 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
             guard let display = keyDisplay() else { return }
             revealAllOffView()
             swiping = (display, ScrubGesture(), display.model.shift)
+            followAim = display.model.shift
+            setSliding(true)   // the fingers carry the grid: no pointer until it has come to rest (`ignorePointer` below)
         }
         guard var current = swiping else { return }
         let model = current.display.model
         current.scrub.add(moved, at: time)
         swiping = current
         let lowest = model.rests.min() ?? 0, highest = model.rests.max() ?? 0
-        let followed = min(max(model.shift - moved, lowest), highest)
-        onFollow?(current.display.screen, current.display.offset + followed)
-        withAnimation(Self.follow) { model.shift = followed }
+        followAim = min(max(followAim - moved, lowest), highest)
+        if !ended { startFollowing() }
         guard ended else { return }
         swiping = nil
         // Where it would come to rest: the nearest screen to where the fingers would have taken it; a flick goes on to the next one that way at least.
-        let projected = model.shift - current.scrub.landing + current.scrub.offset
+        let projected = followAim - current.scrub.landing + current.scrub.offset
         var target = model.rests.min { abs($0 - projected) < abs($1 - projected) } ?? model.shift
         if current.scrub.isFlick, abs(target - current.start) < 0.5 { target = model.rest(steps: current.scrub.speed > 0 ? -1 : 1) }
         onGlide?(current.display.screen, current.display.offset + target)
+        ignorePointer(for: Self.scrollTime)
         withAnimation(Self.scrollSlide) { model.shift = target }
+    }
+
+    /// The fingers report as often as the trackpad does, at an uneven rate: the grid is drawn once per refresh of the screen instead, each time on its way to the fingers
+    /// (`FingerCatchUp`, as the strip's scroll does).
+    private func startFollowing() {
+        guard !followTicking else { return }
+        followTicking = true
+        followAt = CACurrentMediaTime()
+        DisplayLinkMetronome.start { [weak self] in self?.followTick() ?? false }
+    }
+
+    private func followTick() -> Bool {
+        guard let current = swiping else {
+            followTicking = false
+            return false
+        }
+        let time = CACurrentMediaTime()
+        let next = FingerCatchUp.next(from: current.display.model.shift, to: followAim, elapsed: time - followAt)
+        followAt = time
+        onFollow?(current.display.screen, current.display.offset + next)
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) { current.display.model.shift = next }
+        followTicking = next != followAim
+        return followTicking
     }
 
     // MARK: Search
