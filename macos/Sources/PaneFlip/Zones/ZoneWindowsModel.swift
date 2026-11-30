@@ -184,6 +184,16 @@ final class ZoneWindowsModel {
         }
     }
 
+    /// The grid opens: the zone's own edge goes with the front card, which draws none of its own (`edgeCard`). Asked only when the zones carry an edge (`edges`).
+    func carryEdgeOnFront() { edgeCard = front }
+
+    /// The grid closes with the card chosen at the front, over the others: the zone's edge goes back with it (it is the card that stands over its window in the end), and the
+    /// card that had it draws its own again. The grid of one zone and the grid of the whole layout both close so.
+    func bringToFront(_ id: String) {
+        if edgeCard != nil { edgeCard = id }
+        front = id
+    }
+
     /// The mouse is let go: a card held where it was is chosen; a carried one goes to its place.
     func dropped(_ card: IslandWindow) {
         guard carried != nil else { return onChoose(card) }

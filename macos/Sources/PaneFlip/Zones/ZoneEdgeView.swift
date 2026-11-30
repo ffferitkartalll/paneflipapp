@@ -21,7 +21,7 @@ struct ZoneEdgeView: View {
                 picture.view(around: rect.size).position(x: rect.midX, y: rect.midY)
             }
             if let follow, card != nil, !carried {   // the card's accent frames, over the edge
-                CardAccentFrame(model: follow.grid, card: follow.cardID, radius: radius).frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
+                CardAccentFrame(model: follow.grid, card: follow.grid.edgeCard ?? "", radius: radius).frame(width: rect.width, height: rect.height).position(x: rect.midX, y: rect.midY)
             }
         }
         .frame(width: panel.width, height: panel.height, alignment: .topLeading)

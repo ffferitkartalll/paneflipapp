@@ -427,8 +427,8 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         var lowest: Int?
         for zone in grid.zones where zone.model.edges != nil {
             let model = zone.model
-            model.edgeCard = model.front
-            let follow = ZoneEdgeFollow(area: display.frame, grid: model, cardID: model.edgeCard ?? "") { [weak grid, weak model] in
+            model.carryEdgeOnFront()
+            let follow = ZoneEdgeFollow(area: display.frame, grid: model) { [weak grid, weak model] in
                 guard let grid, let model, let card = model.edgeCardFrame else { return nil }
                 // As `LayoutGridView` places the zone's grid: scrolled by `shift`, made lower for the search bar (`GridMakesRoom`), in the usable area.
                 let appear = grid.appear, squeeze = 1 - (1 - grid.gridScale) * appear
@@ -1028,7 +1028,7 @@ final class LayoutGridOverlay: ZoneCardCarrying, LayoutGridLeading {
         stopWatching()
         timer?.invalidate()
         timer = nil
-        if let chosen { zoneModel(chosen.zone)?.front = chosen.card.id }   // its picture lies over the others as they fly back
+        if let chosen { zoneModel(chosen.zone)?.bringToFront(chosen.card.id) }   // its picture lies over the others as they fly back
         closeRun += 1
         let mine = run, close = closeRun
         slide(to: 0) { [weak self] in
