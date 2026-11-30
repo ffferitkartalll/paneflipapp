@@ -18,13 +18,14 @@ struct CardAccentFrame: View {
             if focused || pointed || mounted {
                 RoundedRectangle(cornerRadius: radius).strokeBorder(AppAccent.color, lineWidth: pointed ? 2 * ZoneFlash.lineWidth : ZoneFlash.lineWidth)
                     .opacity(focused || pointed ? 1 : 0)
-                    .modifier(AppearOpacity(model: model))
+                    .opacity(model.settled ? 1 : 0)   // as the titles and the buttons: with the grid open and at rest, not along the slide
                     .transition(.opacity)
                     .task(id: focused || pointed) { await keep(focused || pointed) }
             }
         }
         .animation(.easeOut(duration: 0.15), value: focused)
         .animation(.easeOut(duration: 0.15), value: pointed)
+        .animation(.easeOut(duration: 0.12), value: model.settled)
         .allowsHitTesting(false)
     }
 

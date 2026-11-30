@@ -4,8 +4,7 @@ import CoreGraphics
 /// now, in Accessibility coordinates, with its corners and how far the grid has opened. Read in the body of `ZoneEdgeView`, so it is drawn again with the grid.
 struct ZoneEdgeFollow {
     let area: CGRect
-    /// The grid and the card, for the accent frames drawn over the edge (`CardAccentFrame`).
+    /// The grid, for the accent frames drawn over the edge of its `edgeCard` (`CardAccentFrame`).
     let grid: ZoneWindowsModel
-    let cardID: String
     let card: () -> (rect: CGRect, radius: CGFloat, appear: CGFloat)?
 }

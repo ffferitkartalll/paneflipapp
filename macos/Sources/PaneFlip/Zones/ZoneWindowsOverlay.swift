@@ -174,9 +174,9 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
         panel.contentView = host
         panel.setFrame(placement.panel, display: true)
         // The zone's edge follows the front card, the very same edge from over the window to the card's place: the grid goes just below it.
-        model.edgeCard = model.edges != nil ? model.front : nil
+        if model.edges != nil { model.carryEdgeOnFront() }
         let zoneAX = stack.rect
-        let follow = ZoneEdgeFollow(area: zoneAX, grid: model, cardID: model.edgeCard ?? "") { [weak model] in
+        let follow = ZoneEdgeFollow(area: zoneAX, grid: model) { [weak model] in
             model?.edgeCardFrame.map { ($0.rect.offsetBy(dx: zoneAX.minX, dy: zoneAX.minY), $0.radius, model?.appear ?? 0) }
         }
         if model.edgeCard != nil, let edge = onEdgeFollow?(zone, follow) {
@@ -349,7 +349,7 @@ final class ZoneWindowsOverlay: ZonePresenting, ZoneWindowsLeading {
         stopWatching()
         timer?.invalidate()
         timer = nil
-        if let card { model.front = card.id }
+        if let card { model.bringToFront(card.id) }
         closeRun += 1
         let run = closeRun
         slide(model, to: 0) { [weak self] in
