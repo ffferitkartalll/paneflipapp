@@ -17,29 +17,13 @@ struct TrackpadPane: View {
                                ? "Hold the scroll keys (set in the Shortcuts tab) and scroll with two fingers."
                                : "Swipe sideways with three fingers to move through a zone's windows, and with four fingers to slide to the screens beyond the screen. No keys are needed.",
                            controlBelow: true) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        FullWidthSegments(selection: $settings.values.trackpadMethod,
-                                          options: TrackpadMethod.allCases.map { ($0, $0.title) })
-                            .accessibilityLabel("Move with")
-                        if settings.values.trackpadMethod == .threeAndFourFingers { systemGesturesWarning }
-                    }
+                    FullWidthSegments(selection: $settings.values.trackpadMethod,
+                                      options: TrackpadMethod.allCases.map { ($0, $0.title) })
+                        .accessibilityLabel("Move with")
                 }
             }
             .disabled(!settings.values.placementEnabled)
         }
         .formStyle(.grouped)
-    }
-
-    private var systemGesturesWarning: some View {
-        Label {
-            Text("Turn off the system's own swipes with three and four fingers first (System Settings ▸ Trackpad ▸ More Gestures), or macOS acts on them too.")
-                .font(.callout.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.quaternary, in: .rect(cornerRadius: 10))
     }
 }
