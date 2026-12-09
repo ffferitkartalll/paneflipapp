@@ -113,13 +113,16 @@ jobs:
       - name: Sign and pack
         run: |
           app="$RUNNER_TEMP/build/Build/Products/Release/PaneFlip.app"
-          # Nested code is signed before the app that holds it, or the app's strict check fails. The helper keeps the debugger
-          # entitlement it loads the payload with (no root); the payload has none.
+          # Nested code is signed before the app that holds it, or the app's strict check fails. The helpers keep the debugger
+          # entitlement they load with (no root); the payload has none.
           codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" \
             "$app/Contents/MacOS/PaneFlipDockPayload.dylib"
           codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" \
             --entitlements "$GITHUB_WORKSPACE/macos/Config/PaneFlipDockInstaller.entitlements" \
             "$app/Contents/MacOS/PaneFlipDockInstaller"
+          codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" \
+            --entitlements "$GITHUB_WORKSPACE/macos/Config/PaneFlipDockInstaller.entitlements" \
+            "$app/Contents/MacOS/PaneFlipWindowManagerLoader"
           # The same certificate for every release keeps the app's identity, so the permissions macOS gave it stay.
           codesign --force --sign "PaneFlip Release" --keychain "$KEYCHAIN" "$app"
           codesign --verify --strict "$app"
@@ -167,6 +170,10 @@ jobs:
             else
               echo "* Small fixes and improvements."
             fi
+            echo
+            echo "## Requirements"
+            echo
+            echo "PaneFlip runs only on macOS 27 with System Integrity Protection off: https://github.com/$repo#requirements"
             echo
             echo "**Full Changelog**: https://github.com/$repo/compare/$previous...v$version"
           } > "$RUNNER_TEMP/notes.md"
