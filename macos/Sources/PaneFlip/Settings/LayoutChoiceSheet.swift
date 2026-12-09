@@ -7,7 +7,6 @@ struct LayoutChoiceSheet: View {
     let pictureWidth: CGFloat
     let layouts: [NamedLayout]
     let selected: UUID?
-    let inUse: Set<UUID>
     let apps: LayoutAppsEditing
     let onChoose: (UUID) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -47,7 +46,7 @@ struct LayoutChoiceSheet: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .onRightClick { if !inUse.contains(layout.id) { showing = layout } }
+                        .onRightClick { showing = layout }
                     }
                 }
                 .padding(2)
