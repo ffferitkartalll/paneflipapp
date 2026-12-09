@@ -11,7 +11,6 @@ struct SceneLayoutPicker: View {
     let layouts: [NamedLayout]
     let selected: UUID?
     /// The layouts the display shows now, on this desktop and on its others, while the scene is in use (none when it is not): a right click on them opens nothing, their apps are changed in the island and the grids.
-    let inUse: Set<UUID>
     let apps: LayoutAppsEditing
     let onChoose: (UUID) -> Void
 
@@ -33,6 +32,6 @@ struct SceneLayoutPicker: View {
                 .buttonStyle(.plain)
             }
         }
-        .sheet(isPresented: $choosing) { LayoutChoiceSheet(screen: screen, pictureWidth: pictureWidth, layouts: layouts, selected: selected, inUse: inUse, apps: apps, onChoose: onChoose) }
+        .sheet(isPresented: $choosing) { LayoutChoiceSheet(screen: screen, pictureWidth: pictureWidth, layouts: layouts, selected: selected, apps: apps, onChoose: onChoose) }
     }
 }
