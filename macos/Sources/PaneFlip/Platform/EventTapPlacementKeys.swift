@@ -15,7 +15,12 @@ final class EventTapPlacementKeys: PlacementKeyListening {
     /// Whether the shortcut would begin a choice now: when it would not, the app in front keeps the key.
     private let canBegin: () -> Bool
 
-    init(capsLock: CapsLockKeyState, chord: @escaping () -> KeyChord?, isChoosing: @escaping () -> Bool, canBegin: @escaping () -> Bool) {
+    /// Whether a key of the choice is taken: one that is not goes on to the app in front, as any other key.
+    private let takes: (PlacementKey, CGEventFlags) -> Bool
+
+    init(capsLock: CapsLockKeyState, chord: @escaping () -> KeyChord?, isChoosing: @escaping () -> Bool, canBegin: @escaping () -> Bool,
+         takes: @escaping (PlacementKey, CGEventFlags) -> Bool = { _, _ in true }) {
+        self.takes = takes
         self.capsLock = capsLock
         self.chord = chord
         self.isChoosing = isChoosing
@@ -51,7 +56,7 @@ final class EventTapPlacementKeys: PlacementKeyListening {
             return nil
         }
         // Any click, and any key but the keys of the choice, ends it and goes on to the app in front.
-        guard type == .keyDown, let key = PlacementKey(keyCode: code) else {
+        guard type == .keyDown, let key = PlacementKey(keyCode: code), takes(key, event.flags) else {
             DispatchQueue.main.async { [weak self] in self?.onEvent?(.key(.cancel)) }
             return Unmanaged.passUnretained(event)
         }

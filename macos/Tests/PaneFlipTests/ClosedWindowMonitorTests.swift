@@ -58,14 +58,12 @@ final class ClosedWindowMonitorTests: XCTestCase {
         XCTAssertEqual(looks.count, 1)
     }
 
-    func testAGridThatStandsStillLetsAClosedWindowBeFound() {
+    func testNothingIsReleasedWhileTheZoneIsInMissionControl() {
         monitor.check()
-        coordinator.isScrolling = true
-        coordinator.holdsStill = true
+        coordinator.exposesZone = true   // the other windows are reordered while it opens and closes
         monitor.check()
-        XCTAssertEqual(looks.count, 1)
-        answer()
-        XCTAssertEqual(held, 0)
+        XCTAssertTrue(looks.isEmpty)
+        XCTAssertEqual(held, 1)
     }
 
     func testASlowListNeverStacksAnother() {

@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-@main
 struct PaneFlipApp: App {
     @NSApplicationDelegateAdaptor(AppReopenDelegate.self) private var reopen
     private let container = AppContainer()
@@ -17,10 +16,12 @@ struct PaneFlipApp: App {
     var body: some Scene {
         // Opened from the menu bar menu (Settings).
         Settings {
-            SettingsView(repository: container.layoutRepository, layouts: container.layouts, scenes: container.scenes, sceneManager: container.sceneService, editor: container.editor, apps: container.layoutApps,
-                         screens: container.screens,
-                         settings: container.settings, launchAtLogin: container.launchAtLogin, relauncher: container.relauncher, catalog: container.appCatalog, updates: container.updates,
-                         activation: container.activation, navigation: container.settingsNavigation)
+            if container.settingsNavigation.isUnlocked {
+                SettingsView(repository: container.layoutRepository, layouts: container.layouts, scenes: container.scenes, sceneManager: container.sceneService, editor: container.editor, apps: container.layoutApps,
+                             screens: container.screens,
+                             settings: container.settings, launchAtLogin: container.launchAtLogin, relauncher: container.relauncher, catalog: container.appCatalog, updates: container.updates,
+                             activation: container.activation, navigation: container.settingsNavigation)
+            }
         }
     }
 }

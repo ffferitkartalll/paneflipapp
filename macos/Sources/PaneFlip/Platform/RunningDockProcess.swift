@@ -1,12 +1,18 @@
 import AppKit
 
-/// Watches the Dock that is running, and finds the next one by asking again every half second while there is none.
+/// Watches the Dock that is running (or another process of the system, by its bundle identifier: WindowManager), and finds the next one by asking
+/// again every half second while there is none.
 final class RunningDockProcess: DockProcessWatching {
+    private let bundleIdentifier: String
     private let queue = DispatchQueue(label: "PaneFlip.dockProcess")
     private var source: DispatchSourceProcess?
     private var timer: DispatchSourceTimer?
     private var restarted: (() -> Void)?
     private var stopped = false
+
+    init(bundleIdentifier: String = "com.apple.dock") {
+        self.bundleIdentifier = bundleIdentifier
+    }
 
     deinit {
         source?.cancel()
@@ -40,7 +46,7 @@ final class RunningDockProcess: DockProcessWatching {
     /// Watches the Dock that is running now; when there is none, asks again shortly until one is.
     private func look() {
         guard !stopped, source == nil, timer == nil else { return }
-        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first, !dock.isTerminated else {
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first, !dock.isTerminated else {
             waitForDock()
             return
         }
@@ -61,7 +67,7 @@ final class RunningDockProcess: DockProcessWatching {
         timer.schedule(deadline: .now() + 0.5, repeating: 0.5)
         timer.setEventHandler { [weak self] in
             guard let self else { return }
-            guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first, !dock.isTerminated else { return }
+            guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first, !dock.isTerminated else { return }
             self.timer?.cancel()
             self.timer = nil
             self.restarted?()

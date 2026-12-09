@@ -146,7 +146,7 @@ final class ZoneEngine: ZoneRefreshing {
     /// (a few seconds at most) and the look is made once, when they have come to rest.
     private func restore(burst: Int, key: pid_t, onlyApp pid: pid_t?, waited: Int = 0) {
         guard restoreBursts[key] == burst, !waitingForDock else { return }
-        if coordinator.isMoving, waited < 40 {
+        if coordinator.isScrolling, waited < 40 {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.restore(burst: burst, key: key, onlyApp: pid, waited: waited + 1) }
             return
         }
@@ -155,7 +155,7 @@ final class ZoneEngine: ZoneRefreshing {
 
     private func tick() {
         guard windows.isTrusted else { return onPermissionLost?() ?? () }
-        guard !coordinator.isMoving, !waitingForDock else { return }   // the windows are being moved; asking them now only slows the scroll
+        guard !coordinator.isScrolling, !waitingForDock else { return }   // the windows are being moved; asking them now only slows the scroll
         if screens.screens().map(\.layoutSignature) != lastSignatures { refreshZones() }
         coordinator.syncTitles()
         coordinator.followFocus()

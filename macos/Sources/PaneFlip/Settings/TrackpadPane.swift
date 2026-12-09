@@ -15,7 +15,7 @@ struct TrackpadPane: View {
                 SettingRow(title: "Move with",
                            detail: settings.values.trackpadMethod == .keysAndTwoFingers
                                ? "Hold the scroll keys (set in the Shortcuts tab) and scroll with two fingers."
-                               : "Swipe sideways with three fingers to move through a zone's windows, and with four fingers to slide to the screens beyond the screen. No keys are needed.",
+                               : "Swipe up with three fingers to see a zone's windows. With four fingers, swipe sideways to slide to the screens beyond the screen, and up for the grid of the layout. No keys are needed.",
                            controlBelow: true) {
                     FullWidthSegments(selection: $settings.values.trackpadMethod,
                                       options: TrackpadMethod.allCases.map { ($0, $0.title) })

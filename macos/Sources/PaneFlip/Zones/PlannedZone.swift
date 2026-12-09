@@ -7,17 +7,27 @@ struct PlannedZone: Equatable {
     /// Where its windows stand: the zone itself, or the place a window waits when the zone is out of sight.
     let frame: CGRect
     let isParked: Bool
+    /// Where the windows behind the one in front wait: at the display's edge, one point of them on it (`Parking`), those left of the front one in the zone's order at
+    /// the left edge, those right of it at the right one (the other edge when one has a display beside it). Nil: they stand with the front one (a zone out of sight,
+    /// or a screen with a display on each side).
+    let waitingLeft: CGRect?
+    let waitingRight: CGRect?
     /// The number the zone shows (its place in its layout); decides between zones that are equally near.
     let number: Int
     /// Its place in the order of all the zones of the strip, from the outermost on the left to the outermost on the right: the order the focus goes through the
     /// zones that lie side by side.
     let order: Int
 
-    init(rect: CGRect, frame: CGRect? = nil, isParked: Bool = false, number: Int = 0, order: Int = 0) {
+    init(rect: CGRect, frame: CGRect? = nil, isParked: Bool = false, waitingLeft: CGRect? = nil, waitingRight: CGRect? = nil, number: Int = 0, order: Int = 0) {
         self.number = number
         self.order = order
         self.rect = rect
         self.frame = frame ?? rect
         self.isParked = isParked
+        self.waitingLeft = waitingLeft
+        self.waitingRight = waitingRight
     }
+
+    /// Where a window behind the front one waits: on the left or on the right of it in the zone's order.
+    func waiting(left: Bool) -> CGRect? { left ? waitingLeft : waitingRight }
 }

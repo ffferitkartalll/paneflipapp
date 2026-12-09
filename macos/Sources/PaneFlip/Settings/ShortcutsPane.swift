@@ -8,7 +8,7 @@ struct ShortcutsPane: View {
     @State private var recording: Shortcut?
 
     private typealias ChordPath = WritableKeyPath<SettingsValues, SnapTrigger>
-    private static let chordPaths: [ChordPath] = [\.nextWindowShortcut, \.previousWindowShortcut, \.scrollRightShortcut, \.scrollLeftShortcut,
+    private static let chordPaths: [ChordPath] = [\.scrollRightShortcut, \.scrollLeftShortcut,
                                               \.zoneUpShortcut, \.zoneLeftShortcut, \.zoneDownShortcut, \.zoneRightShortcut, \.undoWindowShortcut, \.closeWindowUndoNoticeShortcut, \.enlargeWindowShortcut, \.zoneWindowsShortcut, \.layoutGridShortcut, \.sendToZoneKeys]
 
     var body: some View {
@@ -35,12 +35,12 @@ struct ShortcutsPane: View {
             .disabled(!settings.values.placementEnabled)
 
             Section("Windows in a zone") {
-                chordRow(.nextWindow, title: "Next window", path: \.nextWindowShortcut)
-                chordRow(.previousWindow, title: "Previous window", path: \.previousWindowShortcut)
-                chordRow(.enlargeWindow, title: "Enlarge window", path: \.enlargeWindowShortcut)
-                chordRow(.zoneWindows, title: "Zone windows", path: \.zoneWindowsShortcut)
-                row(.windowScroll, title: "Hold while scrolling",
-                    detail: "Hold these keys and scroll over a zone with the mouse wheel to move through its windows. Two fingers do it too when Keys and two fingers is chosen in the Trackpad tab.",
+                chordRow(.enlargeWindow, title: "Enlarge window", path: \.enlargeWindowShortcut,
+                         detail: "Enlarges the focused window to fill its screen for fifteen seconds. It goes back to its zone when the time is up or when the keys are pressed again.")
+                chordRow(.zoneWindows, title: "Zone windows", path: \.zoneWindowsShortcut,
+                         detail: "Opens Mission Control with only the windows of the zone in focus, laid out inside that zone.")
+                row(.windowScroll, title: "Hold for a zone's windows",
+                    detail: "Hold these keys and click the wheel button of the mouse over a zone to see its windows. Two fingers up and down open and close them too when Keys and two fingers is chosen in the Trackpad tab.",
                     value: settings.values.windowScrollKeys, standard: standard(\.windowScrollKeys)) { settings.values.windowScrollKeys = $0 }
             }
             .disabled(!settings.values.placementEnabled)
@@ -58,17 +58,23 @@ struct ShortcutsPane: View {
             .disabled(!settings.values.placementEnabled)
 
             Section("Moving between zones") {
-                chordRow(.zoneUp, title: "Zone above", path: \.zoneUpShortcut)
+                chordRow(.zoneUp, title: "Zone above", path: \.zoneUpShortcut,
+                         detail: "Moves the focus to the neighbouring zone. Turn this on or off with Move between zones with the keyboard in the Zones tab.")
                 chordRow(.zoneLeft, title: "Zone on the left", path: \.zoneLeftShortcut)
                 chordRow(.zoneDown, title: "Zone below", path: \.zoneDownShortcut)
                 chordRow(.zoneRight, title: "Zone on the right", path: \.zoneRightShortcut)
             }
             .disabled(!settings.values.placementEnabled || !settings.values.zoneNavigationEnabled)
 
+            Section("Layout grid") {
+                chordRow(.layoutGrid, title: "Layout grid", path: \.layoutGridShortcut,
+                         detail: "Opens Mission Control with the windows of every zone of every display laid out inside their own zones. Clicking the wheel button or swiping two fingers up with the keys of Hold while scrolling held opens it too.")
+            }
+            .disabled(!settings.values.placementEnabled)
+
             Section("Screens beyond the screen") {
                 chordRow(.scrollRight, title: "Scroll to the right", path: \.scrollRightShortcut)
                 chordRow(.scrollLeft, title: "Scroll to the left", path: \.scrollLeftShortcut)
-                chordRow(.layoutGrid, title: "Layout grid", path: \.layoutGridShortcut)
                 row(.stripScroll, title: "Hold while scrolling",
                     detail: "Hold these keys and scroll over the screen with the mouse wheel to slide to the screens beyond its edges. Two fingers do it too when Keys and two fingers is chosen in the Trackpad tab.",
                     value: settings.values.stripScrollKeys, standard: standard(\.stripScrollKeys)) { settings.values.stripScrollKeys = $0 }

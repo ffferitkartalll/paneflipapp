@@ -43,11 +43,6 @@ final class StackCoordinator {
     var displayOf: (CGRect) -> String? = { _ in nil }
     /// Called when a stack changed in a way the island should show (window added, tab switched).
     var onActivity: ((UUID) -> Void)?
-    /// The fingers lead the windows of a zone: how far, as a part of the zone's width (0 when they let go). The lit card of the zone's notch
-    /// and the island's open row follow them.
-    var onWindowScrub: ((UUID, CGFloat) -> Void)?
-    /// The windows of a zone are being switched (a shortcut, the wheel, the fingers, a click on a card): its notch shows them for the while.
-    var onSwitch: ((UUID) -> Void)?
     /// A window was added to a zone or taken out of one by the person: the island tells it, with a button to undo it.
     var onWindowChange: ((WindowChange) -> Void)?
     /// The window that was enlarged is back in its zone (or gone): the island closes its message.
@@ -56,38 +51,26 @@ final class StackCoordinator {
     var usableAreaOf: (CGRect) -> CGRect? = { _ in nil }
     /// The margin the layout of the screen that holds a zone keeps round the screen's edges.
     var edgeMarginOf: (CGRect) -> CGFloat = { _ in 0 }
-    /// Slides windows when a card of the island is clicked; without one the chosen window just comes to the front.
-    var carousel: ZoneCarousel? {
-        didSet { carousel?.onFree = { [weak self] in
-            self?.runWaiting()
-            self?.onMotionEnded?()
-        } }
-    }
     var glide: WindowGlide?
     /// While set, `apply(plan:)` glides the windows in front to their zones instead of putting them there at once.
     var glidesPlacement = false
-    /// Something that moved windows may be over (a slide, a swipe, a new layout).
-    var onMotionEnded: (() -> Void)?
     /// With Stage Manager on, the window server decides which windows are shown, and the app does one thing: a dropped
     /// window is sized and placed by its zone. Nothing is held, remembered, stacked or followed, and nothing that was
     /// remembered before is changed.
     var placementOnly: () -> Bool = { false }
-    var isSliding: Bool { carousel?.isSliding ?? false }
-    /// Anything of ours is moving other apps' windows (a layout scroll or a zone's windows): periodic jobs that ask or list windows wait.
-    var isMoving: Bool { isScrolling || windowScrub != nil || isSliding }
     /// A screen's layout is being scrolled: its windows follow the fingers, nothing else writes their frames or asks them
     /// anything, and the island follows.
     var isScrolling = false
-    /// A grid of windows (`ZoneWindowsOverlay`, `LayoutGridOverlay`) has the windows waiting at the display's edge and stands still: a window closed meanwhile is still found,
-    /// so its card turns into that of a closed window (`ClosedWindowMonitor`).
-    var holdsStill = false
-    /// Windows are in motion in a way that makes a look at the window list untrue: a scroll of the layout, a scrub or a slide, but not a grid that stands still.
-    var blocksClosedWindowCheck: Bool { windowScrub != nil || isSliding || (isScrolling && !holdsStill) }
-    /// The grid of a zone's windows is open (`ZoneWindowsOverlay`): no way of switching the windows of a zone works (a shortcut, the wheel, the fingers, a card of the island or
-    /// the notch); the grid chooses the window itself, with `select`.
-    var switchLocked = false
-    /// Whether PaneFlip itself has the focus (one of its own windows is in front): the window a swipe ends on is then given the focus.
-    var holdsTheFocus: () -> Bool = { false }
+    /// Windows are in motion in a way that makes a look at the window list untrue.
+    var blocksClosedWindowCheck: Bool { isScrolling || exposesZone || zoneHeld() }
+    /// A zone's Mission Control is open, readied or gone a moment ago (`ZoneMissionControl`): the other windows are kept out of it, not closed, and
+    /// any Mission Control is the zone's.
+    var exposesZone = false
+    /// Whether the Dock holds a zone right now (read live: the Dock keeps a zone at the gesture's start, before the app is told).
+    var zoneHeld: () -> Bool = { false }
+    /// A zone was given back and no look at the window list has found every window in place since: the system's list lags behind the Dock's give-back, so a window
+    /// is only taken for closed when two looks in a row miss it (`ClosedWindowMonitor`).
+    var zoneJustGivenBack = false
     /// Highlights the zone the focus went to (a keyboard shortcut moved it): its rectangle.
     var flashZone: (CGRect) -> Void = { _ in }
     /// The frame of a zone the layout is about to scroll into view, at the place it will stand: it may wait and come in with the scroll. Without it, `flashZone`.
@@ -141,14 +124,35 @@ final class StackCoordinator {
             stack.number = zone.number
             stack.order = zone.order
             stack.frame = zone.frame
+            stack.waitingLeft = zone.waitingLeft
+            stack.waitingRight = zone.waitingRight
             guard !placementOnly(), !isScrolling else { continue }   // a scroll is moving the windows
             for tab in stack.tabs {
                 guard let ref = stack.refs[tab.id], ref.id != enlarged?.window.id else { continue }
                 glide?.cancel(ref.id)
-                if glidesPlacement, let glide, tab.id == stack.activeID, !stack.isParked { glide.glide(ref, to: stack.frame) } else { placeLater(ref, at: stack.frame) }
+                if glidesPlacement, let glide, tab.id == stack.activeID, !stack.isParked { glide.glide(ref, to: stack.frame) } else { placeLater(ref, at: frame(of: tab.id, in: stack)) }
             }
         }
-        onMotionEnded?()
+    }
+
+    /// Where a window of `stack` stands: the zone's frame for the one in front, the waiting place at the display's edge for the others (the zone shows nothing else).
+    /// Where each window of the zone is put (the moves themselves may still be on their way).
+    func places(of zone: UUID) -> [CGWindowID: CGRect] {
+        guard let stack = stacks[zone] else { return [:] }
+        return stack.refs.keys.reduce(into: [:]) { $0[$1] = frame(of: $1, in: stack) }
+    }
+
+    private func frame(of id: CGWindowID, in stack: ZoneStack) -> CGRect {
+        guard id != stack.activeID else { return stack.frame }
+        return (stack.liesLeftOfFront(id) ? stack.waitingLeft : stack.waitingRight) ?? stack.frame
+    }
+
+    /// Every window of the zone goes where it belongs now that another one may be in front.
+    private func arrange(_ stack: ZoneStack, except glided: CGWindowID? = nil) {
+        guard !placementOnly(), !isScrolling else { return }
+        for tab in stack.tabs where tab.id != glided {
+            if let ref = stack.refs[tab.id] { placeLater(ref, at: frame(of: tab.id, in: stack)) }
+        }
     }
 
     /// Puts a window at a frame, writing only what differs: a window already there is left alone (an app redraws, and
@@ -184,7 +188,7 @@ final class StackCoordinator {
     // MARK: Membership
 
     /// Snaps a window into a zone and remembers it there.
-    func snap(_ ref: WindowRef, into zoneID: UUID) {
+    func snap(_ ref: WindowRef, into zoneID: UUID, raise: Bool = true) {
         guard settings.values.placementEnabled, let zone = stacks[zoneID], !isIgnored(ref) else { return }
         guard !placementOnly() else {
             if let glide { glide.glide(ref, to: zone.rect) } else { windows.setFrame(zone.rect, of: ref) }
@@ -201,7 +205,9 @@ final class StackCoordinator {
         pulledOut.remove(ref.id)
         let slot = memory.remember(zoneID: zoneID, bundleID: apps.app(pid: ref.pid)?.bundleID ?? "", title: "")
         // A zone beyond the screen's edge keeps its windows out of sight: the window is put there without being brought forward.
-        attach(ref, toSlot: slot, raise: !zone.isParked, glide: true)
+        if !raise { zone.activeID = ref.id }   // in front of its zone, though its app is not brought forward
+        attach(ref, toSlot: slot, raise: raise && !zone.isParked, glide: true)
+        if !raise { arrange(zone, except: ref.id) }
     }
 
     /// Whether the window belongs to an app the user asked PaneFlip to leave alone.
@@ -236,99 +242,28 @@ final class StackCoordinator {
             stack.activeID = ref.id
             windows.raise(ref)
             mover.glide(ref, to: stack.rect)
+            arrange(stack, except: ref.id)   // the window glides in; the one it covers goes to the edge
             onActivity?(stack.id)
             return
         }
-        placeLater(ref, at: stack.frame)
+        placeLater(ref, at: frame(of: ref.id, in: stack))
         if raise { select(ref.id, in: stack) } else { onActivity?(stack.id) }
     }
 
-    /// The island opened: the next click on a card will slide.
-    func prepareSlides() { carousel?.prepare() }
-
-    /// A click on a card of the island: the chosen window slides in beside the one in front. Without a carousel, or when there
-    /// is nothing to slide past, it simply comes to the front.
-    /// `forward` (the new window comes in from the right) is the order of the cards unless the caller knows better.
-    /// False when a slide runs that cannot take the choice on yet (it goes the other way, or a picture for it is being taken): nothing
-    /// has happened then.
-    @discardableResult
-    func slideSelect(_ id: CGWindowID, in stack: ZoneStack, forward: Bool? = nil) -> Bool {
-        guard !switchLocked else { return false }
-        if isSliding { return extendSlide(to: id, in: stack, forward: forward) }
-        guard let carousel, let entering = stack.refs[id], let frontID = stack.activeID, frontID != id,
-              let leaving = stack.refs[frontID],
-              let from = stack.tabs.firstIndex(where: { $0.id == frontID }), let to = stack.tabs.firstIndex(where: { $0.id == id })
-        else {
-            select(id, in: stack)
-            return true
-        }
-        onSwitch?(stack.id)
-        // The island moves to the new window now, together with the slide, not once the slide is over.
-        leftFront = (frontID, Date().addingTimeInterval(2))
+    /// A click on a card of the island: the window comes to the front of its zone at once. A zone without the focus takes it (one beyond the
+    /// screen's edge is scrolled into view first, and the window comes forward there).
+    func clickSelect(_ id: CGWindowID, in stack: ZoneStack) {
+        guard !placementOnly(), let ref = stack.refs[id] else { return }
+        if let old = stack.activeID, old != id { leftFront = (old, Date().addingTimeInterval(2)) }
+        guard stack.id != focusedZoneID else { return select(id, in: stack) }
         stack.activeID = id
         onActivity?(stack.id)
-        let rect = stack.rect
-        let zone = stack.tabs.map(\.id), generation = nextSwap()
-        carousel.slide(leaving: leaving, entering: entering, in: rect, forward: forward ?? (to > from)) { [self] in
-            bringForward(entering, among: zone, generation: generation)
-        }
-        return true
+        if focusPending?.zone == stack.id { focusPending?.ref = ref }
+        focus(zone: stack.id)
+        if !stack.isParked, focusPending?.zone != stack.id { select(id, in: stack) }
     }
 
-    /// A choice while a slide runs: if it goes the same way in the same zone, the slide is carried on to the new window (the
-    /// pictures of the windows it passed are there already). False when it cannot be yet: nothing has happened then.
-    private func extendSlide(to id: CGWindowID, in stack: ZoneStack, forward: Bool?) -> Bool {
-        guard let carousel, let entering = stack.refs[id], let frontID = stack.activeID, frontID != id,
-              let from = stack.tabs.firstIndex(where: { $0.id == frontID }), let to = stack.tabs.firstIndex(where: { $0.id == id })
-        else { return true }
-        let forward = forward ?? (to > from)
-        let rect = stack.rect
-        guard carousel.canExtend(forward: forward, in: rect) else { return false }
-        stack.activeID = id
-        onActivity?(stack.id)
-        let zone = stack.tabs.map(\.id), generation = nextSwap()
-        carousel.extend(entering: entering, forward: forward) { [self] in
-            bringForward(entering, among: zone, generation: generation)
-        }
-        return true
-    }
-
-    // MARK: Choices that wait
-
-    /// Choices made with the keys or the wheel while a slide runs that cannot take them on (the other way, or while a picture for the
-    /// carrying on is taken). They are not lost: each is tried again, in turn, when the slide can take it. A few at most, so that a key held
-    /// down does not go on after it is let go.
-    private var waiting: [() -> Bool] = []
-    private static let mostWaiting = 3
-
-    /// Does `attempt` now, or lets it wait. An attempt returns false when it has to wait.
-    private func doOrWait(_ attempt: @escaping () -> Bool) {
-        if waiting.isEmpty, attempt() { return }
-        if waiting.count < Self.mostWaiting { waiting.append(attempt) }
-    }
-
-    private func runWaiting() {
-        while !waiting.isEmpty {
-            // Taken out first: trying it can call this again (a picture that is there at once), and must not find it still in the list.
-            let first = waiting.removeFirst()
-            guard first() else {
-                waiting.insert(first, at: 0)
-                return
-            }
-        }
-    }
-
-    /// Control+Option+Right/Left: the zone of the window in focus moves on to its next window (the previous one when `reverse`), the way a
-    /// turn of the wheel over its row of cards does, and not past the first and the last. A window outside any zone, or a zone with one window,
-    /// does nothing.
-    func cycleFocusedZone(reverse: Bool) {
-        guard !placementOnly(), let focused = focusedWindowCached(), let stack = stack(containing: focused.id), stack.tabs.count > 1 else { return }
-        // With nothing moving the window in front is the one in focus; while pictures glide it is the one they go to, and stays.
-        if windowScrub == nil, !isSliding, stack.activeID != focused.id, !focusIsStale(focused.id, in: stack) { stack.activeID = focused.id }
-        stepWindowScrub(in: stack, by: reverse ? -1 : 1)
-    }
-
-    /// The window a move of ours (a step, a slide) took the front from, until the focus has been seen to leave it (2 s at most).
+    /// The window a click took the front from, until the focus has been seen to leave it (2 s at most).
     private var leftFront: (id: CGWindowID, until: Date)?
 
     /// A focus that still reads the window we left is not believed: it has not caught up with the move yet.
@@ -341,7 +276,7 @@ final class StackCoordinator {
     /// A click on a zone of the island: the focus goes to the front window of that zone, unless the focus is in the zone already (or it
     /// has no window). A zone beyond the screen's edge is scrolled into view first. At once, with no frame sliding over from the zone that had the focus, as it does for the shortcuts.
     func focus(zone id: UUID) {
-        guard !placementOnly(), windowScrub == nil, !isSliding, focusedZoneID != id,
+        guard !placementOnly(), focusedZoneID != id,
               let target = stacks[id], let active = target.activeID, let ref = target.refs[active] else { return }
         // The highlight goes at once, and the app is asked off the main thread: an app that is slow to answer (a mail client busy bringing its window up)
         // must neither keep the highlight waiting nor hold the whole app. What is read back from it is not believed until it has caught up (2 s at most).
@@ -369,7 +304,7 @@ final class StackCoordinator {
     /// once the zone is in view and nothing scrolls. Presses that follow quickly, with scrolls and landings in between, start from the place the
     /// last one went to and end on the last one: they do not depend on the app having caught up, nor on where the scroll is.
     func focusZone(toward direction: ZoneDirection) {
-        guard settings.values.zoneNavigationEnabled, !placementOnly(), windowScrub == nil, !isSliding else { return }
+        guard settings.values.zoneNavigationEnabled, !placementOnly() else { return }
         let from = chosenFocus.flatMap { $0.until > Date() ? stacks[$0.zone] : nil } ?? focusedZoneID.flatMap { stacks[$0] }
             ?? focusedWindowCached().flatMap { stack(containing: $0.id) }
         if let from { return moveFocus(from: from, toward: direction) }
@@ -408,7 +343,7 @@ final class StackCoordinator {
         focusPending = (id, ref, Date().addingTimeInterval(4), false)
         // Out of sight, scrolled away from the screen's own zones, or a scroll runs that may take it out of sight: the layout is asked to bring it into view (a
         // scroll that runs is given a new aim), and the window comes forward and the frame shows when that is over (`finishFocusBeyondTheEdge`), so that nothing
-        // keeps the machine busy while the pictures glide. The frame shows at once where the zone will stand when the layout can say so.
+        // keeps the machine busy while the windows glide. The frame shows at once where the zone will stand when the layout can say so.
         let scrolls = onReachBeyondTheEdge?(id) { [weak self] rect in
             self?.focusPending?.flashed = true
             (self?.flashZoneAhead ?? self?.flashZone)?(rect)
@@ -455,201 +390,24 @@ final class StackCoordinator {
         if let focusQueue { focusQueue { [windows] in windows.raise(pending.ref) } } else { windows.raise(pending.ref) }
     }
 
-    // MARK: A swipe the fingers lead
-
-    private var windowScrub: WindowScrub?
-    private static let earlyStepDistance: CGFloat = 80
-
-    /// The zone under `point`, if it has the focus: windows are switched over their zone only, and only the zone with the focus has them switched.
-    private func zoneUnder(_ point: CGPoint) -> ZoneStack? { zoneID(at: point).flatMap { $0 == focusedZoneID ? stacks[$0] : nil } }
-
-    /// Two fingers came down over `point`: the zone under it, if it has the focus, is the one to swipe through. False
-    /// when the pictures cannot follow the fingers (a slide that is not a swipe runs, there is nothing to swipe through): the caller steps
-    /// instead, and a step that has to wait for the slide waits.
-    @discardableResult
-    func beginWindowScrub(at point: CGPoint) -> Bool {
-        guard let stack = zoneUnder(point) else { return false }
-        return beginWindowScrub(in: stack)
-    }
-
-    /// The same for a zone that is known (the row of cards that is scrolled over). Only the zone that has the focus has its windows switched, by any method.
-    @discardableResult
-    func beginWindowScrub(in stack: ZoneStack) -> Bool {
-        guard !switchLocked, stack.id == focusedZoneID, windowScrub == nil, !placementOnly(), !isSliding || carousel?.isSettlingSwipe == true,
-              stack.tabs.count > 1, let start = stack.activeID else { return false }
-        let scrub = WindowScrub(stack: stack, start: start, rect: stack.rect)
-        windowScrub = scrub
-        // A swipe whose end never comes (a lost event) must not hold the windows for good.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
-            if self?.windowScrub === scrub { self?.endWindowScrub() }
-        }
-        onSwitch?(stack.id)
-        guard let carousel else { scrub.failed = true; return true }
-        carousel.beginScrub(windows: stack.tabs.compactMap { stack.refs[$0.id] }, current: start, in: scrub.rect) { [weak self] shown, carried in
-            guard let self, windowScrub === scrub else { return }
-            if let shown {
-                scrub.windows = shown
-                scrub.gesture.limit(to: ScrubGesture.range(zoneWidth: scrub.rect.width, current: shown.firstIndex(of: start) ?? 0, count: shown.count))
-                if let carried { scrub.gesture.resume(at: carried) }   // fingers that took over a gliding swipe go on from where its pictures are
-                scrub.ready = true
-                carousel.scrub(to: scrub.gesture.offset)
-                onWindowScrub?(stack.id, scrub.gesture.offset / scrub.rect.width)
-            } else {
-                scrub.failed = true
-            }
-            if scrub.ended { finishWindowScrub(scrub) }
-        }
-        return true
-    }
-
-    /// Whether fingers moving by `delta` (to the right is positive: the previous window comes in) have a window to bring in, in the zone under `point` or in `stack`.
-    /// A swipe that already runs is taken over whichever way they go.
-    func canScrub(at point: CGPoint, toward delta: CGFloat) -> Bool { zoneUnder(point).map { canScrub(in: $0, toward: delta) } ?? false }
-
-    func canScrub(in stack: ZoneStack, toward delta: CGFloat) -> Bool {
-        guard windowScrub == nil else { return true }
-        guard let from = stack.tabs.firstIndex(where: { $0.id == stack.activeID }) else { return false }
-        return stack.tabs.indices.contains(from + (delta > 0 ? -1 : 1))
-    }
-
-    /// The fingers moved by `delta` points (to the right is positive: the content follows them).
-    func moveWindowScrub(by delta: CGFloat, at time: TimeInterval) {
-        guard let scrub = windowScrub, !scrub.ended else { return }
-        // Before the pictures are there the fingers lead nothing: the swipe begins from where they are when the pictures come.
-        guard scrub.ready || scrub.failed else { return scrub.early += delta }
-        scrub.gesture.add(delta, at: time)
-        if scrub.ready {
-            carousel?.scrub(to: scrub.gesture.offset)
-            onWindowScrub?(scrub.stack.id, scrub.gesture.offset / scrub.rect.width)
-        }
-    }
-
-    /// A turn of the wheel over the row of cards: the pictures of the zone's windows go `step` windows on (or back), from the one they are going to
-    /// if they are already on their way, so that turns follow one another as quickly as they come, in either direction. Without
-    /// pictures to move (a slide that is not a swipe runs, motion is reduced) it is a step like those of the keys.
-    func stepWindowScrub(in stack: ZoneStack, by step: Int) {
-        guard step != 0, !switchLocked, stack.id == focusedZoneID else { return }
-        if let scrub = windowScrub {
-            // Turns that come while the pictures of an earlier one are still being taken add up to it.
-            if scrub.stack === stack, scrub.ended, let forced = scrub.forced { scrub.forced = forced + step }
-            return
-        }
-        // Not past the first and the last window: there is nothing to move to, and nothing is photographed for it.
-        guard !placementOnly(), let from = stack.tabs.firstIndex(where: { $0.id == stack.activeID }), stack.tabs.indices.contains(from + step) else { return }
-        guard beginWindowScrub(in: stack) else {
-            doOrWait { [weak self, weak stack] in stack.map { self?.stepStack($0, by: step) ?? true } ?? true }
-            return
-        }
-        windowScrub?.forced = step
-        endWindowScrub()
-    }
-
-    /// The fingers lifted.
-    func endWindowScrub() {
-        guard let scrub = windowScrub, !scrub.ended else { return }
-        scrub.ended = true
-        scrub.liftedEarly = !(scrub.ready || scrub.failed)
-        if scrub.ready || scrub.failed { finishWindowScrub(scrub) }   // else it waits for the pictures
-    }
-
-    private func finishWindowScrub(_ scrub: WindowScrub) {
-        windowScrub = nil
-        defer { onMotionEnded?() }
-        let stack = scrub.stack
-        onWindowScrub?(stack.id, 0)
-        guard let index = scrub.windows.firstIndex(of: scrub.start) else { return carousel?.endScrub(shift: 0) { } ?? () }
-        // Fingers that lifted before the pictures were there, having gone far enough, want one window.
-        let early = abs(scrub.early) >= Self.earlyStepDistance ? (scrub.early < 0 ? 1 : -1) : 0
-        let shift = scrub.forced.map { min(max(index + $0, 0), scrub.windows.count - 1) - index }
-            ?? (scrub.liftedEarly ? min(max(index + early, 0), scrub.windows.count - 1) - index : nil)
-            ?? scrub.gesture.shift(zoneWidth: scrub.rect.width, current: index, count: scrub.windows.count)
-        guard shift != 0, let entering = stack.refs[scrub.windows[index + shift]] else {
-            // Back on the window it began on: a swipe that took the focus gives it to this window.
-            let staying = stack.refs[scrub.start]
-            return carousel?.endScrub(shift: 0) { [windows, weak self] in if self?.holdsTheFocus() == true, let staying { windows.raise(staying) } } ?? ()
-        }
-        // The island moves to the chosen window as the pictures settle.
-        leftFront = (scrub.start, Date().addingTimeInterval(2))
-        stack.activeID = entering.id
-        onActivity?(stack.id)
-        guard !scrub.failed else { return select(entering.id, in: stack) }
-        let zone = stack.tabs.map(\.id), generation = nextSwap()
-        carousel?.endScrub(shift: shift) { [self] in
-            bringForward(entering, among: zone, generation: generation)
-        }
-    }
-
-    /// A click on a card: the zone with the focus goes to that window the way a turn of the wheel goes (as many windows on or back as lie between), so a click
-    /// while the pictures still glide takes them over where they are, in either direction, and waits for nothing.
-    func clickSelect(_ id: CGWindowID, in stack: ZoneStack) {
-        guard !switchLocked else { return }
-        guard stack.id == focusedZoneID else {
-            guard let ref = stack.refs[id] else { return }
-            // A zone in view takes the focus first, then slides to the window as one that has it does.
-            if !stack.isParked, stack.activeID != id {
-                focus(zone: stack.id)
-                if stack.id == focusedZoneID, focusPending?.zone != stack.id { return clickSelect(id, in: stack) }
-            }
-            // A zone beyond the screen's edge (or one the layout has to scroll to) is scrolled into view first (`focus(zone:)`): the window comes forward there.
-            stack.activeID = id
-            onActivity?(stack.id)
-            if focusPending?.zone == stack.id { focusPending?.ref = ref }
-            return focus(zone: stack.id)
-        }
-        guard let from = stack.tabs.firstIndex(where: { $0.id == stack.activeID }), let to = stack.tabs.firstIndex(where: { $0.id == id }) else { return }
-        stepWindowScrub(in: stack, by: to - from)
-    }
-
-    /// A turn of the wheel with the keys held, or a swipe the pictures could not follow: the zone under `point`, if it has the focus, goes `step` windows on or back, the way a turn of the wheel over its row of cards does (`stepWindowScrub(in:by:)`).
-    func stepWindowScrub(at point: CGPoint, by step: Int) {
-        guard let stack = zoneUnder(point) else { return }
-        stepWindowScrub(in: stack, by: step)
-    }
-
-    private func stepStack(_ stack: ZoneStack, by step: Int) -> Bool {
-        guard !placementOnly(), stack.tabs.count > 1, let from = stack.tabs.firstIndex(where: { $0.id == stack.activeID }),
-              stack.tabs.indices.contains(from + step) else { return true }
-        return slideSelect(stack.tabs[from + step].id, in: stack, forward: step > 0)
-    }
-
-    private let swapLock = NSLock()
-    private var swapCount = 0
-
-    /// Counts the swaps asked for (on the main thread, when the slide is asked for): a swap that waits is given up when a later one has been asked for.
-    private func nextSwap() -> Int {
-        swapLock.lock()
-        defer { swapLock.unlock() }
-        swapCount += 1
-        return swapCount
-    }
-
-    private func isLatestSwap(_ generation: Int) -> Bool {
-        swapLock.lock()
-        defer { swapLock.unlock() }
-        return swapCount == generation
-    }
-
-    /// What a slide's `swap` does, off the main thread: the window is brought forward, and this waits until the system lists
-    /// it in front of the other windows of its zone (`among`), a moment at most, or until a later choice has been made (then this window is not to be in front any more).
-    /// The pictures give way to the real window only then: an app that is slow to bring a window forward (a mail client) would otherwise show the window that was in
-    /// front for a moment, between the end of the slide and the arrival of the next.
-    private func bringForward(_ ref: WindowRef, among zone: [CGWindowID], generation: Int) {
-        // The window stands in its zone already (the zones are put right at every refresh, `apply(plan:)`): reading its place would only wait for its app.
-        windows.raise(ref)
-        let ids = Set(zone)
-        let giveUp = CFAbsoluteTimeGetCurrent() + 0.6
-        while CFAbsoluteTimeGetCurrent() < giveUp {
-            if windows.windowIDsFrontToBack().first(where: { ids.contains($0) }) == ref.id { return }
-            guard isLatestSwap(generation) else { return }
-            Thread.sleep(forTimeInterval: 0.012)
-        }
-    }
-
     func select(_ id: CGWindowID, in stack: ZoneStack) {
         guard let ref = stack.refs[id] else { return }
         stack.activeID = id
-        placeLater(ref, at: stack.frame)   // a window already there is not written to: an app that answers slowly would hold everything up
-        if !stack.isParked { windows.raise(ref) }
+        // It comes to the zone, then forward; the window it replaces goes to the display's edge once it covers it.
+        let frame = frame(of: id, in: stack), raise = !stack.isParked
+        let bring = { [self] in
+            place(ref, at: frame)
+            if raise { windows.raise(ref) }
+        }
+        if let placeQueue {
+            placeQueue(ref.pid) { [weak self] in
+                bring()
+                DispatchQueue.main.async { self?.arrange(stack) }
+            }
+        } else {
+            bring()
+            arrange(stack)
+        }
         onActivity?(stack.id)
     }
 
@@ -658,6 +416,7 @@ final class StackCoordinator {
     func followFrontmost(in stack: ZoneStack) {
         guard let front = windows.windowIDsFrontToBack().first(where: { stack.refs[$0] != nil }), stack.activeID != front else { return }
         stack.activeID = front
+        arrange(stack)
         onActivity?(stack.id)
     }
 
@@ -861,6 +620,7 @@ final class StackCoordinator {
             if stack.activeID == id {
                 // The island shows the window that was in front before this one; the window itself is not raised.
                 stack.activeID = stack.mru.first { stack.refs[$0] != nil } ?? stack.tabs.last?.id
+                arrange(stack)
             }
             onActivity?(stack.id)
         }
@@ -920,7 +680,6 @@ final class StackCoordinator {
     /// If the user switched to a stacked window some other way (Cmd-Tab, Dock), follow it.
     func followFocus() {
         guard !placementOnly() else { return }
-        guard !isSliding else { return }
         guard let focusQueue else { return follow(windows.focusedWindow()) }
         // One question at a time; one that is asked meanwhile is asked once more when the answer to this one is in.
         if askingFocus { askAgain = true; return }
@@ -929,7 +688,7 @@ final class StackCoordinator {
             let focused = windows.focusedWindow()
             DispatchQueue.main.async { [self] in
                 askingFocus = false
-                if !placementOnly(), !isSliding { follow(focused) }
+                if !placementOnly() { follow(focused) }
                 if askAgain { askAgain = false; followFocus() }
             }
         }
@@ -948,6 +707,9 @@ final class StackCoordinator {
         if moved, !isScrolling { onFocusBeyondTheEdge?(stack.id) }
         guard stack.activeID != focused.id, !focusIsStale(focused.id, in: stack) else { return }
         stack.activeID = focused.id
+        // A window that came forward by itself (the app was brought to the front, the Dock was clicked) was waiting at the display's edge: it comes to its zone.
+        if let ref = stack.refs[focused.id] { placeLater(ref, at: stack.frame) }
+        arrange(stack)
         onActivity?(stack.id)
     }
 }

@@ -2,26 +2,20 @@ import CoreGraphics
 import Foundation
 import PaneFlipCore
 
-/// Scrolls the layout of the screen under the pointer, from the shortcut or the pointer resting at the screen's edge. Pictures of the
-/// windows glide, moved by the render server (so they glide whatever the apps or the machine are doing); the real windows wait at
-/// the display's edge meanwhile. Then the pictures glide on to the nearest rest position, the real windows
-/// are put where they belong, and the pictures give way to them.
+/// Scrolls the layout of the screen under the pointer, from the shortcut or the pointer resting at the screen's edge. The windows in front in the zones glide themselves
+/// (`ScrollStaging`), the windows behind them wait at the display's edge as they always do; then they glide on to the nearest rest position and are put where they belong.
 final class StripScroller {
     /// How long the pictures glide on to the rest position.
     private static let glide: TimeInterval = 0.3
-    /// Pictures that have not come after this long are given up on: the windows then move at the end, without pictures.
-    /// The longest the pictures wait for the windows to have moved.
-    private static let waitForWindows: TimeInterval = 0.3
-    private static let giveUpAfter: TimeInterval = 1.5
-    /// Fingers that lifted before the photographs were there, having gone this far, want one step.
+    /// Fingers that lifted before the scroll had begun, having gone this far, want one step.
     private static let stepDistance: CGFloat = 80
     /// A frame or two for the windows to be drawn where they now stand, before the pictures go.
     private static let drawTime: TimeInterval = 0.05
     /// A layout this close to a rest is at it, for fingers that catch it on its way.
     private static let arrived: CGFloat = 80
 
-    /// Calls `tick` on every frame until it returns false.
-    typealias Metronome = (_ tick: @escaping () -> Bool) -> Void
+    /// Calls `tick` on every refresh of the display `screen` until it returns false.
+    typealias Metronome = (_ screen: ScreenInfo, _ tick: @escaping () -> Bool) -> Void
 
     private let screens: ScreenProviding
     private let planner: ZonePlanner
@@ -29,7 +23,6 @@ final class StripScroller {
     private let settings: AppSettings
     private let coordinator: StackCoordinator
     private let mover: WindowMover
-    private let snapshots: WindowSnapshotting
     private let stage: ScrollStaging
     private let metronome: Metronome
     private let now: () -> TimeInterval
@@ -37,9 +30,6 @@ final class StripScroller {
     private let reduceMotion: () -> Bool
     private let isBusy: () -> Bool
     private var scrolling: Scrolling?
-    /// The last photograph of each window, taken while it was in view. A window out of view is not photographed again: its last picture stands in,
-    /// so nothing is read from a window nobody sees.
-    private var kept: [CGWindowID: WindowPicture] = [:]
     /// Called when a scroll is over and the windows are in their places.
     var onRest: (() -> Void)?
     /// A glide of the layout begins or is given a new aim: the screen, how far it goes (from, to: layout offsets; from is nil when it goes on from where it is).
@@ -61,7 +51,7 @@ final class StripScroller {
 
     /// `isBusy`: something else holds the windows (Stage Manager, Mission Control): no scrolling then.
     init(screens: ScreenProviding, planner: ZonePlanner, viewport: StripViewport,
-         settings: AppSettings, coordinator: StackCoordinator, mover: WindowMover, snapshots: WindowSnapshotting,
+         settings: AppSettings, coordinator: StackCoordinator, mover: WindowMover,
          stage: ScrollStaging, metronome: @escaping Metronome, refresher: ZoneRefreshing,
          reduceMotion: @escaping () -> Bool, isBusy: @escaping () -> Bool,
          now: @escaping () -> TimeInterval = { CFAbsoluteTimeGetCurrent() }) {
@@ -71,7 +61,6 @@ final class StripScroller {
         self.settings = settings
         self.coordinator = coordinator
         self.mover = mover
-        self.snapshots = snapshots
         self.stage = stage
         self.metronome = metronome
         self.refresher = refresher
@@ -118,7 +107,7 @@ final class StripScroller {
             return true
         }
         let all = screens.screens()
-        guard let (geometry, found) = planner.strip(of: screen, among: all), let side = found else { return false }
+        guard let (geometry, side) = planner.strip(of: screen, among: all), !side.isEmpty else { return false }
         let offset = geometry.clamped(viewport.offset(for: screen.key))
         guard let target = led ? offset : wanted ?? nextRest(from: offset, toward: edge, in: geometry) else { return false }
         count += 1
@@ -141,30 +130,10 @@ final class StripScroller {
             beginGliding(current)
             return true
         }
-        // Windows out of view keep the picture they had; only windows in view (and those never photographed) are photographed.
-        let inView = Set(geometry.zones(offset: offset).filter(\.isOnScreen).map(\.id))
-        let live = Set(coordinator.stacks.values.flatMap { $0.refs.values.map(\.id) })
-        kept = kept.filter { live.contains($0.key) }
-        for front in fronts where !inView.contains(front.zone) {
-            if let old = kept[front.ref.id], abs(old.frame.width - front.rect.width) < 2, abs(old.frame.height - front.rect.height) < 2 {
-                current.pictures[front.ref.id] = placed(old, in: front)
-            }
-        }
+        current.phase = .covering
         scrolling = current
         let id = current.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.giveUpAfter) { [weak self] in self?.giveUp(id) }
-        // Every scroll shows the windows as they are now: they are photographed first, and the glide runs on those photographs alone.
-        // The windows the scroll shows first (in view now, and in view at the rests next to it) are photographed before the rest, which join the glide when they come.
-        let near = Set([offset, target, nextRest(from: offset, toward: .right, in: geometry), nextRest(from: offset, toward: .left, in: geometry)]
-            .compactMap { $0 }.flatMap { geometry.zones(offset: $0).filter(\.isOnScreen).map(\.id) })
-        let toPhotograph = fronts.filter { current.pictures[$0.ref.id] == nil }
-        guard !toPhotograph.isEmpty else {
-            captured([:], id: id)
-            return true
-        }
-        let first = toPhotograph.filter { near.contains($0.zone) }, later = toPhotograph.filter { !near.contains($0.zone) }
-        snapshots.snapshots(of: (first.isEmpty ? toPhotograph : first).map(\.ref)) { [weak self] images in self?.captured(images, id: id) }
-        if !first.isEmpty, !later.isEmpty { snapshots.snapshots(of: later.map(\.ref)) { [weak self] images in self?.captured(images, id: id, covers: false) } }
+        stage.begin(windows: fronts.map { ScrollWindow(ref: $0.ref, rect: $0.rect) }, on: screen, side: side) { [weak self] in self?.covered(id) }
         return true
     }
 
@@ -198,7 +167,7 @@ final class StripScroller {
         }
         let all = screens.screens()
         for screen in all {
-            guard let (geometry, side) = planner.strip(of: screen, among: all), side != nil else { continue }
+            guard let (geometry, side) = planner.strip(of: screen, among: all), !side.isEmpty else { continue }
             let offset = geometry.clamped(viewport.offset(for: screen.key))
             guard geometry.zones(offset: offset).contains(where: { $0.id == id }) else { continue }
             guard let aim = rest(showing: id, from: offset, on: screen, geometry: geometry) else { return false }
@@ -284,87 +253,23 @@ final class StripScroller {
         geometry.zones(offset: offset).flatMap { placed -> [Held] in
             guard let stack = coordinator.stacks[placed.id] else { return [] }
             return stack.refs.values.map {
-                Held(ref: $0, zone: placed.id, rect: stack.rect, isFront: $0.id == stack.activeID, isParked: stack.isParked)
+                Held(ref: $0, zone: placed.id, rect: stack.rect, isFront: $0.id == stack.activeID, isParked: stack.isParked,
+                     liesLeft: stack.liesLeftOfFront($0.id))
             }
         }
     }
 
-    /// The photograph where the window stands: at its zone's corner, which is where windows are put. The place a photograph says
-    /// the window was at is not used: the list it comes from is kept for a few seconds and does not know that the window has
-    /// been moved since.
-    private func placed(_ photograph: WindowPicture, in front: Held) -> WindowPicture {
-        WindowPicture(image: photograph.image, frame: CGRect(origin: front.rect.origin, size: photograph.frame.size),
-                      cornerRadius: photograph.cornerRadius)
-    }
-
-    /// `covers`: these are the photographs the cover waits for (the others only join a scroll that has begun).
-    private func captured(_ images: [CGWindowID: WindowPicture], id: Int, covers: Bool = true) {
-        guard var current = scrolling, current.id == id else { return }
-        var fresh: [ScrollPicture] = []
-        if covers { current.photographed = true }
-        for front in current.held where front.isFront {
-            guard let image = images[front.ref.id] else { continue }
-            kept[front.ref.id] = image
-            let picture = placed(image, in: front)
-            current.pictures[front.ref.id] = picture
-            fresh.append(ScrollPicture(id: front.ref.id, picture: picture))
-        }
-        scrolling = current
-        switch current.phase {
-        case .waiting: if covers { coverIfReady() }
-        case .covering, .gliding: stage.update(pictures: fresh)
-        case .landing: break
-        }
-    }
-
-    /// Covers the screen with the pictures as soon as there are some for every zone in view.
-    private func coverIfReady() {
-        guard var current = scrolling, current.phase == .waiting else { return }
-        // The photographs come in one answer. A window that could not be photographed only shows once the scroll is over.
-        guard current.photographed else { return }
-        let fronts = current.held.filter(\.isFront)
-        let pictures = fronts.compactMap { front in current.pictures[front.ref.id].map { ScrollPicture(id: front.ref.id, picture: $0) } }
-        guard !pictures.isEmpty else { return }
-        current.phase = .covering
-        scrolling = current
-        let id = current.id
-        stage.begin(pictures: pictures, over: current.screen.axVisible) { [weak self] in self?.covered(id) }
-    }
-
-    private func giveUp(_ id: Int) {
-        guard let current = scrolling, current.id == id, current.phase == .waiting else { return }
-        // Fingers that are still down wait for the photographs as long as it takes: a scroll given up on now would ignore the whole swipe.
-        if current.led, !current.released {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.giveUpAfter) { [weak self] in self?.giveUp(id) }
-            return
-        }
-        land(current, at: current.target)
-    }
-
-    /// The pictures are on screen: the real windows wait at the display's edge, and the pictures glide on to the target.
+    /// The windows in front are on the stage: the layout glides on to the target.
     private func covered(_ id: Int) {
         guard let current = scrolling, current.id == id, current.phase == .covering else { return }
-        for held in current.held {
-            mover.move(held.ref, to: Parking.frame(for: held.rect, on: current.screen.cocoaFrame, side: current.side).origin)
-        }
-        // The pictures start to move once the windows have gone (those behind in a stack too): a window whose app is slow to move it would show where the pictures
-        // have left. An app that does not answer in time does not hold the glide back for good.
-        coordinator.isScrolling = true
-        var began = false
-        let begin = { [weak self] in
-            guard !began, let self, let now = scrolling, now.id == id, now.phase == .covering else { return }
-            began = true
-            beginGliding(now)
-        }
-        mover.flush(then: begin)
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.waitForWindows, execute: begin)
+        beginGliding(current)
     }
 
     /// The layout glides from where it stands to the target, or follows the fingers that lead it. The pictures, when there are any, are on the stage.
     private func beginGliding(_ started: Scrolling) {
         var current = started
         coordinator.isScrolling = true
-        refresher?.refreshZones()   // the island follows
+        refresher?.refreshPresenters()   // the launchers give way while the windows are held: nothing else of a refresh is needed, and laying out asks the window server about every screen while it moves the windows
         current.phase = .gliding
         current.shown = current.start
         current.glideFrom = current.start
@@ -386,7 +291,8 @@ final class StripScroller {
     private func startGliding() {
         guard !ticking else { return }
         ticking = true
-        metronome { [weak self] in self?.frame() ?? false }
+        guard let screen = scrolling?.screen else { return ticking = false }
+        metronome(screen) { [weak self] in self?.frame() ?? false }
     }
 
     // MARK: Led by the fingers
@@ -397,7 +303,7 @@ final class StripScroller {
         if scrolling != nil { return true }
         let all = screens.screens()
         guard let screen = all.first(where: { $0.cocoaFrame.contains(screens.pointerCocoa) }) ?? all.first,
-              let (geometry, side) = planner.strip(of: screen, among: all), side != nil else { return false }
+              let (geometry, side) = planner.strip(of: screen, among: all), !side.isEmpty else { return false }
         return nextRest(from: geometry.clamped(viewport.offset(for: screen.key)), toward: delta > 0 ? .left : .right, in: geometry) != nil
     }
 
@@ -427,14 +333,13 @@ final class StripScroller {
         guard scrolling == nil else { return false }
         let all = screens.screens()
         guard let screen = all.first(where: { $0.cocoaFrame.contains(screens.pointerCocoa) }) ?? all.first,
-              let (geometry, side) = planner.strip(of: screen, among: all), side != nil,
+              let (geometry, side) = planner.strip(of: screen, among: all), !side.isEmpty,
               geometry.range.lowerBound < geometry.range.upperBound else { return false }
         return scroll(toward: .right, on: screen, to: nil, led: true)
     }
 
-    /// A scroll that lands (its windows are being put in their places, the pictures are about to give way) is taken over by fingers or a
-    /// press: the pictures stay on the stage as they are, the windows beneath are parked at the display's edge again, and the new scroll
-    /// goes on from where the old one came to rest. False when it cannot be done (the old one had no pictures).
+    /// A scroll that lands (its windows are being put in their places) is taken over by fingers or a press: the new scroll goes on from where the old one came to rest.
+    /// False when it cannot be done (the old one did not move windows).
     private func takeOverLanding(led: Bool) -> Bool {
         guard let current = scrolling, current.phase == .landing, current.staged else { return false }
         let rest = current.glideTo
@@ -443,8 +348,6 @@ final class StripScroller {
         var next = Scrolling(id: count, screen: current.screen, geometry: current.geometry, side: current.side, start: rest,
                              held: current.held, target: rest, shown: rest)
         next.origin = current.origin
-        next.pictures = current.pictures
-        next.photographed = true
         next.staged = true
         next.phase = .gliding
         next.glideFrom = rest
@@ -454,11 +357,8 @@ final class StripScroller {
             next.led = true
             next.gesture.limit(to: rest - current.geometry.range.upperBound ... rest - current.geometry.range.lowerBound)
         }
-        for held in next.held {
-            mover.move(held.ref, to: Parking.frame(for: held.rect, on: next.screen.cocoaFrame, side: next.side).origin)
-        }
         coordinator.isScrolling = true
-        refresher?.refreshZones()   // the island follows
+        refresher?.refreshPresenters()   // the launchers give way while the windows are held: nothing else of a refresh is needed, and laying out asks the window server about every screen while it moves the windows
         scrolling = next
         if led { followFingers() }
         return true
@@ -504,7 +404,7 @@ final class StripScroller {
         guard !ledTicking else { return }
         ledTicking = true
         ledAt = now()
-        metronome { [weak self] in self?.ledTick() ?? false }
+        metronome(current.screen) { [weak self] in self?.ledTick() ?? false }
     }
 
     private func ledTick() -> Bool {
@@ -527,20 +427,8 @@ final class StripScroller {
     /// The pictures glide from where the fingers left them to the nearest rest position to where they would come to rest.
     private func glideOn() {
         guard var current = scrolling, current.led, current.phase == .gliding else { return }
-        let wanted = current.start - current.gesture.landing
-        var target = current.geometry.rests.min { abs($0 - wanted) < abs($1 - wanted) } ?? current.start
-        // A flick, however small, goes on to the next rest the way it went: one that falls just short of half the way would come back. The next one
-        // from where the fingers took hold: where the layout rested, or, when they caught a glide, where that was (a glide that has all but arrived has arrived).
-        if current.gesture.isFlick {
-            let from = current.heading == nil ? current.start : current.caughtAt
-            let beyond = current.geometry.rests.filter { wanted > from ? $0 > from + Self.arrived : $0 < from - Self.arrived }
-            if let next = beyond.min(by: { abs($0 - wanted) < abs($1 - wanted) }) { target = next }
-        }
-        // Fingers that caught a glide, rested or went on the way it was going: it goes on to the rest it was heading to, not back to the one it came from.
-        if !current.gesture.isFlick, let heading = current.heading {
-            let moved = current.shown - current.caughtAt
-            if abs(moved) < ScrubGesture.flickDistance || moved * (heading - current.caughtAt) > 0 { target = heading }
-        }
+        let target = Self.rest(after: current.gesture, among: current.geometry.rests, start: current.start, shown: current.shown,
+                               heading: current.heading, caughtAt: current.caughtAt)
         current.target = target
         current.glideFrom = current.shown
         current.glideTo = target
@@ -548,6 +436,25 @@ final class StripScroller {
         scrolling = current
         onGlide?(current.screen, current.shown, target)
         startGliding()
+    }
+
+    /// The rest a swipe that was let go chooses (the layout's Mission Control scrolls by it too).
+    static func rest(after gesture: ScrubGesture, among rests: [CGFloat], start: CGFloat, shown: CGFloat, heading: CGFloat?, caughtAt: CGFloat) -> CGFloat {
+        let wanted = start - gesture.landing
+        var target = rests.min { abs($0 - wanted) < abs($1 - wanted) } ?? start
+        // A flick, however small, goes on to the next rest the way it went: one that falls just short of half the way would come back. The next one
+        // from where the fingers took hold: where the layout rested, or, when they caught a glide, where that was (a glide that has all but arrived has arrived).
+        if gesture.isFlick {
+            let from = heading == nil ? start : caughtAt
+            let beyond = rests.filter { wanted > from ? $0 > from + arrived : $0 < from - arrived }
+            if let next = beyond.min(by: { abs($0 - wanted) < abs($1 - wanted) }) { target = next }
+        }
+        // Fingers that caught a glide, rested or went on the way it was going: it goes on to the rest it was heading to, not back to the one it came from.
+        if !gesture.isFlick, let heading {
+            let moved = shown - caughtAt
+            if abs(moved) < ScrubGesture.flickDistance || moved * (heading - caughtAt) > 0 { target = heading }
+        }
+        return target
     }
 
     // MARK: Moving
@@ -560,10 +467,11 @@ final class StripScroller {
             return false
         }
         let progress = reduceMotion() ? 1 : min((now() - current.glideBegan) / Self.glide, 1)
-        let eased = 1 - pow(1 - progress, 3)
-        current.shown = current.glideFrom + (current.glideTo - current.glideFrom) * CGFloat(eased)
+        current.shown = progress >= 1 ? current.glideTo : current.glidePosition(at: now(), over: Self.glide)
         scrolling = current
-        stage.follow(shift: current.shift)
+        // The stage may draw each refresh by itself, off the main thread: the glide as it stands now, whatever keeps this thread busy.
+        let glide = current
+        stage.glide { glide.origin - glide.glidePosition(at: $0, over: Self.glide) }
         guard progress >= 1 else { return true }
         ticking = false
         land(current, at: current.glideTo)
@@ -581,8 +489,9 @@ final class StripScroller {
         viewport.set(offset, for: current.screen.key)
         let plan = planner.plan(on: screens.screens())
         coordinator.showFocusFrame(in: plan)   // the zone shows at once, while the pictures still cover the screen
-        for held in current.held {
-            if let zone = plan[held.zone] { mover.move(held.ref, to: zone.frame.origin) }
+        let placed = current.phase == .gliding && stage.land()   // the stage put the windows in front where it drew them
+        for held in current.held where !(placed && held.isFront) {
+            if let zone = plan[held.zone] { mover.move(held.ref, to: (held.isFront ? zone.frame : zone.waiting(left: held.liesLeft) ?? zone.frame).origin) }
         }
         mover.flush { [weak self] in self?.landed(current) }
     }

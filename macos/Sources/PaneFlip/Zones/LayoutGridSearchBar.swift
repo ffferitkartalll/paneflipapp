@@ -1,11 +1,13 @@
 import SwiftUI
 
 /// The search bar over the grid of a whole layout, between the menu bar and the zones: the text typed, or what it is for, and at its right end how many zones and windows the grid
-/// has. Made as the cards are: on their ground, with the light line round it and their shadow, the buttons in the accent colour. The keys typed go to it from the grid (`LayoutGridOverlay`);
+/// has. Made as the cards are: on their ground, with the light line round it and their shadow, the buttons in the accent colour. The keys typed go to it from the grid (`LayoutSearch`);
 /// a click on its text part gives it the keys (a click on the rest does nothing but keep the grid open), and its icon at the left, while it is searching, is the button that ends the search.
 struct LayoutGridSearchBar: View {
     @Bindable var search: LayoutGridSearch
-    static let width: CGFloat = 440
+    static let width = LayoutGridSearch.barWidth
+    /// On the ground the island of this display has.
+    var themed = true
     @State private var overButton = false
     @State private var selection: TextSelection?
     /// What the icon shows: it follows `searching` inside an animation of its own, so that the turn happens whatever it was that began the search (a key, a click).
@@ -47,14 +49,14 @@ struct LayoutGridSearchBar: View {
                     .focused($focused)
                     .lineLimit(1)
             }
-            .frame(height: LayoutGridModel.searchBarHeight)
+            .frame(height: LayoutGridSearch.barHeight)
             .pointerStyle(.horizontalText)   // the text cursor is for where text is typed; everywhere else in the bar and the grid the pointer is the arrow
             HStack(spacing: 0) { Text("\(search.zones) zones"); Text(verbatim: " · "); Text("\(search.windows) windows") }.foregroundStyle(Color.contrast.opacity(0.55)).monospacedDigit().lineLimit(1)
         }
         .font(.system(size: 14))
         .padding(.horizontal, 12)
-        .frame(width: Self.width, height: LayoutGridModel.searchBarHeight)
-        .background { RoundedRectangle(cornerRadius: 10).fill(CardEdge.ground.opacity(0.85)).shadow(color: CardEdge.shadow, radius: 16, y: 5) }
+        .frame(width: Self.width, height: LayoutGridSearch.barHeight)
+        .background { RoundedRectangle(cornerRadius: 10).fill(IslandInk.ground(themed: themed).opacity(0.85)).shadow(color: CardEdge.shadow, radius: 16, y: 5) }
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(CardEdge.inner, lineWidth: 1) }
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .pointerStyle(.default)

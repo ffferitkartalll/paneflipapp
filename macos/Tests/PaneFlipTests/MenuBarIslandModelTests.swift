@@ -2,7 +2,7 @@ import XCTest
 import CoreGraphics
 import PaneFlipCore
 
-/// The size of the open island with the frame of the windows of a zone under its picture.
+/// The size of the open island.
 final class MenuBarIslandModelTests: XCTestCase {
     private func model() -> MenuBarIslandModel {
         let model = MenuBarIslandModel()
@@ -13,67 +13,10 @@ final class MenuBarIslandModelTests: XCTestCase {
         return model
     }
 
-    private func choose(_ model: MenuBarIslandModel, rect: CGRect) {
-        let id = UUID()
-        model.glyph = ZoneGlyph(zones: [(id, rect)], screen: CGRect(x: 0, y: 0, width: 1000, height: 500), screenSize: CGSize(width: 32, height: 16))
-        model.windowsZone = id
-    }
-
     func testWithNoZoneChosenThereIsNoRowAndTheIslandIsAsTallAsItsPicture() {
         let model = model()
-        XCTAssertEqual(model.windowsHeight, 0)
+        XCTAssertEqual(model.pickingNoteHeight, 0)
         XCTAssertEqual(model.openSize, CGSize(width: max(32 * 5 + 24, model.cornerRowWidth), height: 52 + 16 * 5 + 12), "the row of buttons, the picture and the room round it")
-    }
-
-    private func cards(_ count: Int, front: Int) -> [IslandWindow] {
-        (0 ..< count).map { IslandWindow(windowID: CGWindowID($0 + 1), bundleID: "b", name: "w", glyph: nil, glyphRevision: 0, absence: nil, isActive: $0 == front) }
-    }
-
-    /// A card: as tall as the screen in the picture is (16 × 5), 16:9.
-    private let card = CGSize(width: 80.0 * 16 / 9, height: 80)
-
-    func testTheIslandGrowsFromThePictureToTheWidthEveryCardNeedsAndNoFurtherThanTheDisplay() {
-        let model = model()
-        model.displayWidth = 2000
-        choose(model, rect: CGRect(x: 0, y: 0, width: 250, height: 250))   // the size of the zone does not count
-        XCTAssertEqual(model.windowsFrame.width, card.width, accuracy: 0.001)
-        model.windows = cards(1, front: 0)
-        XCTAssertEqual(model.cardsFit, 160, "a card or two: the picture is wide enough")
-        model.windows = cards(7, front: 3)
-        XCTAssertEqual(model.cardsFit, 7 * card.width, accuracy: 0.001, "seven cards")
-        model.windows = cards(7, front: 0)
-        XCTAssertEqual(model.cardsFit, 7 * card.width, accuracy: 0.001, "whichever is in front")
-        XCTAssertEqual(model.frameShift, -3 * card.width, accuracy: 0.001, "the frame is on the first card: three cards left of the middle")
-        model.displayWidth = 200
-        XCTAssertEqual(model.cardsFit, 176, "never past the display, less the room beside the island; the picture is the least")
-        let extra = 7 * card.width - 176
-        XCTAssertEqual(model.rowShift, extra / 2, accuracy: 0.001, "the row is wider than its room: it is moved to bring the first card into view, as far as its end allows")
-        XCTAssertEqual(model.frameShift, -3 * card.width + extra / 2, accuracy: 0.001)
-    }
-
-    func testTheCardsAreSixteenByNineAndAsTallAsTheScreenInThePictureWhateverTheZone() {
-        let model = model()
-        for rect in [CGRect(x: 0, y: 0, width: 500, height: 250), CGRect(x: 0, y: 0, width: 1000, height: 500), CGRect(x: 0, y: 0, width: 100, height: 400)] {
-            choose(model, rect: rect)
-            XCTAssertEqual(model.windowsFrame.height, card.height, accuracy: 0.001)
-            XCTAssertEqual(model.windowsFrame.width, card.width, accuracy: 0.001)
-        }
-    }
-
-    func testAChosenZoneAddsTheGapTheFrameAndTheTitleToTheHeight() {
-        let model = model()
-        choose(model, rect: CGRect(x: 0, y: 0, width: 500, height: 250))
-        model.windows = cards(1, front: 0)
-        XCTAssertEqual(model.windowsHeight, 80 + 12 + 16)
-        XCTAssertEqual(model.openSize.height, 52 + 80 + 12 + 108 + 12, "the gaps are half the height of the menu bar, the title as far from the frame as from the lower edge")
-        XCTAssertEqual(model.openSize.width, max(32 * 5 + 24, model.cornerRowWidth), "one card is not wider than the picture")
-    }
-
-    func testThePanelIsTallEnoughForTheLargestZone() {
-        let model = model()
-        choose(model, rect: CGRect(x: 0, y: 0, width: 1000, height: 500))
-        model.windows = cards(1, front: 0)
-        XCTAssertEqual(model.tallestOpenHeight, model.openSize.height + 2 * MenuBarIslandModel.noticeButtonHeight + 2 * model.windowsGap, "and for the two lines of a notice at its foot")
     }
 
     func testTheCornerButtonsStandAtTheTwoEdgesOfTheIslandInTheRowAboveThePicture() {
@@ -126,11 +69,7 @@ final class MenuBarIslandModelTests: XCTestCase {
         model.expanded = true
         XCTAssertEqual(model.noticeTop, 52 + 16 * 5 + 12, "under the picture")
         XCTAssertEqual(model.openSize.height, model.noticeTop + 28 + 12)
-        choose(model, rect: CGRect(x: 0, y: 0, width: 500, height: 250))
-        model.windows = cards(1, front: 0)
-        XCTAssertEqual(model.noticeTop, 52 + 80 + 12, "and still there with a row of cards, which lies under it")
-        XCTAssertEqual(model.windowsTop, model.noticeTop + 28 + 12)
-        XCTAssertEqual(model.openSize.height, model.windowsTop + 108 + 12)    }
+    }
 
     func testTheIslandForChoosingAZoneHasNoRowOfButtonsWhereThereIsNoNotch() {
         let model = model()
@@ -154,16 +93,6 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertEqual(model.topHeight, 52)
     }
 
-    func testAZoneWithNoWindowHasNoRoomForATitleUnderItsCard() {
-        let model = model()
-        choose(model, rect: CGRect(x: 0, y: 0, width: 500, height: 250))
-        model.windows = []
-        XCTAssertEqual(model.windowsHeight, 80, "the card alone")
-        XCTAssertEqual(model.openSize.height, 52 + 80 + 12 + 80 + 12)
-        model.windows = cards(1, front: 0)
-        XCTAssertEqual(model.windowsHeight, 80 + 12 + 16)
-    }
-
     func testAnIslandThatIsNotUsedAsOneIsOutOfSightUnlessOpenOrHoldingANotice() {
         let model = model()
         XCTAssertFalse(model.isHidden, "used as an island: always in sight")
@@ -178,6 +107,7 @@ final class MenuBarIslandModelTests: XCTestCase {
 
     func testAnIslandThatIsNotUsedAsOneIsAPopoverUnderTheMenuBarWithTheInkOfTheSystemsAppearance() {
         let model = model()
+        model.notchWidth = 200
         XCTAssertEqual(model.drop, 0, "at the notch it hangs from the top of the screen")
         XCTAssertFalse(model.ink(for: .light).light, "and is black whatever the system's appearance")
         model.popover = true
@@ -186,6 +116,17 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertFalse(model.ink(for: .dark).light)
         XCTAssertEqual(model.ink(for: .light).white, 0)
         XCTAssertEqual(model.ink(for: .dark).white, 1)
+    }
+
+    func testOnADisplayWithNoNotchTheIslandHasTheGroundAndInkOfTheSystemsAppearance() {
+        let model = model()
+        model.notchWidth = 200
+        XCTAssertFalse(model.themed, "at a notch it is black, as the notch is")
+        model.notchWidth = 0
+        XCTAssertTrue(model.themed)
+        XCTAssertEqual(model.drop, 0, "it still hangs from the top of the screen")
+        XCTAssertTrue(model.ink(for: .light).light, "dark ink on the light ground")
+        XCTAssertFalse(model.ink(for: .dark).light)
     }
 
     func testThePopoverHasRoomForItsArrowOnlyOnTheDisplayOfTheIcon() {
@@ -252,12 +193,4 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertFalse(model.pictureOnly, "open: the whole island")
     }
 
-    func testClosingTheRowTakesBackTheHeight() {
-        let model = model()
-        let closed = model.openSize
-        choose(model, rect: CGRect(x: 0, y: 0, width: 500, height: 250))
-        XCTAssertGreaterThan(model.openSize.height, closed.height)
-        model.windowsZone = nil
-        XCTAssertEqual(model.openSize, closed)
-    }
 }

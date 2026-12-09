@@ -1,44 +1,47 @@
 import Foundation
-import notify
+import Observation
 import OSLog
 import PaneFlipCore
 
-/// Puts the payload in the Dock while the app runs, and again after every restart of the Dock. The payload takes the shadow and the one-point outline
-/// off the windows of other apps; it restores them within half a second of this process ending, so there is nothing to do at quit.
+/// Puts the payload in the Dock while the app runs, and again after every restart of the Dock or of WindowManager. The payload draws other apps' windows moved along while the layout
+/// scrolls (`DockPayloadWarps`); it clears them within half a second of this process ending, and the app's watcher restarts the Dock and WindowManager then (`RestoreWatcher`), so nothing of this stays.
+@Observable
 final class DockPayloadService {
-    private let installer: DockPayloadInstalling
-    private let dock: DockProcessWatching
-    private let owner: DockPayloadOwner
-    private let ownerFile: URL
-    private let fileManager: FileManager
-    private let background: (@escaping () -> Void) -> Void
-    private let log = Logger(subsystem: "PaneFlip", category: "dockPayload")
-    private let windowIDs: () -> Set<UInt32>
-    private let windowIDsFile: URL
-    private var lastWrittenWindowIDs: Set<UInt32>?
-    private var timer: DispatchSourceTimer?
-    private var started = false
-    /// The owner file (and its folder) was written: the window list can be.
-    private var ready = false
-    private var restartedDock = false
+    /// Whether the WindowManager that runs has the loader's changes: only then may the system's gesture be turned on.
+    private(set) var isZoneAreaReady = false
+    /// Whether the Dock that runs holds this version of the payload: only then may warps be handed to it. Read on the main thread.
+    @ObservationIgnored private(set) var isPayloadReady = false
+    @ObservationIgnored private let installer: DockPayloadInstalling
+    @ObservationIgnored private let dock: DockProcessWatching
+    @ObservationIgnored private let windowManager: DockProcessWatching
+    @ObservationIgnored private let owner: DockPayloadOwner
+    @ObservationIgnored private let ownerFile: URL
+    @ObservationIgnored private let fileManager: FileManager
+    @ObservationIgnored private let background: (@escaping () -> Void) -> Void
+    @ObservationIgnored private let main: (@escaping () -> Void) -> Void
+    @ObservationIgnored private let log = Logger(subsystem: "PaneFlip", category: "dockPayload")
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var restartedDock = false
 
-    init(installer: DockPayloadInstalling, dock: DockProcessWatching, owner: DockPayloadOwner, ownerFile: URL,
+    init(installer: DockPayloadInstalling, dock: DockProcessWatching, windowManager: DockProcessWatching, owner: DockPayloadOwner, ownerFile: URL,
          fileManager: FileManager = .default,
-         windowIDs: @escaping () -> Set<UInt32> = { [] },
-         background: @escaping (@escaping () -> Void) -> Void = { DispatchQueue(label: "PaneFlip.dockPayload").async(execute: $0) }) {
+         background: @escaping (@escaping () -> Void) -> Void = DockPayloadService.serialQueue(),
+         main: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }) {
         self.installer = installer
         self.dock = dock
+        self.windowManager = windowManager
         self.owner = owner
         self.ownerFile = ownerFile
         self.fileManager = fileManager
-        self.windowIDs = windowIDs
-        self.windowIDsFile = ownerFile.deletingLastPathComponent().appendingPathComponent("windows")
         self.background = background
+        self.main = main
     }
 
-    /// Tells the payload to tag the windows of the zones again at once: the window server gives a window that was moved or raised its shadow back, which the payload would
-    /// take off only at its next round, half a second later (a large shadow showed for a moment at the end of a scroll).
-    static func retag() { notify_post("dev.paneflip.dockPayload.retag") }
+    /// One queue for every install, so two loaders never write into WindowManager at once.
+    static func serialQueue() -> (@escaping () -> Void) -> Void {
+        let queue = DispatchQueue(label: "PaneFlip.dockPayload")
+        return { queue.async(execute: $0) }
+    }
 
     /// Where the payload reads who asked for it: `~/Library/Application Support/PaneFlip/Dock/owner`.
     static var defaultOwnerFile: URL {
@@ -46,64 +49,52 @@ final class DockPayloadService {
             .appendingPathComponent("Library/Application Support/PaneFlip/Dock/owner")
     }
 
-    /// Writes who asked for the payload, puts it in the Dock and watches for a new Dock. Nothing is put in when the owner file cannot be written:
+    /// Writes who asked for the payload, puts it in the Dock and watches for a new Dock, and for a new WindowManager: it has none of the loader's
+    /// changes, without which the system's gesture would open the whole Mission Control. Nothing is put in when the owner file cannot be written:
     /// the payload would work for whoever the old file names.
     func start() {
         guard !started else { return }
         started = true
         guard writeOwnerFile() else { return }
-        ready = true
-        writeWindowIDs(force: true)
-        dock.watch { [weak self] in self?.install() }
-        install()
-        startWindowIDsRefresh()
-    }
-
-    /// The payload reads the window list again and again; keep it current, writing only when the set of in-zone windows changes.
-    private func startWindowIDsRefresh() {
-        let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "PaneFlip.dockPayload"))
-        timer.schedule(deadline: .now() + 0.5, repeating: 0.5)
-        // The window list is read on the main thread; it is only written again when the set changes.
-        timer.setEventHandler { [weak self] in DispatchQueue.main.async { self?.writeWindowIDs(force: false) } }
-        timer.resume()
-        self.timer = timer
-    }
-
-    /// Writes which window numbers are in a zone (`~/Library/Application Support/PaneFlip/Dock/windows`, one per line).
-    func writeWindowIDs(force: Bool) {
-        guard ready else { return }
-        let ids = windowIDs()
-        guard force || ids != lastWrittenWindowIDs else { return }
-        let text = ids.sorted().map(String.init).joined(separator: "\n")
-        do {
-            try (text + "\n").write(to: windowIDsFile, atomically: true, encoding: .utf8)
-            lastWrittenWindowIDs = ids
-        } catch {
-            log.error("could not write the Dock payload's window list: \(error.localizedDescription, privacy: .public)")
+        dock.watch { [weak self] in
+            // shortcut: heard only once the next Dock runs (0.5 s or more); give `DockProcessWatching` an exit callback if a scroll in between shows.
+            self?.main { self?.isPayloadReady = false }   // a new Dock has no payload yet
+            self?.install()
         }
+        windowManager.watch { [weak self] in
+            self?.main { self?.isZoneAreaReady = false }   // the watcher calls on its own queue
+            self?.install()
+        }
+        install()
     }
 
     private func install() {
         background { [self, installer, log] in
-            if installer.install() {
+            let payload = installer.install()
+            let zoneArea = payload && installer.installZoneArea()
+            main { self.isZoneAreaReady = zoneArea }
+            if payload {
                 log.info("the Dock payload is in")
-                self.ensureCurrent()
+                let current = self.ensureCurrent()
+                main { self.isPayloadReady = current }
             } else {
                 log.error("could not put the payload in the Dock")
+                main { self.isPayloadReady = false }
             }
         }
     }
 
     /// A Dock that already holds an older payload ignores the new one, so it is restarted once; the watcher then puts the current one in the new Dock.
-    private func ensureCurrent() {
+    private func ensureCurrent() -> Bool {
         for _ in 0..<10 {
-            if installer.isCurrentInDock() { return }
+            if installer.isCurrentInDock() { return true }
             Thread.sleep(forTimeInterval: 0.2)
         }
-        guard !restartedDock else { return }
+        guard !restartedDock else { return false }
         restartedDock = true
         log.info("the Dock holds an old payload, restarting the Dock")
         dock.restartDock()
+        return false
     }
 
     private func writeOwnerFile() -> Bool {

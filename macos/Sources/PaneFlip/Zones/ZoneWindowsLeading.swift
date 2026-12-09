@@ -7,4 +7,7 @@ protocol ZoneWindowsLeading: AnyObject {
     func moveLead(by up: CGFloat, at time: TimeInterval)
     /// The fingers lifted: the grid goes on to where it was heading if the fingers took it far enough or flicked it that way, or back.
     func endLead()
+    /// Three fingers began a swipe up or down: true when the system's gesture opens the zone's Mission Control, following the fingers (the zone was
+    /// readied before). False when it cannot (the grid is led by `moveLead` instead).
+    func armLead() -> Bool
 }

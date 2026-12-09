@@ -21,20 +21,32 @@ struct ZonePlanner {
         guard settings.values.placementEnabled else { return [:] }
         var zones: [UUID: PlannedZone] = [:]
         for screen in screens {
-            guard let (geometry, side) = strip(of: screen, among: screens) else { continue }
+            guard let (geometry, sides) = strip(of: screen, among: screens) else { continue }
+            let display = screen.cocoaFrame
             let layout = layouts.activeLayout(for: screen.key)
             let offset = geometry.clamped(viewport.offset(for: screen.key))
             for zone in geometry.zones(offset: offset) {
                 let number = layout?.strip.position(of: zone.id)?.number ?? 0
                 let order = layout?.strip.zoneIDs.firstIndex(of: zone.id) ?? 0
+                // Zones side by side would wait at the very same place: each zone's is a little lower, so a window's frame tells its zone (the layout's Mission Control).
+                let lowered = zone.rect.offsetBy(dx: 0, dy: CGFloat(order * 4))
+                let waiting = { (side: Parking.Side) in sides.side(toward: side).map { Parking.frame(for: lowered, on: display, side: $0) } }
                 if zone.isOnScreen {
-                    zones[zone.id] = PlannedZone(rect: zone.rect, number: number, order: order)
-                } else if let side {
-                    zones[zone.id] = PlannedZone(rect: zone.rect, frame: Parking.frame(for: zone.rect, on: screen.cocoaFrame, side: side), isParked: true, number: number, order: order)
+                    zones[zone.id] = PlannedZone(rect: zone.rect, waitingLeft: waiting(.left), waitingRight: waiting(.right), number: number, order: order)
+                } else if let side = Parking.side(of: zone.rect, on: display, sides: sides) {
+                    zones[zone.id] = PlannedZone(rect: zone.rect, frame: Parking.frame(for: lowered, on: display, side: side), isParked: true, number: number, order: order)
                 }
             }
         }
         return zones
+    }
+
+    /// Where every zone stands when its screen of the strip is in view, whatever the scroll is now.
+    func homes(on screens: [ScreenInfo]) -> [UUID: CGRect] {
+        screens.reduce(into: [:]) { homes, screen in
+            guard let (geometry, _) = strip(of: screen, among: screens) else { return }
+            for zone in geometry.zones(offset: 0) { homes[zone.id] = geometry.rectInView(of: zone.id) }
+        }
     }
 
     /// Where a zone will stand on `screen` once the layout has scrolled to `offset`: the same rectangle `plan` gives then.
@@ -43,14 +55,14 @@ struct ZonePlanner {
         return geometry.zones(offset: offset).first { $0.id == zone }?.rect
     }
 
-    /// The strip of a screen's active layout and the side its out-of-sight windows wait at (nil: nowhere, so the areas
+    /// The strip of a screen's active layout and the sides its out-of-sight windows wait at (none: nowhere, so the areas
     /// beyond its edges are left out).
-    func strip(of screen: ScreenInfo, among screens: [ScreenInfo]) -> (StripGeometry, Parking.Side?)? {
+    func strip(of screen: ScreenInfo, among screens: [ScreenInfo]) -> (StripGeometry, Parking.Sides)? {
         guard let layout = layouts.activeLayout(for: screen.key) else { return nil }
         let others = screens.filter { $0.displayID != screen.displayID }.map(\.cocoaFrame)
-        let side = Parking.side(of: screen.cocoaFrame, others: others)
-        return (StripGeometry(strip: side == nil ? StripLayout(root: layout.root) : layout.strip,
+        let sides = Parking.sides(of: screen.cocoaFrame, others: others)
+        return (StripGeometry(strip: sides.isEmpty ? StripLayout(root: layout.root) : layout.strip,
                                        screen: screen.axVisible, gap: spacing(for: screen.key).gap, margin: spacing(for: screen.key).margin,
-                              stopsAtZones: settings.values.scrollStopsAtZones), side)
+                              stopsAtZones: settings.values.scrollStopsAtZones), sides)
     }
 }

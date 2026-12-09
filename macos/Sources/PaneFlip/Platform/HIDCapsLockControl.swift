@@ -1,24 +1,18 @@
-import AppKit
+import Foundation
 import IOKit
 import IOKit.hidsystem
 
-/// Maps the key with `hidutil`, which holds until the next restart. The app gives it back when it quits; a small shell process waits for the app
-/// and gives it back when the app is killed (a stop from Xcode, a crash), and the next start with the setting off clears a mapping left when
-/// even that did not run, if it is exactly ours. While the setting is on it replaces any other `hidutil` key mapping.
+/// Maps the key with `hidutil`, which holds until the next restart. The app's watcher gives it back when the app is gone, however it went
+/// (`RestoreWatcher`, `giveBack`), and the next start with the setting off clears a mapping left when even that did not run, if it is exactly ours.
+/// While the setting is on it replaces any other `hidutil` key mapping.
 /// `hidutil` runs off the main thread and is given two seconds; when it fails, the next `remap` tries again.
-// shortcut: the watcher of a killed copy clears the mapping for every copy, a second copy running at once loses it; upgrade if two copies must run together.
 final class HIDCapsLockControl: CapsLockControlling {
     private static let capsLock = 0x700000039, f18 = 0x70000006D
     private let queue = DispatchQueue(label: "hidutil")
     private var wanted: Bool?
-    private var watcher: Process?
 
-    init() {
-        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
-            guard let self, wanted == true else { return }
-            _ = queue.sync { self.apply(false) }
-        }
-    }
+    /// Takes the mapping away, if it is ours, before it returns.
+    func giveBack() { _ = apply(false) }
 
     func remap(_ enabled: Bool) {
         guard enabled != wanted else { return }
@@ -30,9 +24,7 @@ final class HIDCapsLockControl: CapsLockControlling {
 
     /// False when `hidutil` failed to set the mapping.
     private func apply(_ enabled: Bool) -> Bool {
-        watcher?.terminate()
-        watcher = nil
-        if enabled { watcher = Self.watch(ProcessInfo.processInfo.processIdentifier) } else {
+        if !enabled {
             // Only our own mapping is taken away.
             guard let current = Self.hidutil(["property", "--get", "UserKeyMapping"]) else { return false }
             guard Self.isOnlyOurMapping(current) else { return true }
@@ -50,16 +42,6 @@ final class HIDCapsLockControl: CapsLockControlling {
     private static func mapping(_ enabled: Bool) -> String {
         let keys = enabled ? "{\"HIDKeyboardModifierMappingSrc\":\(capsLock),\"HIDKeyboardModifierMappingDst\":\(f18)}" : ""
         return "{\"UserKeyMapping\":[\(keys)]}"
-    }
-
-    /// A shell that outlives the app when the app is killed, and then takes the mapping away.
-    private static func watch(_ pid: Int32) -> Process? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", "while kill -0 \(pid) 2>/dev/null; do sleep 1; done; /usr/bin/hidutil property --set '\(mapping(false))'"]
-        process.standardOutput = FileHandle.nullDevice
-        process.standardError = FileHandle.nullDevice
-        return (try? process.run()) == nil ? nil : process
     }
 
     /// The output of `hidutil`, nil when it failed or did not answer in time.

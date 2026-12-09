@@ -3,9 +3,8 @@ import Foundation
 import PaneFlipCore
 
 /// Listens with an event tap, which (unlike a monitor) can keep the scrolling from the app under the pointer, and needs only the
-/// Accessibility permission the app already has. It hears the mouse wheel with the chosen keys held, and (when the settings ask for it)
-/// two fingers on the trackpad with the keys held; and, with no key held, the wheel and two fingers over the open island in the menu bar,
-/// which are the layout's (over its picture) or a zone's windows' (over their cards), and over a zone's notch, which are its windows'.
+/// Accessibility permission the app already has. It hears the mouse wheel and two fingers with the keys held that scroll the layout, two fingers up and down with the keys that
+/// open a zone's grid (when the settings ask for it), and, with no key held, the wheel and two fingers over the picture of the open island.
 /// Three and four fingers are `MultitouchSwipes`; the scroll the system makes of the first two of them is kept from the app here (`CrowdedScroll`).
 final class EventTapScrollSwitch: ScrollSwitchListening {
     private var tap: CFMachPort?
@@ -25,11 +24,11 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
 
     /// Whether the settings let two fingers with the keys held lead the slide.
     private let twoFingers: () -> Bool
-    /// What the wheel and two fingers scroll with the pointer on the open island or a zone's notch, if anything: that, whatever the settings and the keys.
+    /// What the wheel and two fingers scroll with the pointer on the open island, if anything: that, whatever the settings and the keys.
     private let overIsland: () -> ScrollSwitchTarget?
-    /// How many fingers touch the trackpad: over the island or a notch only exactly two fingers scroll (three and four are `MultitouchSwipes`', and do nothing there).
+    /// How many fingers touch the trackpad: over the island only exactly two fingers scroll (three and four are `MultitouchSwipes`', and do nothing there).
     private let fingers: () -> Int
-    /// Whether a swipe up or down, with the keys that aim at the zone's windows held, may open and close the grid of the zone under the pointer: asked once the swipe is vertical.
+    /// Whether a swipe up or down, with the keys that aim at the zone held, may open and close the grid of the zone under the pointer: asked once the swipe is vertical.
     private let grid: () -> Bool
     /// Whether a swipe up or down, with the keys that scroll toward the screens beyond the edges held, may open and close the grid of the whole layout: asked once the swipe is vertical.
     private let layoutGrid: () -> Bool
@@ -103,7 +102,8 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         let wheel = kind == .notch || kind == .smooth
         // The end of a swipe and the glide after it have no fingers on the trackpad any more; they go on with the swipe they belong to.
         let touching = wheel || freeSpin || phase == 4 || phase == 8 || momentum != 0 || fingers() == 2
-        let aimed: ScrollSwitchTarget? = (touching ? overIsland() : nil) ?? (wheel || freeSpin || twoFingers() ? target() : nil)
+        var aimed: ScrollSwitchTarget? = (touching ? overIsland() : nil) ?? (wheel || freeSpin || twoFingers() ? target() : nil)
+        if aimed == .zone, wheel || freeSpin { aimed = nil }   // a wheel does nothing with a zone's keys: it stays the app's
         // The keys were let go (or others taken) in the middle of a swipe: it ends here.
         if inGesture, aimed != gestureTarget {
             inGesture = false
@@ -138,12 +138,12 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         guard continuous else {
             // A mouse wheel has no swipe to follow: each notch is a step.
             let notch = event.getDoubleValueField(.scrollWheelEventDeltaAxis1) + event.getDoubleValueField(.scrollWheelEventDeltaAxis2)
-            if notch != 0 { send(.step(aimed, notch < 0 ? -1 : 1)) }   // turned toward you: the previous window; away: the next
+            if notch != 0 { send(.step(aimed, notch < 0 ? -1 : 1)) }   // turned toward you: to the left; away: to the right
             return nil
         }
 
         // Two fingers: the content follows them to the left and the right, in a swipe that began that way (see `AxisLock`); a swipe that
-        // began up or down opens and closes the grid of a zone's windows, if the keys aim at the zone's windows and the pointer is on it.
+        // began up or down opens and closes the grid of a zone's windows, if the keys aim at the zone and the pointer is on it.
         let across = CGFloat(event.getDoubleValueField(.scrollWheelEventPointDeltaAxis2))
         let along = CGFloat(event.getDoubleValueField(.scrollWheelEventPointDeltaAxis1))
         if freeSpin {
@@ -151,15 +151,15 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
             if !wheelSwipeOpen { wheelSwipeOpen = true; axis = AxisLock() }
             wheelIdle.touch()
         } else if phase == 1 { axis = AxisLock() }
-        // A wheel turned toward you is the previous window, as a swipe to the right is (a driver's points are positive toward you); a free spin never goes up or down, which would open the grid by accident.
+        // A wheel turned toward you goes as a swipe to the right does (a driver's points are positive toward you); a free spin never goes up or down, which would open the grid by accident.
         let step = freeSpin ? axis.move(horizontal: (across + along) * WheelKind.freeSpinGain, vertical: 0)
                             : axis.move(horizontal: across, vertical: -along)   // the content goes down with the fingers: up is negative
         let finished = !freeSpin && (phase == 4 || phase == 8)
         if !inGesture && !finished {
-            let liftZone = axis.decision == .vertical && aimed == .windows && grid()
+            let liftZone = axis.decision == .vertical && aimed == .zone && grid()
             let liftLayout = axis.decision == .vertical && aimed == .strip && layoutGrid()
             let lift = liftZone || liftLayout
-            let delta = lift ? step.up : step.sideways
+            let delta = lift ? step.up : aimed == .zone ? 0 : step.sideways
             if delta != 0 {
                 inGesture = true
                 gestureTarget = aimed

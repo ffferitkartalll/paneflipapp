@@ -2,7 +2,7 @@ import AppKit
 import PaneFlipCore
 
 /// Hears three and four fingers on the trackpad through the system's private multitouch framework, which reports every finger on it
-/// (scroll events know only of two). Three fingers lead the windows of a zone, four the layout of the screen. The framework is loaded
+/// (scroll events know only of two). Three fingers up and down are a zone's grid; four lead the layout of the screen. The framework is loaded
 /// when the app starts: if the system does not have it, nothing is heard and the rest of the app works as before.
 /// shortcut: the devices are listed once at start (and again after waking), so a trackpad connected later is heard after the next wake.
 final class MultitouchSwipes: ScrollSwitchListening {
@@ -37,6 +37,11 @@ final class MultitouchSwipes: ScrollSwitchListening {
     /// When the last report came (the time since the start of the system).
     private var reportedAt: TimeInterval = 0
     private var wake: NSObjectProtocol?
+    /// Called on the main thread when the first finger touches the trackpad (true) and when the last leaves it (false).
+    var onTouch: ((Bool) -> Void)?
+    /// Told on the main thread each time more fingers touch than before in this touch.
+    var onFingers: ((Int) -> Void)?
+    private var most = 0
 
     /// How many fingers touch the trackpad now (read by the scroll tap, on the main thread).
     var fingers: Int {
@@ -119,9 +124,12 @@ final class MultitouchSwipes: ScrollSwitchListening {
         devices = nil
         lock.lock()
         swipe = FingerSwipe()
+        let wasTouching = touchingNow > 0
         touchingNow = 0
+        most = 0
         crowdedNow = false
         lock.unlock()
+        if wasTouching { onTouch?(false) }   // nobody is left to say the fingers lifted
     }
 
     /// One report: how many fingers touch, and where their centre is.
@@ -141,11 +149,17 @@ final class MultitouchSwipes: ScrollSwitchListening {
         }
         let n = Double(max(touching, 1))
         lock.lock()
+        let wasTouching = touchingNow > 0
         touchingNow = touching
         reportedAt = ProcessInfo.processInfo.systemUptime
         if touching >= 3 { crowdedNow = true } else if touching == 0 { crowdedNow = false }
+        // The most fingers of this touch, told as it grows (not as they lift one after another).
+        let more = touching > most
+        most = touching == 0 ? 0 : max(most, touching)
         let outputs = swipe.add(fingers: touching, x: x / n, y: y / n, at: time)
         lock.unlock()
+        if wasTouching != (touching > 0) { DispatchQueue.main.async { [weak self] in self?.onTouch?(touching > 0) } }
+        if more { DispatchQueue.main.async { [weak self] in self?.onFingers?(touching) } }
         guard !outputs.isEmpty else { return }
         DispatchQueue.main.async { [weak self] in outputs.forEach { self?.deliver($0) } }
     }
@@ -153,16 +167,16 @@ final class MultitouchSwipes: ScrollSwitchListening {
     private func deliver(_ output: FingerSwipe.Output) {
         switch output {
         case .began(let fingers):
-            listening = isOn()
+            listening = isOn() && fingers != 3   // three fingers go up and down only
             guard listening else { return }
             swipeGain = gain()
-            onEvent?(.began(fingers == 3 ? .windows : .strip))
+            onEvent?(.began(.strip))
         case .liftBegan(let fingers):
             // Three fingers up or down open and close the grid of a zone's windows, four the grid of the whole layout.
             listening = isOn() && (fingers == 3 ? grid() : fingers == 4 && layoutGrid())
             guard listening else { return }
             swipeGain = gain()
-            onEvent?(.began(fingers == 3 ? .grid : .layoutGrid))
+            onEvent?(.began(fingers == 3 ? .zoneMissionControl : .layoutGrid))
         case .moved(let delta, let time): if listening { onEvent?(.moved(delta * swipeGain, at: time)) }
         case .ended:
             if listening { onEvent?(.ended) }

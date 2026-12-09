@@ -16,15 +16,11 @@ public struct SettingsValues: Equatable {
     public var minZoneSize = 240.0
     /// Look up brand icons for apps on the network (the names of the stacked apps are sent to the icon host).
     public var fetchBrandIcons = true
-    /// The notch of a zone opens into the row of the zone's windows only when it is clicked, not when the windows are switched.
-    public var notchOpensOnClickOnly = false
-    /// With `notchOpensOnClickOnly`: while windows are switched and the pointer is not on the notch, it shows as it does with the pointer on it (else it stays closed).
-    public var notchLiftsOnSwitch = false
     /// Held while dragging a window to highlight zones and snap into one.
     public var snapTrigger = SnapTrigger.windowSnap
-    /// Held while scrolling over a zone, with the mouse wheel or two fingers, to move through its windows.
+    /// Held over a zone with a click of the wheel button, or two fingers up and down, to open and close the zone's Mission Control.
     public var windowScrollKeys = SnapTrigger.windowScroll
-    /// What the trackpad moves through the windows and the zones beyond the screen with.
+    /// What the trackpad opens a zone's windows and moves to the zones beyond the screen with.
     public var trackpadMethod = TrackpadMethod.keysAndTwoFingers
     /// How far the content goes for the same stroke of the fingers (two with the keys held, or three and four), as a multiplier of the system's own
     /// trackpad speed.
@@ -32,9 +28,6 @@ public struct SettingsValues: Equatable {
     /// Held while scrolling over the screen, with the mouse wheel or two fingers, to slide to the zones beyond its edges.
     public var stripScrollKeys = SnapTrigger.stripScroll
 
-    /// Bring the next or the previous window of the focused window's zone forward.
-    public var nextWindowShortcut = SnapTrigger.nextWindow
-    public var previousWindowShortcut = SnapTrigger.previousWindow
     /// Scroll toward the zones beyond the right or left edge of the screen under the pointer.
     public var scrollRightShortcut = SnapTrigger.scrollRight
     public var scrollLeftShortcut = SnapTrigger.scrollLeft
@@ -44,7 +37,7 @@ public struct SettingsValues: Equatable {
     public var enlargeWindowShortcut = SnapTrigger.enlargeWindow
     /// Open the grid of the windows of the zone in focus.
     public var zoneWindowsShortcut = SnapTrigger.zoneWindows
-    /// Open the grid of the whole layout of every display.
+    /// Open the Mission Control of the whole layout of every display.
     public var layoutGridShortcut = SnapTrigger.layoutGrid
     /// Close the message of the island that offers the undo.
     public var closeWindowUndoNoticeShortcut = SnapTrigger.closeWindowUndoNotice

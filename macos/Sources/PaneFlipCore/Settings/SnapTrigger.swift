@@ -23,8 +23,6 @@ public struct SnapTrigger: Codable, Equatable {
     /// Held while scrolling, with two fingers or the wheel, to slide to the zones beyond the screen's edges: the modifier keys of the
     /// shortcuts that do the same from the keyboard.
     public static let stripScroll = SnapTrigger(keys: [commandKey, leftOption, leftControl])
-    public static let nextWindow = SnapTrigger(keys: [leftOption, leftControl, rightArrow])
-    public static let previousWindow = SnapTrigger(keys: [leftOption, leftControl, leftArrow])
     /// Undo the last action on a window (a window added to a zone, or taken out of one, for now): Control+Option+Delete. The shortcuts that undo actions on
     /// layouts will be this one with Command.
     public static let undoWindow = SnapTrigger(keys: [leftOption, leftControl, Key(code: 51, name: "Delete")])

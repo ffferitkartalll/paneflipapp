@@ -21,8 +21,6 @@ final class SnapDragController {
     /// Runs the question "which window is under the pointer" off the main thread: the app under the pointer may be slow to answer, and every press anywhere asks it.
     private let background: (@escaping () -> Void) -> Void
     private var presses = 0
-    /// A window that stands in a zone is being dragged (the zone), or the drag is over (nil): the zone's notch is out of the way meanwhile.
-    var onZoneDrag: ((UUID?) -> Void)?
 
     init(windows: WindowSystem, screens: ScreenProviding, coordinator: StackCoordinator,
          settings: AppSettings, keys: KeyStateProviding, overlay: SnapZoneOverlay, island: ZoneDropTarget,
@@ -78,7 +76,6 @@ final class SnapDragController {
             // A drag only counts once the window itself moved (not resized, not a click inside it).
             guard let f = windows.frame(of: c.ref), WindowDragCheck.isMove(from: c.start, to: f) else { return }
             dragging = true
-            onZoneDrag?(coordinator.stack(containing: c.ref.id)?.id)
             timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.updateOverlay() }
         }
         updateOverlay()
@@ -121,7 +118,6 @@ final class SnapDragController {
         overlay.hide()
         if wasDragging {
             island.dragEnded()   // a plain click on the island is no drag: it stays open
-            onZoneDrag?(nil)
         }
     }
 }

@@ -8,10 +8,13 @@ struct IslandInk {
     /// The grey of the ink itself: 1 for white, 0 for black.
     var white: Double { light ? 0 : 1 }
 
+    /// What is drawn on: the system's own ground where it follows the appearance (no notch), black at a real notch.
+    static func ground(themed: Bool) -> Color { themed ? Color(nsColor: .windowBackgroundColor) : .black }
+
     func color(_ opacity: Double = 1) -> Color { Color(white: white).opacity(opacity) }
 
-    /// The accent colour on this ground: the island at the notch is black whatever the system's appearance, so it is lit with the colour as it is on a dark ground; the popover
-    /// on a light ground with the colour as it is on a light one.
+    /// The accent colour on this ground: the island at a notch is black whatever the system's appearance, so it is lit with the colour as it is on a dark ground; the popover
+    /// and the island of a display with no notch, on a light ground, with the colour as it is on a light one.
     var accent: Color { light ? AppAccent.color : AppAccent.onDark }
     /// What is written on the accent colour.
     var accentInk: Color { light ? AppAccent.ink : AppAccent.onDarkInk }

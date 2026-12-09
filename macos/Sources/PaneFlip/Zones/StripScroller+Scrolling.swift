@@ -7,15 +7,12 @@ extension StripScroller {
         let id: Int
         let screen: ScreenInfo
         let geometry: StripGeometry
-        let side: Parking.Side
+        let side: Parking.Sides
         let start: CGFloat
         let held: [Held]
         /// The rest position the scroll is heading to.
         var target: CGFloat
-        var pictures: [CGWindowID: WindowPicture] = [:]
-        /// The photographs of this scroll have come (some window may be missing from them).
-        var photographed = false
-        var phase = Phase.waiting
+        var phase = Phase.covering
         /// Where the pictures are now, between the start and the target.
         var shown: CGFloat
         var glideFrom: CGFloat = 0
@@ -32,6 +29,11 @@ extension StripScroller {
         var origin: CGFloat = 0
         /// How far the pictures have moved from where they stand on the stage.
         var shift: CGFloat { origin - shown }
+        /// Where the glide stands at `time` (the clock of `now`): eased out, at `glideTo` once `duration` is over.
+        func glidePosition(at time: TimeInterval, over duration: TimeInterval) -> CGFloat {
+            let progress = min(max((time - glideBegan) / duration, 0), 1)
+            return glideFrom + (glideTo - glideFrom) * CGFloat(1 - pow(1 - progress, 3))
+        }
         /// The pictures were on the stage when it landed: it can be taken over.
         var staged = false
         /// Fingers caught a glide on its way: the rest it was heading to, and where the pictures stood when they were caught.

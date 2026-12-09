@@ -1,8 +1,7 @@
 import CoreGraphics
 import Foundation
 
-/// One swipe through a zone's windows, followed finger by finger: how far the fingers have taken the content (to the right is
-/// positive: it shows the previous window) and how fast they were going when they lifted. Value type; pure.
+/// One swipe, followed finger by finger: how far the fingers have taken the content (to the right is positive) and how fast they were going when they lifted. Value type; pure.
 public struct ScrubGesture: Equatable {
     /// How far the content has been taken, in points.
     public private(set) var offset: CGFloat = 0
@@ -14,7 +13,7 @@ public struct ScrubGesture: Equatable {
     /// A fast flick counts from this speed (points per second) and this distance, whatever the zone's width.
     public static let flickSpeed: CGFloat = 450
     public static let flickDistance: CGFloat = 24
-    /// A slow swipe counts from this share of the zone's width.
+    /// A slow swipe counts from this share of the way.
     public static let dragShare: CGFloat = 0.3
     /// The speed is read over this long.
     private static let window: TimeInterval = 0.09
@@ -22,12 +21,6 @@ public struct ScrubGesture: Equatable {
     public init() {}
 
     public static func == (a: ScrubGesture, b: ScrubGesture) -> Bool { a.offset == b.offset }
-
-    /// Where the offset may go for the window `current` of `count` in a zone `zoneWidth` wide: not past the first window (to the
-    /// right) nor the last (to the left), so nothing of the pictures' ends ever shows.
-    public static func range(zoneWidth: CGFloat, current: Int, count: Int) -> ClosedRange<CGFloat> {
-        -CGFloat(max(count - 1 - current, 0)) * zoneWidth ... CGFloat(max(current, 0)) * zoneWidth
-    }
 
     /// Keeps the offset inside `range` from now on; the fingers going on past an end change nothing.
     public mutating func limit(to range: ClosedRange<CGFloat>) {
@@ -64,16 +57,5 @@ public struct ScrubGesture: Equatable {
     /// Where the content would come to rest if it were let go now: where it is, and a fast flick adds the distance it would still go.
     public var landing: CGFloat {
         isFlick ? offset + speed * CGFloat(Self.coast) : offset
-    }
-
-    /// How many windows the swipe moves on when the fingers lift: positive toward the next windows (the content went to the left),
-    /// negative toward the previous ones. A slow swipe moves on one window for each width of the zone it has gone, from 30 % of the
-    /// first one; a fast flick adds the distance it would still go, and moves at least one window. The ends are not passed.
-    public func shift(zoneWidth: CGFloat, current: Int, count: Int) -> Int {
-        let projected = isFlick ? offset + speed * CGFloat(Self.coast) : offset
-        var steps = Int((abs(projected) / zoneWidth + (1 - Self.dragShare)).rounded(.down))
-        if isFlick { steps = max(steps, 1) }
-        let wanted = projected > 0 ? -steps : steps
-        return min(max(current + wanted, 0), count - 1) - current
     }
 }

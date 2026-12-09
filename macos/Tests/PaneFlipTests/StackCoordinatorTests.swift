@@ -64,6 +64,24 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(windows.frames[2], rect)
     }
 
+    func testOnlyTheFrontWindowStandsInItsZoneTheOthersWaitAtTheEdgeOnTheirSideOfIt() {
+        let zone = UUID(), rect = CGRect(x: 0, y: 0, width: 100, height: 100)
+        let left = CGRect(x: -99, y: 0, width: 100, height: 100), right = CGRect(x: 999, y: 0, width: 100, height: 100)
+        let plan = [zone: PlannedZone(rect: rect, waitingLeft: left, waitingRight: right)]
+        coordinator.apply(plan: plan)
+        coordinator.snap(.fake(1), into: zone)
+        coordinator.snap(.fake(2), into: zone)   // in front
+        coordinator.apply(plan: plan)
+        XCTAssertEqual(coordinator.stacks[zone]?.tabs.map(\.id), [1, 2])
+        XCTAssertEqual(windows.frames[2], rect)
+        XCTAssertEqual(windows.frames[1], left, "the window left of the front one waits at the left edge")
+
+        coordinator.select(1, in: coordinator.stacks[zone]!)
+
+        XCTAssertEqual(windows.frames[1], rect, "the window chosen comes to its zone")
+        XCTAssertEqual(windows.frames[2], right, "and the one it replaces, now right of it, goes to the right edge")
+    }
+
     func testTheFocusGoesToTheFrontWindowOfTheZoneBesideTheFocusedOne() {
         let left = UUID(), topRight = UUID(), bottomRight = UUID()
         coordinator.apply(zones: [left: CGRect(x: 0, y: 0, width: 500, height: 800), topRight: CGRect(x: 504, y: 0, width: 496, height: 400),
@@ -384,36 +402,6 @@ final class StackCoordinatorTests: XCTestCase {
         }
     }
 
-    func testWhileTheGridOfAZonesWindowsIsOpenOnlyTheGridSwitchesTheWindows() {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = [1: FakeWindowSnapshots.picture(), 2: FakeWindowSnapshots.picture(), 3: FakeWindowSnapshots.picture()]
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { false }, background: { $0() })
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        [1, 2, 3].forEach { coordinator.snap(.fake($0), into: zone) }
-        let stack = coordinator.stacks[zone]!
-        stage.end()
-        windows.focused = .fake(3)
-        coordinator.followFocus()
-        XCTAssertEqual(stack.activeID, 3)
-
-        coordinator.switchLocked = true
-        XCTAssertFalse(coordinator.slideSelect(1, in: stack), "a card of the island")
-        coordinator.clickSelect(1, in: stack)
-        coordinator.cycleFocusedZone(reverse: true)
-        XCTAssertFalse(coordinator.beginWindowScrub(in: stack), "the fingers")
-        coordinator.stepWindowScrub(in: stack, by: -1)
-        XCTAssertEqual(stack.activeID, 3, "nothing switched")
-        XCTAssertFalse(coordinator.isSliding)
-
-        coordinator.select(1, in: stack)   // what the grid does itself, with no slide
-        XCTAssertEqual(stack.activeID, 1)
-        XCTAssertFalse(coordinator.isSliding)
-
-        coordinator.switchLocked = false
-        XCTAssertTrue(coordinator.slideSelect(2, in: stack), "free again")
-    }
-
     func testAnEnlargedWindowKeepsTheMarginOfTheLayoutRoundTheScreensEdges() {
         let zone = UUID()
         coordinator.apply(zones: [zone: CGRect(x: 10, y: 10, width: 100, height: 80)])
@@ -495,129 +483,6 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.stacks[zone]?.tabs.map(\.id), [1])
     }
 
-    func testACardClickSlidesTheChosenWindowAndTheRealOneComesToTheFront() {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = [1: FakeWindowSnapshots.picture(), 2: FakeWindowSnapshots.picture()]
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { false }, background: { $0() })
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        coordinator.snap(.fake(1), into: zone)
-        coordinator.snap(.fake(2), into: zone)
-        let stack = coordinator.stacks[zone]!
-        XCTAssertEqual(stack.activeID, 2)
-
-        coordinator.slideSelect(1, in: stack)
-
-        XCTAssertEqual(stage.slides.count, 1)
-        XCTAssertEqual(stage.slides.first?.forward, false, "window 1 comes before window 2 in the island, so it comes in from the left")
-        XCTAssertEqual(stack.activeID, 1)
-        XCTAssertEqual(windows.raised.last, 1)
-        XCTAssertTrue(coordinator.isSliding)
-
-        coordinator.slideSelect(2, in: stack)
-        XCTAssertEqual(stack.activeID, 1, "a click during the slide is ignored")
-        stage.end()
-        XCTAssertFalse(coordinator.isSliding)
-    }
-
-    func testTheShortcutMovesTheFocusedWindowsZoneOnAndBackAndNotPastTheEnds() {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = [1: FakeWindowSnapshots.picture(), 2: FakeWindowSnapshots.picture(), 3: FakeWindowSnapshots.picture()]
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { false }, background: { $0() })
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        [1, 2, 3].forEach { coordinator.snap(.fake($0), into: zone) }
-        let stack = coordinator.stacks[zone]!
-        let begun = stage.scrubBegun.count
-
-        windows.focused = .fake(3)
-        coordinator.cycleFocusedZone(reverse: false)
-        XCTAssertEqual(stack.activeID, 3, "after the last there is nothing: it does not go round to the first")
-        windows.focused = .fake(1)
-        coordinator.cycleFocusedZone(reverse: true)
-        XCTAssertEqual(stack.activeID, 1, "nor before the first (the window in focus is the one in front)")
-        XCTAssertEqual(stage.scrubBegun.count, begun, "and nothing is photographed for it")
-
-        coordinator.cycleFocusedZone(reverse: false)
-        XCTAssertEqual(stage.scrubEnded, [1], "in between the pictures go on one window, the way a turn of the wheel over the row of cards does")
-        XCTAssertEqual(stack.activeID, 2)
-        windows.focused = .fake(2)
-        coordinator.cycleFocusedZone(reverse: true)
-        XCTAssertEqual(stage.scrubEnded, [1, -1])
-        XCTAssertEqual(stack.activeID, 1)
-
-        windows.focused = .fake(9)   // not in any zone
-        coordinator.cycleFocusedZone(reverse: false)
-        XCTAssertEqual(stack.activeID, 1)
-    }
-
-    func testPressingTheShortcutAgainWhileThePicturesGlideGoesOnFromWhereTheyAreInEitherDirection() {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = Dictionary(uniqueKeysWithValues: (1...4).map { (CGWindowID($0), FakeWindowSnapshots.picture()) })
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { false }, background: { $0() })
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        [1, 2, 3, 4].forEach { coordinator.snap(.fake($0), into: zone) }
-        let stack = coordinator.stacks[zone]!
-        stage.end()
-        stage.holdsGlide = true
-
-        windows.focused = .fake(1)
-        stack.activeID = 1
-        coordinator.cycleFocusedZone(reverse: false)
-        XCTAssertEqual(stack.activeID, 2)
-        stage.glidingAt = 60
-        coordinator.cycleFocusedZone(reverse: false)   // the focus is still on window 1 until the real window comes forward
-        XCTAssertEqual(stack.activeID, 3, "the second press goes on from the window the pictures go to")
-        XCTAssertEqual(stage.catches, 1, "no waiting for them to settle")
-        XCTAssertEqual(stage.scrubEnded, [1, 1])
-
-        coordinator.cycleFocusedZone(reverse: true)
-        XCTAssertEqual(stack.activeID, 2, "and the other way is not ignored while they glide")
-        XCTAssertEqual(stage.scrubEnded, [1, 1, -1])
-    }
-
-    func testAShortcutAfterTheGlideGoesOnFromTheWindowItWentToEvenIfTheFocusStillReadsTheOldOne() {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = Dictionary(uniqueKeysWithValues: (1...3).map { (CGWindowID($0), FakeWindowSnapshots.picture()) })
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { false }, background: { $0() })
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        [1, 2, 3].forEach { coordinator.snap(.fake($0), into: zone) }
-        let stack = coordinator.stacks[zone]!
-        stage.end()
-
-        windows.focused = .fake(3)
-        stack.activeID = 3
-        coordinator.cycleFocusedZone(reverse: true)
-        XCTAssertEqual(stack.activeID, 2)
-        coordinator.cycleFocusedZone(reverse: true)   // the glide is over, the focus still reads window 3
-        XCTAssertEqual(stack.activeID, 1, "not 3 to 2 again")
-    }
-
-    func testWithStageManagerADroppedWindowIsOnlyPlacedAndNothingElseHappens() {
-        let zone = UUID(), rect = CGRect(x: 0, y: 0, width: 100, height: 100)
-        coordinator.apply(zones: [zone: rect])
-        coordinator.snap(.fake(1), into: zone)   // held and remembered before Stage Manager was switched on
-        let before = memory.records
-
-        coordinator.placementOnly = { true }
-        windows.setFrame(CGRect(x: 300, y: 300, width: 50, height: 50), of: .fake(2))
-        coordinator.snap(.fake(2), into: zone)
-        XCTAssertEqual(windows.frames[2], rect, "sized and placed by the zone")
-        XCTAssertEqual(memory.records, before, "nothing is remembered")
-        XCTAssertEqual(coordinator.stacks[zone]?.tabs.map(\.id), [1], "nothing is held")
-
-        coordinator.unsnap(window: 1)
-        XCTAssertEqual(memory.records, before, "and nothing remembered is changed")
-        windows.focused = .fake(1)
-        coordinator.cycleFocusedZone(reverse: false)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1)
-        windows.setFrame(.zero, of: .fake(1))
-        coordinator.apply(zones: [zone: rect])
-        XCTAssertEqual(windows.frames[1], .zero, "held windows are not moved either")
-    }
-
     func testAClosedWindowLeavingItsZoneIsToldAtOnce() {
         let zone = UUID(), other = UUID()
         coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100), other: CGRect(x: 100, y: 0, width: 100, height: 100)])
@@ -630,7 +495,7 @@ final class StackCoordinatorTests: XCTestCase {
 
         coordinator.release(window: 2)
 
-        XCTAssertEqual(told, [zone], "its zone, and only its zone, shows the change (the island, the grown notch)")
+        XCTAssertEqual(told, [zone], "its zone, and only its zone, shows the change (the island)")
         XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1, "the window before it is in front")
     }
 
@@ -683,51 +548,6 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertNil(coordinator.stack(containing: 1), "it still leaves the zone")
     }
 
-    func testScrollingWithTheKeysHeldStepsThroughTheZoneUnderThePointerWithoutGoingRound() {
-        let zone = UUID(), other = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100), other: CGRect(x: 100, y: 0, width: 100, height: 100)])
-        coordinator.snap(.fake(1), into: zone)
-        coordinator.snap(.fake(2), into: zone)
-        coordinator.snap(.fake(3), into: other)
-        coordinator.stacks[zone]?.activeID = 1
-        windows.focused = .fake(1)
-        coordinator.followFocus()
-
-        coordinator.stepWindowScrub(at: CGPoint(x: 50, y: 50), by: 1)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 2, "one step on, in the zone under the pointer")
-
-        coordinator.stepWindowScrub(at: CGPoint(x: 50, y: 50), by: 1)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 2, "the end: no going round")
-        XCTAssertEqual(coordinator.stacks[other]?.activeID, 3, "the other zone is left alone")
-
-        coordinator.stepWindowScrub(at: CGPoint(x: 50, y: 50), by: -1)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1, "a step back")
-    }
-
-    func testOnlyTheZoneWithTheFocusHasItsWindowsSwitched() {
-        let zone = UUID(), other = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100), other: CGRect(x: 100, y: 0, width: 100, height: 100)])
-        coordinator.snap(.fake(1), into: zone)
-        coordinator.snap(.fake(2), into: zone)
-        coordinator.snap(.fake(3), into: other)
-        coordinator.snap(.fake(4), into: other)
-        coordinator.stacks[zone]?.activeID = 1
-        coordinator.stacks[other]?.activeID = 3
-        windows.focused = .fake(1)
-        coordinator.followFocus()
-
-        coordinator.stepWindowScrub(in: coordinator.stacks[other]!, by: 1)
-        coordinator.stepWindowScrub(at: CGPoint(x: 150, y: 50), by: 1)
-        XCTAssertEqual(coordinator.stacks[other]?.activeID, 3, "a zone without the focus keeps its front window, whatever the method")
-        XCTAssertFalse(coordinator.beginWindowScrub(in: coordinator.stacks[other]!), "and its row cannot be led by the fingers")
-
-        coordinator.stepWindowScrub(at: CGPoint(x: 500, y: 500), by: 1)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1, "the pointer off every zone switches nothing, though a zone has the focus")
-
-        coordinator.stepWindowScrub(in: coordinator.stacks[zone]!, by: 1)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 2, "the zone with the focus is switched")
-    }
-
     func testACardClickInAZoneWithoutTheFocusGivesItTheFocusWithThatWindow() {
         let zone = UUID(), other = UUID()
         coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100), other: CGRect(x: 100, y: 0, width: 100, height: 100)])
@@ -745,288 +565,55 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.focusedZoneID, other, "and the zone has the focus")
     }
 
-    func testACardClickInAnotherZoneInViewSlidesToTheWindowOnceTheZoneHasTheFocus() {
-        let (stage, snapshots, zone) = scrubSetUp()
-        let other = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 400, height: 300), other: CGRect(x: 400, y: 0, width: 400, height: 300)])
-        snapshots.images[10] = FakeWindowSnapshots.picture()
-        snapshots.images[11] = FakeWindowSnapshots.picture()
-        coordinator.snap(.fake(10), into: other)
-        coordinator.snap(.fake(11), into: other)
-        coordinator.stacks[other]?.activeID = 10
-        stage.end()
-
-        coordinator.clickSelect(11, in: coordinator.stacks[other]!)
-
-        XCTAssertEqual(coordinator.focusedZoneID, other, "the zone has the focus")
-        XCTAssertEqual(stage.scrubBegun.last?.count, 2, "its pictures slide to the window, not a jump")
-        XCTAssertEqual(coordinator.stacks[other]?.activeID, 11)
-    }
-
-    func testWithoutACarouselTheCardClickJustSelects() {
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        coordinator.snap(.fake(1), into: zone)
-        coordinator.snap(.fake(2), into: zone)
-        coordinator.slideSelect(1, in: coordinator.stacks[zone]!)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1)
-    }
-
-    func testTheIslandMovesAtTheClickWhileTheRealWindowWaitsForThePictures() {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = [1: FakeWindowSnapshots.picture(), 2: FakeWindowSnapshots.picture()]
-        stage.coversAtOnce = false   // the pictures are not on screen yet
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { false }, background: { $0() })
-        let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
-        coordinator.snap(.fake(1), into: zone)
-        coordinator.snap(.fake(2), into: zone)
-        let stack = coordinator.stacks[zone]!
-
-        coordinator.slideSelect(1, in: stack)
-        XCTAssertEqual(stack.activeID, 1, "the island follows at once")
-        XCTAssertEqual(windows.raised.last, 2, "while the real window waits for the pictures")
-
-        stage.cover()
-        XCTAssertEqual(windows.raised.last, 1)
-    }
-
     // MARK: A swipe the fingers lead
 
-    private func scrubSetUp(reduceMotion: Bool = false, windowCount: Int = 3) -> (stage: FakeSlideStage, snapshots: FakeWindowSnapshots, zone: UUID) {
-        let snapshots = FakeWindowSnapshots(), stage = FakeSlideStage()
-        snapshots.images = Dictionary(uniqueKeysWithValues: (1...windowCount).map { (CGWindowID($0), FakeWindowSnapshots.picture()) })
-        coordinator.carousel = ZoneCarousel(snapshots: snapshots, stage: stage, reduceMotion: { reduceMotion }, background: { $0() })
+    func testWithStageManagerADroppedWindowIsOnlyPlacedAndNothingElseHappens() {
+        let zone = UUID(), rect = CGRect(x: 0, y: 0, width: 100, height: 100)
+        coordinator.apply(zones: [zone: rect])
+        coordinator.snap(.fake(1), into: zone)   // held and remembered before Stage Manager was switched on
+        let before = memory.records
+
+        coordinator.placementOnly = { true }
+        windows.setFrame(CGRect(x: 300, y: 300, width: 50, height: 50), of: .fake(2))
+        coordinator.snap(.fake(2), into: zone)
+        XCTAssertEqual(windows.frames[2], rect, "sized and placed by the zone")
+        XCTAssertEqual(memory.records, before, "nothing is remembered")
+        XCTAssertEqual(coordinator.stacks[zone]?.tabs.map(\.id), [1], "nothing is held")
+
+        coordinator.unsnap(window: 1)
+        XCTAssertEqual(memory.records, before, "and nothing remembered is changed")
+        windows.setFrame(.zero, of: .fake(1))
+        coordinator.clickSelect(1, in: coordinator.stacks[zone]!)
+        coordinator.apply(zones: [zone: rect])
+        XCTAssertEqual(windows.frames[1], .zero, "held windows are not moved either")
+    }
+
+    func testACardClickBringsTheWindowForwardAtOnceAndTheGridLocksIt() {
         let zone = UUID()
-        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 400, height: 300)])
-        for id in 1...windowCount { coordinator.snap(.fake(CGWindowID(id)), into: zone) }
-        coordinator.stacks[zone]?.activeID = 2
-        stage.end()   // the slides of the snaps
-        windows.focused = .fake(2)   // the zone has the focus: only that one has its windows switched
+        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
+        [1, 2, 3].forEach { coordinator.snap(.fake($0), into: zone) }
+        let stack = coordinator.stacks[zone]!
+        windows.focused = .fake(3)
         coordinator.followFocus()
-        return (stage, snapshots, zone)
+
+        coordinator.clickSelect(1, in: stack)
+        XCTAssertEqual(stack.activeID, 1)
+        XCTAssertEqual(windows.raised.last, 1)
+        coordinator.followFocus()   // the focus has not caught up yet
+        XCTAssertEqual(stack.activeID, 1, "the window left is not followed back")
     }
 
-    func testTheFingersLeadTheSlideAndTheWideSwipeLetsGoOnTheNextWindow() {
-        let (stage, _, zone) = scrubSetUp()
+    func testACardClickInAnotherZoneBringsItsWindowForward() {
+        let left = UUID(), right = UUID()
+        coordinator.apply(zones: [left: CGRect(x: 0, y: 0, width: 100, height: 100), right: CGRect(x: 100, y: 0, width: 100, height: 100)])
+        coordinator.snap(.fake(1), into: left)
+        [2, 3].forEach { coordinator.snap(.fake($0), into: right) }
+        windows.focused = .fake(1)
+        coordinator.followFocus()
 
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        XCTAssertEqual(stage.scrubBegun.count, 1)
-        XCTAssertTrue(stage.scrubBegun.first?.count == 3 && stage.scrubBegun.first?.current == 1, "every window of the zone, the one in front marked")
-        XCTAssertTrue(coordinator.isSliding, "nothing else slides while the fingers lead")
-
-        coordinator.moveWindowScrub(by: -80, at: 0)
-        coordinator.moveWindowScrub(by: -80, at: 0.3)
-        XCTAssertEqual(stage.scrubOffsets.last, -160, "the pictures follow the fingers")
-
-        coordinator.endWindowScrub()
-        XCTAssertEqual(stage.scrubEnded, [1])
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3, "the island moves to the chosen window")
-        XCTAssertEqual(windows.raised.last, 3, "and the real window comes forward under the pictures")
-        XCTAssertFalse(coordinator.isSliding)
-    }
-
-    func testFingersHaveNoWindowToBringInPastTheEnds() {
-        let (_, _, zone) = scrubSetUp()
-        let point = CGPoint(x: 200, y: 150)
-        XCTAssertTrue(coordinator.canScrub(at: point, toward: 5) && coordinator.canScrub(at: point, toward: -5), "in the middle both ways")
-
-        coordinator.stacks[zone]?.activeID = 1
-        XCTAssertFalse(coordinator.canScrub(at: point, toward: 5), "no window before the first")
-        XCTAssertTrue(coordinator.canScrub(at: point, toward: -5))
-        coordinator.stacks[zone]?.activeID = 3
-        XCTAssertFalse(coordinator.canScrub(at: point, toward: -5), "no window after the last")
-        XCTAssertTrue(coordinator.canScrub(at: point, toward: 5))
-    }
-
-    func testWhatTheFingersDoBeforeThePicturesAreThereIsNotCounted() {
-        let (stage, snapshots, _) = scrubSetUp()
-        snapshots.answersAtOnce = false
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: -300, at: 0)
-        snapshots.answer()
-        coordinator.moveWindowScrub(by: -50, at: 0.5)
-        XCTAssertEqual(stage.scrubOffsets.last, -50, "the pictures do not jump to where the fingers went meanwhile")
-    }
-
-    func testFingersThatLiftBeforeThePicturesAreThereWantOneWindow() {
-        let (stage, snapshots, zone) = scrubSetUp()
-        snapshots.answersAtOnce = false
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: -200, at: 0)
-        coordinator.endWindowScrub()
-        snapshots.answer()
-
-        XCTAssertEqual(stage.scrubEnded, [1])
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3)
-    }
-
-    func testASwitchIsToldToItsNotch() {
-        let (stage, _, zone) = scrubSetUp()
-        var switched: [UUID] = []
-        coordinator.onSwitch = { switched.append($0) }
-
-        coordinator.stepWindowScrub(in: coordinator.stacks[zone]!, by: 1)
-
-        XCTAssertEqual(switched, [zone], "its notch shows the switch")
-        XCTAssertEqual(stage.scrubEnded, [1])
-    }
-
-    func testAShortSlowSwipeGoesBackToTheWindowItCameFrom() {
-        let (stage, _, zone) = scrubSetUp()
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: 30, at: 0)
-        coordinator.moveWindowScrub(by: 10, at: 0.5)
-        coordinator.endWindowScrub()
-
-        XCTAssertEqual(stage.scrubEnded, [0])
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 2)
-    }
-
-    func testOneSwipeCanPassSeveralWindows() {
-        let (stage, _, zone) = scrubSetUp(windowCount: 6)
-        coordinator.stacks[zone]?.activeID = 1
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        for t in 0 ..< 4 { coordinator.moveWindowScrub(by: -300, at: Double(t) * 0.5) }   // 1200 pt of a 400 pt zone
-        XCTAssertEqual(stage.scrubOffsets.last, -1200, "the fingers are not held to the next window")
-        coordinator.endWindowScrub()
-
-        XCTAssertEqual(stage.scrubEnded, [3])
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 4)
-    }
-
-    func testTheSwipeIsNotLedPastTheFirstOrTheLastWindow() {
-        let (stage, _, zone) = scrubSetUp()   // three windows of 400 pt, the middle one in front
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: 900, at: 0)
-        XCTAssertEqual(stage.scrubOffsets.last, 400, "the first window's left edge is where the pictures stop")
-        coordinator.moveWindowScrub(by: -2400, at: 0.5)
-        XCTAssertEqual(stage.scrubOffsets.last, -400, "and the last window's")
-        coordinator.endWindowScrub()
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3)
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: -500, at: 0)
-        XCTAssertEqual(stage.scrubOffsets.last, 0, "the last window is in front: nothing more that way")
-        coordinator.moveWindowScrub(by: 60, at: 0.2)
-        XCTAssertEqual(stage.scrubOffsets.last, 60, "coming back is followed at once")
-        coordinator.endWindowScrub()
-    }
-
-    func testFingersThatComeDownWhileThePicturesGlideTakeThemOverWhereTheyAre() {
-        let (stage, snapshots, zone) = scrubSetUp()
-        stage.holdsGlide = true
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: -300, at: 0)
-        coordinator.endWindowScrub()
-        XCTAssertEqual(stage.scrubEnded, [1])
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3)
-        XCTAssertTrue(coordinator.isSliding, "the pictures still glide")
-
-        // New fingers, while they glide: no new photographs and no new start, the pictures are taken over 120 pt short of their window.
-        let photographs = snapshots.requests
-        stage.glidingAt = 120
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        XCTAssertEqual(stage.catches, 1)
-        XCTAssertEqual(stage.scrubBegun.count, 1, "the pictures are the ones that were gliding")
-        XCTAssertEqual(snapshots.requests, photographs)
-        XCTAssertEqual(stage.scrubOffsets.last, 120, "they stand where they were")
-        coordinator.moveWindowScrub(by: -50, at: 1.0)
-        XCTAssertEqual(stage.scrubOffsets.last, 70, "and follow the fingers from there")
-
-        coordinator.moveWindowScrub(by: -300, at: 1.2)
-        XCTAssertEqual(stage.scrubOffsets.last, 0, "the last window still is the end")
-        coordinator.endWindowScrub()
-    }
-
-    func testAChoiceTheRunningSlideCannotTakeOnWaitsAndIsDoneWhenItIsOver() {
-        let (stage, _, zone) = scrubSetUp()   // three windows, the middle one in front
-        let stack = coordinator.stacks[zone]!
-        let before = stage.slides.count
-
-        coordinator.slideSelect(3, in: stack)   // a click on a card: a slide, which the pictures of a swipe cannot take over
-        XCTAssertEqual(stage.slides.suffix(from: before).map(\.forward), [true])
-        coordinator.stepWindowScrub(in: stack, by: -1)   // the other way, while the slide runs
-        XCTAssertEqual(stage.slides.count, before + 1, "not now")
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3)
-
-        stage.end()
-        XCTAssertEqual(stage.slides.suffix(from: before).map(\.forward), [true, false], "but it is not lost: it is done as soon as the slide is over")
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 2)
-    }
-
-    func testAChoiceThatComesWhileThePicturesAreStillBeingTakenCarriesTheSlideOnWhenTheyAreThere() {
-        let (stage, snapshots, zone) = scrubSetUp(windowCount: 6)
-        let stack = coordinator.stacks[zone]!
-        snapshots.answersAtOnce = false
-
-        coordinator.slideSelect(3, in: stack)   // 2 to 3: the photographs are on their way
-        coordinator.stepWindowScrub(in: stack, by: 1)   // 3 to 4: the slide is not on the stage to be carried on yet
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3)
-        XCTAssertTrue(stage.extensions.isEmpty)
-
-        snapshots.answer()   // the slide goes on the stage; the waiting choice carries it on, and its picture is asked for
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 4)
-        snapshots.answer()
-        XCTAssertEqual(stage.extensions, [true], "one more window along the same slide")
-    }
-
-    func testOnlyAFewChoicesWaitSoThatAKeyHeldDownDoesNotGoOnAfterItIsLetGo() {
-        let (stage, _, zone) = scrubSetUp(windowCount: 8)
-        let stack = coordinator.stacks[zone]!
-        stack.activeID = 5
-
-        coordinator.slideSelect(6, in: stack)   // 5 to 6, and the slide runs
-        for _ in 0 ..< 6 { coordinator.stepWindowScrub(in: stack, by: -1) }   // the other way: none can be taken now
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 6)
-
-        stage.end()
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3, "three of the six were kept, one window back for each, not all six")
-    }
-
-    func testTheEndMayComeBeforeThePicturesAndIsActedOnWhenTheyArrive() {
-        let (stage, snapshots, zone) = scrubSetUp()
-        snapshots.answersAtOnce = false
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: 150, at: 0)
-        coordinator.endWindowScrub()
-        XCTAssertTrue(stage.scrubEnded.isEmpty, "the pictures are not there yet")
-
-        snapshots.answer()
-        XCTAssertEqual(stage.scrubOffsets.last, 0, "they start from where the fingers are then, not from where they went meanwhile")
-        XCTAssertEqual(stage.scrubEnded, [-1])
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1)
-    }
-
-    func testAWindowWithoutAPictureIsLeftOutOfTheSwipe() {
-        let (stage, snapshots, zone) = scrubSetUp(windowCount: 4)
-        snapshots.images[3] = nil   // could not be photographed
-        coordinator.stacks[zone]?.activeID = 2
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        XCTAssertEqual(stage.scrubBegun.first?.count, 3)
-        coordinator.moveWindowScrub(by: -200, at: 0)
-        coordinator.endWindowScrub()
-
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 4, "the next one the swipe could show")
-    }
-
-    func testWithoutPicturesTheSwipeJustBringsTheWindowForward() {
-        let (stage, _, zone) = scrubSetUp(reduceMotion: true)
-
-        coordinator.beginWindowScrub(at: CGPoint(x: 200, y: 150))
-        coordinator.moveWindowScrub(by: -200, at: 0)
-        coordinator.endWindowScrub()
-
-        XCTAssertTrue(stage.scrubBegun.isEmpty)
-        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 3)
-        XCTAssertEqual(windows.raised.last, 3)
+        coordinator.clickSelect(2, in: coordinator.stacks[right]!)
+        XCTAssertEqual(coordinator.stacks[right]?.activeID, 2)
+        XCTAssertEqual(coordinator.focusedZoneID, right)
+        XCTAssertEqual(windows.raised.last, 2)
     }
 }

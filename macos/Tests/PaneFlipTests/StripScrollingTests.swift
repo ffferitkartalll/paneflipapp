@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 import CoreGraphics
 import PaneFlipCore
@@ -14,7 +15,6 @@ final class StripScrollingTests: XCTestCase {
     private var screens: FakeScreens!
     private var windows: FakeWindowSystem!
     private var coordinator: StackCoordinator!
-    private var snapshots: FakeWindowSnapshots!
     private var stage: FakeScrollStage!
     private var reduceMotion = false
     private var clock = 0.0
@@ -25,10 +25,6 @@ final class StripScrollingTests: XCTestCase {
     private func screen(_ key: String, x: CGFloat = 0) -> ScreenInfo {
         let frame = CGRect(x: x, y: 0, width: 1000, height: 500)
         return ScreenInfo(key: key, name: "Screen", size: frame.size, cocoaFrame: frame, cocoaVisibleFrame: frame, axVisible: frame)
-    }
-
-    private func picture(_ frame: CGRect) -> WindowPicture {
-        WindowPicture(image: FakeWindowSnapshots.picture().image, frame: frame, cornerRadius: 0)
     }
 
     override func setUp() {
@@ -58,16 +54,20 @@ final class StripScrollingTests: XCTestCase {
         coordinator.snap(.fake(3), into: screenZone)   // in front
         coordinator.stacks[areaZone]?.refs[2] = .fake(2)
         coordinator.stacks[areaZone]?.activeID = 2
-        snapshots = FakeWindowSnapshots()
-        snapshots.images = [3: picture(CGRect(x: 0, y: 0, width: 1000, height: 500)), 2: picture(CGRect(x: 999, y: 0, width: 250, height: 500))]
         stage = FakeScrollStage()
+        stage.clock = { [unowned self] in clock }
     }
 
     private func scroller(busy: Bool = false) -> StripScroller {
         StripScroller(screens: screens, planner: planner, viewport: viewport, settings: settings,
-                      coordinator: coordinator, mover: WindowMover(windows: windows, background: { $0() }), snapshots: snapshots,
-                      stage: stage, metronome: { [unowned self] tick in frames.append(tick) }, refresher: refresher,
+                      coordinator: coordinator, mover: WindowMover(windows: windows, background: { $0() }),
+                      stage: stage, metronome: { [unowned self] _, tick in frames.append(tick) }, refresher: refresher,
                       reduceMotion: { [unowned self] in reduceMotion }, isBusy: { busy }, now: { [unowned self] in clock })
+    }
+
+    private func key(_ code: UInt16, _ text: String = "") -> NSEvent {
+        NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, characters: text,
+                         charactersIgnoringModifiers: text, isARepeat: false, keyCode: code)!
     }
 
     /// `count` frames of the display, `step` seconds apart.
@@ -92,11 +92,105 @@ final class StripScrollingTests: XCTestCase {
 
     func testAZoneBeyondTheEdgeWaitsWithOnePixelOnTheScreen() {
         let plan = planner.plan(on: screens.infos)
-        XCTAssertEqual(plan[screenZone], PlannedZone(rect: CGRect(x: 0, y: 0, width: 1000, height: 500), number: 1))
+        XCTAssertEqual(plan[screenZone], PlannedZone(rect: CGRect(x: 0, y: 0, width: 1000, height: 500), waitingLeft: CGRect(x: -999, y: 0, width: 1000, height: 500),
+                                                     waitingRight: CGRect(x: 999, y: 0, width: 1000, height: 500), number: 1))
         XCTAssertEqual(plan[areaZone]?.rect, CGRect(x: 1000, y: 0, width: 250, height: 500))
-        XCTAssertEqual(plan[areaZone]?.frame, CGRect(x: 999, y: 0, width: 250, height: 500))
+        XCTAssertEqual(plan[areaZone]?.frame, CGRect(x: 999, y: 4, width: 250, height: 500), "each zone waits a little lower than the one before it")
         XCTAssertEqual(plan[areaZone]?.isParked, true)
         XCTAssertEqual(plan[areaZone]?.number, 1, "numbered from the screen outwards, as the zone is shown")
+    }
+
+    /// The payload takes a window whose zone's number changed out of Mission Control and back, and its card with it.
+    func testATurnKeepsEveryZonesNumberWhateverStandsOnTheOtherDisplays() {
+        let other = repository.addLayout(for: "other"), otherZone = UUID()
+        var strip = other.strip
+        strip.root = .leaf(otherZone)
+        repository.setStrip(strip, ofLayout: other.id, key: "other")
+        // Below the screen and not as far left: from left to right, the turn takes the area past it.
+        let frame = screens.infos[0].cocoaFrame.offsetBy(dx: 800, dy: 500)
+        screens.infos.append(ScreenInfo(key: "other", name: "Other", size: frame.size, cocoaFrame: frame, cocoaVisibleFrame: frame, axVisible: frame))
+        refresher.onRefresh()
+        coordinator.stacks[otherZone]?.refs[9] = .fake(9)
+        let exposer = FakeZoneExposer()
+        let layout = LayoutMissionControl(missionControl: ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer), coordinator: coordinator,
+                                          screens: screens, planner: planner, refresher: refresher, windows: windows, cards: FakeZoneCards(), drags: FakeCardDrags())
+        layout.show()
+        exposer.isHeld = true
+        screens.isMissionControlActive = true
+        let before = layout.zoneIDs
+        _ = layout.turn(1)
+        XCTAssertEqual(layout.zoneIDs, before)
+    }
+
+    func testTheWheelTurnsTheLayoutsMissionControlAndTheLayoutStaysThere() {
+        let exposer = FakeZoneExposer(), cards = FakeZoneCards(), drags = FakeCardDrags()
+        let missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)
+        let layout = LayoutMissionControl(missionControl: missionControl, coordinator: coordinator, screens: screens, planner: planner, refresher: refresher,
+                                          windows: windows, cards: cards, drags: drags)
+        var settle: (() -> Void)?
+        layout.settle = { settle = $0 }
+        XCTAssertFalse(layout.turn(1), "not open")
+        layout.show()
+        XCTAssertEqual(exposer.layout.map(\.rect.minX), [0, 1000], "the zone beyond the edge is held too, out of sight")
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+        XCTAssertTrue(layout.turn(1))
+        XCTAssertEqual(exposer.layout.map(\.rect.minX), [-250, 750])
+        XCTAssertEqual(viewport.offset(for: key), 250, "the desktop is there already: a window chosen now has nothing left to scroll")
+        XCTAssertEqual(coordinator.places(of: areaZone)[2]?.minX, 750, "told with the layout: where the windows are put")
+        // The card of window 3 is carried from the screen's zone to the zone of the area.
+        cards.shown = [3: CGRect(x: 100, y: 100, width: 100, height: 100)]
+        screens.pointerAX = CGPoint(x: 150, y: 150)
+        drags.down?()
+        screens.pointerAX = CGPoint(x: 800, y: 150)
+        drags.up?()
+        XCTAssertEqual(coordinator.stack(containing: 3)?.id, areaZone)
+        settle?()
+        XCTAssertEqual(exposer.layout.map { $0.windows.sorted() }, [[1], [2, 3]])
+        // The search: the cards that do not match are dimmed, the match is framed, Return chooses it, Escape ends it.
+        let display = FakeSearchDisplay(), dimmer = FakeDimmer(), source = FakeCardSource()
+        source.cards = [screenZone: [source.card(1, "Notes")], areaZone: [source.card(2, "Mail"), source.card(3, "Report")]]
+        let search = LayoutSearch(layout: layout, source: { source }, screens: screens, cards: cards, dimmer: dimmer, shown: display, appName: { _ in "" })
+        search.settle = { $0() }
+        search.begin()
+        XCTAssertTrue(display.isShown, "the bar is there before anything is typed")
+        search.tick(at: 0)
+        XCTAssertFalse(display.progress.isEmpty, "it comes in: by itself, or with the cards")
+        let told = display.progress.count
+        search.tick(at: 0)
+        XCTAssertEqual(display.progress.count, told, "a card at rest redraws nothing")
+        XCTAssertEqual([display.search?.zones, display.search?.windows], [2, 3])
+        XCTAssertFalse(search.take(key(36)), "nothing typed: Return is the cards'")
+        XCTAssertFalse(search.take(key(53)), "and Escape the system's")
+        cards.labelFrames = [90: CGRect(x: 120, y: 190, width: 60, height: 20)]   // under window 3's card, which matches
+        XCTAssertTrue(search.take(key(15, "r")))
+        XCTAssertEqual(display.search?.query, "r")
+        XCTAssertEqual(dimmer.dimmed, [1, 2])
+        XCTAssertTrue(search.take(key(36)))
+        XCTAssertEqual(cards.clicks, [CGPoint(x: 150, y: 150)])
+        display.isEditing = true
+        XCTAssertTrue(search.take(key(123)))
+        XCTAssertEqual(display.edited, [123], "while searching the arrows are the field's")
+        XCTAssertTrue(search.take(key(53)))
+        XCTAssertEqual(display.search?.query, "")
+        XCTAssertEqual(dimmer.dimmed, [])
+        exposer.isHeld = false
+        exposer.onHeldChanged?()
+        layout.released()
+        XCTAssertEqual(viewport.offset(for: key), 250)
+        // Four fingers: the layout is readied, and the Dock holding it at the gesture's start opens it for the app too.
+        screens.isMissionControlActive = false
+        missionControl.canArm = true
+        layout.ready()
+        XCTAssertTrue(layout.armLead())
+        XCTAssertEqual(exposer.readiedZones, 2)
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        layout.heldChanged()
+        screens.isMissionControlActive = true
+        layout.unready()
+        XCTAssertTrue(layout.isOpen)
     }
 
     func testAZoneBeyondTheEdgeIsToldWhereItWillStandAfterTheScroll() {
@@ -189,6 +283,19 @@ final class StripScrollingTests: XCTestCase {
 
         for _ in 0 ..< 4 { settle(); run(60) }
         XCTAssertEqual(viewport.offset(for: key), 3000, "both went on from there, one stop each")
+    }
+
+    func testAGlideTellsOnlyThePresentersAndDoesNotLayTheZonesOut() {
+        _ = setUpZoneLines()
+        let scroller = scroller()
+        var layouts = 0
+        refresher.onRefresh = { layouts += 1 }
+
+        XCTAssertTrue(scroller.scroll(toward: .right))
+        run(5)   // gliding, not landed yet
+
+        XCTAssertGreaterThan(refresher.presenterRefreshes, 0, "the notches give way")
+        XCTAssertEqual(layouts, 0, "laying out asks the window server about every screen while it moves the windows")
     }
 
     func testFingersTakeOverAScrollThatAKeyStartedWhileItGlides() {
@@ -394,56 +501,6 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(viewport.offset(for: key), 250, "the rest position beyond: the area is in view")
     }
 
-    func testWhatTheFingersDoBeforeThePicturesAreThereIsNotCounted() {
-        let scroller = scroller()
-        snapshots.answersAtOnce = false
-
-        XCTAssertTrue(scroller.beginLed())
-        scroller.moveLed(by: -400, at: 0)   // the photographs are not taken yet
-        snapshots.answer()
-        for _ in 0 ..< 3 { run(30); settle() }
-        scroller.moveLed(by: -100, at: 0.5)
-        run(40)   // the pictures catch up with the fingers, one step a frame
-        XCTAssertEqual(stage.shifts.last, -100, "the layout does not jump to where the fingers went meanwhile: it begins from where they are then")
-    }
-
-    func testFingersThatLiftBeforeThePhotographsAreThereWantOneStep() {
-        let scroller = scroller()
-        snapshots.answersAtOnce = false
-
-        XCTAssertTrue(scroller.beginLed())
-        scroller.moveLed(by: -200, at: 0)
-        scroller.endLed()
-        snapshots.answer()
-        for _ in 0 ..< 4 { run(60); settle() }
-        XCTAssertEqual(viewport.offset(for: key), 250, "the next rest position beyond: one step toward where the fingers went")
-    }
-
-    func testFingersThatLiftBeforeThePhotographsAreThereAfterAShortMoveWantNothing() {
-        let scroller = scroller()
-        snapshots.answersAtOnce = false
-
-        XCTAssertTrue(scroller.beginLed())
-        scroller.moveLed(by: -20, at: 0)
-        scroller.endLed()
-        snapshots.answer()
-        for _ in 0 ..< 4 { run(60); settle() }
-        XCTAssertEqual(viewport.offset(for: key), 0)
-    }
-
-    func testFingersThatWaitLongForThePhotographsAreNotGivenUpOn() {
-        let scroller = scroller()
-        snapshots.answersAtOnce = false
-
-        XCTAssertTrue(scroller.beginLed())
-        run(400)   // well past the time a scroll without fingers waits
-        snapshots.answer()
-        for _ in 0 ..< 3 { run(30); settle() }
-        scroller.moveLed(by: -100, at: 0.5)
-        run(40)   // the pictures catch up with the fingers, one step a frame
-        XCTAssertEqual(stage.shifts.last, -100, "the swipe still leads the scroll")
-    }
-
     func testTheFingersCannotTakeTheLayoutPastItsFirstOrItsLastPosition() {
         let scroller = scroller()
 
@@ -553,15 +610,14 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertNil(coordinator.zoneID(at: CGPoint(x: 1100, y: 250)))
     }
 
-    func testThePicturesGlideWhileTheRealWindowsWaitAtTheEdge() {
+    func testTheWindowsInFrontGlideWhileTheOnesBehindWaitAtTheEdge() {
         let scroller = scroller()
         XCTAssertTrue(scroller.scroll(toward: .right))
         XCTAssertEqual(stage.begun.count, 1)
-        XCTAssertEqual(Set(stage.begun.first?.map(\.id) ?? []), [3, 2], "the front window of each zone, the one waiting beyond the edge too")
-        XCTAssertEqual(stage.begun.first?.first { $0.id == 2 }?.picture.frame, CGRect(x: 1000, y: 0, width: 250, height: 500), "shown where its zone stands")
+        XCTAssertEqual(Set(stage.begun.first?.map(\.ref.id) ?? []), [3, 2], "the front window of each zone, the one waiting beyond the edge too, not the one behind")
+        XCTAssertEqual(stage.begun.first?.first { $0.ref.id == 2 }?.rect, CGRect(x: 1000, y: 0, width: 250, height: 500), "moved with its zone from where it stands")
         XCTAssertTrue(coordinator.isScrolling)
-        XCTAssertEqual(windows.frames[3]?.minX, 999, "the real windows wait at the edge under the pictures")
-        XCTAssertEqual(windows.frames[1]?.minX, 999)
+        XCTAssertEqual(windows.frames[1]?.minX, -999, "the window behind waits at the left edge (it lies left of the front one), as it always does")
         run(1)
         let first = stage.shifts.last ?? 0
         XCTAssertLessThan(first, 0, "the pictures set off on the very next frame")
@@ -579,9 +635,21 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(viewport.offset(for: key), 250)
         XCTAssertFalse(coordinator.isScrolling)
         XCTAssertEqual(windows.frames[3]?.minX, -250, "the front window stands in its zone")
-        XCTAssertEqual(windows.frames[1]?.minX, -250, "so does the one behind")
+        XCTAssertEqual(windows.frames[1]?.minX, -999, "the one behind waits at the left edge (it lies left of the front one)")
         XCTAssertEqual(windows.frames[2]?.minX, 750, "and the one that was waiting beyond the edge")
         XCTAssertEqual(stage.finished, 1, "the pictures give way once the windows are in place")
+    }
+
+    func testWindowsTheStagePutInPlaceAreNotMovedAgain() {
+        stage.places = true
+        refresher.onRefresh = {}   // the landing alone
+        let before = windows.frames[3]
+        let scroller = scroller()
+        scroller.scroll(toward: .right)
+        run(60)
+        XCTAssertEqual(stage.landings, 1)
+        XCTAssertEqual(windows.frames[3], before, "the front window is left to the stage: a second move would be taken from where the app thinks it stands")
+        XCTAssertEqual(windows.frames[1]?.minX, -999, "the one behind still waits at the left edge (it lies left of the front one)")
     }
 
     func testAWindowThatChangedSizeWhileWaitingIsSetRightAtTheEnd() {
@@ -592,45 +660,6 @@ final class StripScrollingTests: XCTestCase {
         run(60)
         settle()
         XCTAssertEqual(windows.frames[3], CGRect(x: -250, y: 0, width: 1000, height: 500), "back at its size and place")
-    }
-
-    func testAWindowOutOfViewIsNotPhotographedAgain() {
-        let scroller = scroller()
-        scroller.scroll(toward: .right)   // 2 is photographed once: it was never seen
-        run(60)
-        settle()
-        scroller.scroll(toward: .left)    // 2 is in view now: photographed again
-        run(60)
-        settle()
-        snapshots.images[2] = picture(CGRect(x: 999, y: 0, width: 300, height: 500))   // what the window looks like now, out of view
-        let asked = snapshots.requests
-        scroller.scroll(toward: .right)   // 2 is out of view at the start: its last picture stands in
-        XCTAssertEqual(stage.begun.last?.first { $0.id == 2 }?.picture.frame.width, 250, "the picture from when it was in view")
-        XCTAssertEqual(snapshots.requests, asked + 1, "only the window in view was photographed")
-        run(60)
-        settle()
-    }
-
-    func testTheCoverWaitsForThePicturesOfZonesBeyondTheEdgeToo() {
-        let scroller = scroller()
-        snapshots.answersAtOnce = false
-        scroller.scroll(toward: .right)
-        XCTAssertTrue(stage.begun.isEmpty, "the window beyond the edge has no picture yet: the cover waits for the photographs")
-        snapshots.answer()
-        XCTAssertEqual(Set(stage.begun.first?.map(\.id) ?? []), [3, 2], "and then shows it too")
-        run(60)
-        settle()
-    }
-
-    func testWithoutPicturesTheWindowsMoveAtTheEnd() {
-        snapshots.images = [:]
-        let scroller = scroller()
-        scroller.scroll(toward: .right)
-        XCTAssertEqual(viewport.offset(for: key), 0, "waiting for pictures that do not come")
-        RunLoop.current.run(until: Date().addingTimeInterval(1.7))
-        XCTAssertEqual(viewport.offset(for: key), 250, "given up on: the windows move without them")
-        XCTAssertTrue(stage.begun.isEmpty)
-        XCTAssertFalse(coordinator.isScrolling)
     }
 
     func testReducedMotionPutsTheWindowsWithoutPicturesOrGliding() {

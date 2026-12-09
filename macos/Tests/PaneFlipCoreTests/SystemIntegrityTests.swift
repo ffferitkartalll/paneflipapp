@@ -17,4 +17,10 @@ struct SystemIntegrityTests {
         #expect(!SystemIntegrity(config: 0x2 | 0x4).allowsDockPayload)
         #expect(SystemIntegrity(config: 0x2 | 0x4 | 0x40).allowsDockPayload)
     }
+
+    @Test func theBootArgumentIsAWholeWord() {
+        #expect(SystemIntegrity.allowsArm64ePayload(bootArguments: "-v -arm64e_preview_abi"))
+        #expect(!SystemIntegrity.allowsArm64ePayload(bootArguments: ""))
+        #expect(!SystemIntegrity.allowsArm64ePayload(bootArguments: "-arm64e_preview_abi_old"))
+    }
 }

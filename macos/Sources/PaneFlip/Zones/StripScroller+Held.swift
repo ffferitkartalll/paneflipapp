@@ -10,5 +10,7 @@ extension StripScroller {
         let rect: CGRect
         let isFront: Bool
         let isParked: Bool
+        /// Behind the front one, left of it in the zone's order: it waits at the left edge.
+        let liesLeft: Bool
     }
 }

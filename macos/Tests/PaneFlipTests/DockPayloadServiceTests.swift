@@ -7,6 +7,7 @@ final class DockPayloadServiceTests: XCTestCase {
     private var ownerFile: URL!
     private var installer: FakeDockPayloadInstaller!
     private var dock: FakeDockProcess!
+    private var windowManager: FakeDockProcess!
     private var service: DockPayloadService!
 
     override func setUp() {
@@ -14,8 +15,9 @@ final class DockPayloadServiceTests: XCTestCase {
         ownerFile = directory.appendingPathComponent("Dock/owner")
         installer = FakeDockPayloadInstaller()
         dock = FakeDockProcess()
+        windowManager = FakeDockProcess()
         // The payload is put in on the caller's thread, so the tests see every try at once.
-        service = DockPayloadService(installer: installer, dock: dock, owner: owner, ownerFile: ownerFile, background: { $0() })
+        service = DockPayloadService(installer: installer, dock: dock, windowManager: windowManager, owner: owner, ownerFile: ownerFile, background: { $0() }, main: { $0() })
         addTeardownBlock { [directory] in try? FileManager.default.removeItem(at: directory!) }
     }
 
@@ -32,6 +34,35 @@ final class DockPayloadServiceTests: XCTestCase {
         dock.restart()
 
         XCTAssertEqual(installer.installs, 2)
+    }
+
+    func testANewWindowManagerGetsTheLoaderAgain() {
+        service.start()
+        windowManager.restart()   // without the loader's changes the system's gesture would open the whole Mission Control
+
+        XCTAssertEqual(installer.installs, 2)
+    }
+
+    func testTheZoneAreaIsReadyOnlyWhenTheLoaderSucceeded() {
+        installer.zoneArea = false
+        service.start()
+        XCTAssertFalse(service.isZoneAreaReady)
+
+        installer.zoneArea = true
+        windowManager.restart()
+        XCTAssertTrue(service.isZoneAreaReady)
+
+        installer.zoneArea = false
+        windowManager.restart()   // the new WindowManager has none of the loader's changes
+        XCTAssertFalse(service.isZoneAreaReady)
+    }
+
+    func testTheLoaderIsNotRunWithoutThePayload() {
+        installer.result = false
+        service.start()
+
+        XCTAssertEqual(installer.zoneAreaInstalls, 0)
+        XCTAssertFalse(service.isZoneAreaReady)
     }
 
     func testStartTwicePutsThePayloadInOnce() {
@@ -66,6 +97,21 @@ final class DockPayloadServiceTests: XCTestCase {
         dock.restart()
 
         XCTAssertEqual(dock.dockRestarts, 1)
+        XCTAssertFalse(service.isPayloadReady, "an old payload is not ready")
+    }
+
+    func testThePayloadIsReadyOnlyWhileTheDockHoldsIt() {
+        installer.result = false
+        service.start()
+        XCTAssertFalse(service.isPayloadReady)
+
+        installer.result = true
+        dock.restart()
+        XCTAssertTrue(service.isPayloadReady)
+
+        installer.result = false
+        dock.restart()
+        XCTAssertFalse(service.isPayloadReady)
     }
 
     func testADockWithTheCurrentPayloadIsLeftAlone() {
@@ -74,12 +120,4 @@ final class DockPayloadServiceTests: XCTestCase {
         XCTAssertEqual(dock.dockRestarts, 0)
     }
 
-    func testOnlyTheWindowsInAZoneAreListedForThePayload() throws {
-        service = DockPayloadService(installer: installer, dock: dock, owner: owner, ownerFile: ownerFile,
-                                     windowIDs: { [7, 3] }, background: { $0() })
-        service.start()
-
-        let listed = try String(contentsOf: directory.appendingPathComponent("Dock/windows"), encoding: .utf8)
-        XCTAssertEqual(listed, "3\n7\n")
-    }
 }
