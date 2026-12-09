@@ -13,8 +13,6 @@ struct GlyphCanvas: View, Animatable {
     let openZoom: CGFloat
     /// How much of the numbers of the zones shows: 1 while the island is open, 0 once it begins to shrink.
     var labels: CGFloat
-    /// The zone whose windows are shown under the picture: outlined.
-    let selectedID: UUID?
     /// The zone a window is being sent to.
     let pickedID: UUID?
     let previousPickedID: UUID?
@@ -28,22 +26,13 @@ struct GlyphCanvas: View, Animatable {
     let scale: CGFloat
     /// The colour of the drawing on its ground.
     let ink: IslandInk
-    /// The zone the pointer is over, the one it left and how far the change has come: the lighter fill fades over.
-    var hoveredID: UUID? = nil
-    var previousHoveredID: UUID? = nil
-    var hoverBlend: CGFloat = 1
-
-    var animatableData: AnimatablePair<AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>>>, CGFloat> {
-        get { AnimatablePair(AnimatablePair(AnimatablePair(shift, gap), AnimatablePair(blend, AnimatablePair(zoom, AnimatablePair(labels, pickBlend)))), hoverBlend) }
+    var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, AnimatablePair<CGFloat, AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>>>> {
+        get { AnimatablePair(AnimatablePair(shift, gap), AnimatablePair(blend, AnimatablePair(zoom, AnimatablePair(labels, pickBlend)))) }
         set {
-            shift = newValue.first.first.first; gap = newValue.first.first.second; blend = newValue.first.second.first; zoom = newValue.first.second.second.first
-            labels = newValue.first.second.second.second.first; pickBlend = newValue.first.second.second.second.second
-            hoverBlend = newValue.second
+            shift = newValue.first.first; gap = newValue.first.second; blend = newValue.second.first; zoom = newValue.second.second.first
+            labels = newValue.second.second.second.first; pickBlend = newValue.second.second.second.second
         }
     }
-
-    /// How much a zone is lit by the pointer: fading in as the pointer comes onto it, out as it leaves.
-    private func hovered(_ id: UUID) -> CGFloat { id == hoveredID ? hoverBlend : (id == previousHoveredID ? 1 - hoverBlend : 0) }
 
     /// How much a zone is lit in the colour of the zone a window is sent to: fading in as it is chosen, out as another is.
     private func picked(_ id: UUID) -> CGFloat { id == pickedID ? pickBlend : (id == previousPickedID ? 1 - pickBlend : 0) }
@@ -124,23 +113,7 @@ struct GlyphCanvas: View, Animatable {
                         layer.fill(shape, with: .color(accentColor.opacity(lit(cell.id))))
                     }
                 }
-                if hovered(cell.id) > 0 {
-                    let hover = hovered(cell.id)
-                    // Lighter on a grey zone, darker on a lit one (white would hardly show on it); a zone beyond the screen's edge is outlined, and lit the same way.
-                    let on = max(lit(cell.id), picked(cell.id))
-                    context.drawLayer { layer in
-                        layer.clip(to: windowPath)
-                        layer.fill(shape, with: .color(Color(white: ink.white * (1 - on)).opacity((0.2 + 0.1 * on) * hover)))
-                    }
-                    context.drawLayer { layer in
-                        layer.clip(to: windowPath, options: .inverse)
-                        layer.fill(shape, with: .color(ink.color(0.18 * hover)))
-                    }
-                }
                 if picked(cell.id) > 0 { context.fill(shape, with: .color(AppAccent.placement.opacity(picked(cell.id)))) }
-                if cell.id == selectedID {
-                    context.stroke(Path(roundedRect: rect.insetBy(dx: 0.75, dy: 0.75), cornerRadius: 2), with: .color(ink.color(0.9)), lineWidth: 1.5)
-                }
                 if zoom > 1, let text = texts[cell.id] {
                     context.drawLayer { layer in
                         layer.clip(to: Path(rect))

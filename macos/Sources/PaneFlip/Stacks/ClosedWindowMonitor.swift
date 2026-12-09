@@ -13,6 +13,8 @@ final class ClosedWindowMonitor {
     private var lastSpaces: Set<UInt64> = []
     private var timer: Timer?
     private var isLooking = false
+    /// What the last look missed while a zone had just been given back.
+    private var missedLast: Set<CGWindowID> = []
 
     init(coordinator: StackCoordinator, availability: WindowAvailability, screens: ScreenProviding,
          background: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.global(qos: .utility).async(execute: $0) },
@@ -52,10 +54,17 @@ final class ClosedWindowMonitor {
         let stillHeld = Set(coordinator.heldWindows.map(\.id))
         let snapshot = availability.snapshot(of: sets, currentSpaces: spaces)
         let candidates = looked.filter { stillHeld.contains($0.id) && availability.isGone($0, in: snapshot) }
+        if candidates.isEmpty { coordinator.zoneJustGivenBack = false; missedLast = [] }   // every window is in place again
         guard !candidates.isEmpty else { return }
         // The list may be older than a window coming back (un-minimized, shown again): look once more, right now, at the few that seem gone.
         let fresh = availability.snapshot()
-        let gone = candidates.filter { availability.isGone($0, in: fresh) }
+        var gone = candidates.filter { availability.isGone($0, in: fresh) }
+        if coordinator.zoneJustGivenBack {
+            // The windows kept out of the zone's Mission Control come back to the system's list a moment after the Dock gave them back.
+            let missed = Set(gone.map(\.id))
+            gone = gone.filter { missedLast.contains($0.id) }
+            missedLast = missed
+        }
         guard !gone.isEmpty else { return }
         // Windows are hidden or rearranged while Mission Control or App Exposé is open: they are not closed.
         // Forget the desktops so the first look after it is the one that waits. (Asked only here: it costs a

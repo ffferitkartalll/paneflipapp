@@ -101,6 +101,12 @@ public struct StripGeometry: Equatable {
         return offsets.sorted()
     }
 
+    /// Where `zone` stands when the screen of the strip it belongs to is in view; nil for a zone the strip does not have.
+    public func rectInView(of zone: UUID) -> CGRect? {
+        screenRests.compactMap { zones(offset: $0).first { $0.id == zone }?.rect }
+            .max { $0.intersection(screen).width < $1.intersection(screen).width }
+    }
+
     public func clamped(_ offset: CGFloat) -> CGFloat { min(max(offset, range.lowerBound), range.upperBound) }
 
     /// The rectangle the screen's own layout is laid in when the strip rests at the screen (`offset` 0): the screen less its margin on every side, as each screen of the strip has it.

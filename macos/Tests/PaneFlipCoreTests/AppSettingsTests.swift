@@ -95,14 +95,14 @@ final class AppSettingsTests: XCTestCase {
         settings.values.zoneUpShortcut = chosen
 
         settings.values.capsLockAsModifier = true
-        XCTAssertEqual(KeyChord(settings.values.nextWindowShortcut), KeyChord(modifiers: [.capsLock], keyCode: 124))
+        XCTAssertEqual(KeyChord(settings.values.zoneWindowsShortcut), KeyChord(modifiers: [.capsLock], keyCode: 48))
         XCTAssertEqual(KeyChord(settings.values.sendToZoneKeys), KeyChord(modifiers: [.capsLock], keyCode: 46))
         XCTAssertEqual(settings.values.snapTrigger.keys.map(\.code), [KeyChord.capsLockKeyCode])
         XCTAssertEqual(settings.values.zoneUpShortcut, chosen)
 
-        settings.values.nextWindowShortcut = SnapTrigger(keys: [.init(code: 79, name: "Caps Lock"), .init(code: 0, name: "A")])
+        settings.values.zoneWindowsShortcut = SnapTrigger(keys: [.init(code: 79, name: "Caps Lock"), .init(code: 0, name: "A")])
         settings.values.capsLockAsModifier = false
-        XCTAssertEqual(settings.values.nextWindowShortcut, .nextWindow, "a shortcut on Caps Lock is no use without it")
+        XCTAssertEqual(settings.values.zoneWindowsShortcut, .zoneWindows, "a shortcut on Caps Lock is no use without it")
         XCTAssertEqual(settings.values.sendToZoneKeys, .sendToZone)
         XCTAssertEqual(settings.values.snapTrigger, .windowSnap)
         XCTAssertEqual(settings.values.zoneUpShortcut, chosen)

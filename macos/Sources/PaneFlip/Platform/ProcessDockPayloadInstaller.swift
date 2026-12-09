@@ -7,14 +7,19 @@ import AppKit
 struct ProcessDockPayloadInstaller: DockPayloadInstalling {
     private let log = Logger(subsystem: "PaneFlip", category: "dockPayload")
 
-    func install() -> Bool {
+    func install() -> Bool { run(helper: "PaneFlipDockInstaller") }
+
+    // The zone's Mission Control needs WindowManager to lay out in the zone; without it (an unknown WindowManager) the rest still works.
+    func installZoneArea() -> Bool { run(helper: "PaneFlipWindowManagerLoader") }
+
+    private func run(helper name: String) -> Bool {
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else {
             log.error("the app's executable is not known")
             return false
         }
-        let helper = executable.deletingLastPathComponent().appendingPathComponent("PaneFlipDockInstaller")
+        let helper = executable.deletingLastPathComponent().appendingPathComponent(name)
         guard FileManager.default.isExecutableFile(atPath: helper.path) else {
-            log.error("the Dock payload's helper is missing")
+            log.error("the helper \(name, privacy: .public) is missing")
             return false
         }
         let process = Process()
@@ -25,14 +30,14 @@ struct ProcessDockPayloadInstaller: DockPayloadInstalling {
         do {
             try process.run()
         } catch {
-            log.error("could not start the Dock payload's helper: \(error.localizedDescription, privacy: .public)")
+            log.error("could not start \(name, privacy: .public): \(error.localizedDescription, privacy: .public)")
             return false
         }
         let message = errors.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         guard process.terminationReason == .exit, process.terminationStatus == 0 else {
             let text = String(data: message, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            log.error("the Dock payload's helper failed: \(text, privacy: .public)")
+            log.error("\(name, privacy: .public) failed: \(text, privacy: .public)")
             return false
         }
         return true

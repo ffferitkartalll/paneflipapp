@@ -2,7 +2,7 @@
   <img src="docs/banner.jpg" width="100%" alt="PaneFlip: zones for your Mac, stacked apps, one island in the menu bar">
 </p>
 
-<h3 align="center">Split your displays into zones. Drop apps into them.<br>Flip between a zone's apps from its notch or from the island in the menu bar.</h3>
+<h3 align="center">Split your displays into zones. Drop apps into them.<br>See a zone's windows in Mission Control, or pick one from the island in the menu bar.</h3>
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/ffferitkartalll/paneflipapp?color=4c1" alt="Latest release"></a>
@@ -22,17 +22,16 @@
 </p>
 
 PaneFlip is a native macOS menu-bar app (Swift, SwiftUI, Liquid Glass). It lays your screens out in zones that you draw,
-puts each app where it belongs, and lets several apps share one zone: the zone's notch and the island in the menu bar
-switch between them. Your layouts and settings stay on your Mac, and the app is free and open source.
+puts each app where it belongs, and lets several apps share one zone: Mission Control for that zone and the island in the menu bar
+show them. Your layouts and settings stay on your Mac, and the app is free and open source.
 
 ## How it works
 
 1. **Snap.** Drag a window while you hold <kbd>⌃</kbd><kbd>⌥</kbd>: the zones light up. Let go over one and the window
    slides in and fills it. Or press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd> and choose a zone with the arrow keys. Apps you put
    in a zone are remembered, and come back to it when they reopen.
-2. **Stack and flip.** Put more apps in the same zone and they stack. Point at the zone's notch, at its top edge, and it shows a
-   part for each window; scroll over it, press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>←</kbd> / <kbd>→</kbd>, or click a card of its row. The
-   next window glides in beside the one it replaces.
+2. **Stack.** Put more apps in the same zone and they stack. Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd> and Mission Control shows only
+   that zone's windows, inside the zone; or click a card in the island.
 3. **Go beyond the screen.** A layout can go on past the edges of the display, as many screens as you like. Press
    <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>←</kbd> / <kbd>→</kbd>, scroll over the island in the menu bar, or swipe, and the whole
    layout slides over.
@@ -63,23 +62,20 @@ switch between them. Your layouts and settings stay on your Mac, and the app is 
   button, for ten seconds. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes the message.
 - Apps you never want in a zone go on the list of ignored apps.
 
-**Stacks, notches and the island**
-- Every zone that holds a window has a notch at its top edge. Point at it and it grows, cut into a part for each window; click it
-  for a row of the windows, drag their cards into another order, or press the "more" button for the cards of the island.
-  Scroll over it to flip.
-- Flip only in the zone with the focus: <kbd>⌃</kbd><kbd>⌥</kbd><kbd>←</kbd> / <kbd>→</kbd>, hold <kbd>⌃</kbd><kbd>⌥</kbd> and
-  scroll, or swipe on the trackpad. The windows follow your fingers and settle on the nearest one.
+**Stacks and the island**
+- Mission Control for one zone: <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd>, the wheel button or two fingers up with <kbd>⌃</kbd><kbd>⌥</kbd>
+  held, or three fingers up, over the zone.
 - Move the focus to the zone above, on the left, below or on the right with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>I</kbd> / <kbd>J</kbd> /
   <kbd>K</kbd> / <kbd>L</kbd>, on to the next display too.
-- Enlarge the focused window to the whole screen for fifteen seconds with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd>, or a double click
-  on the front card of the island; it goes back to its zone when the time is up.
+- Enlarge the focused window to the whole screen for fifteen seconds with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd>;
+  it goes back to its zone when the time is up.
 - Point at the island in the menu bar and it opens: your zones drawn small, and buttons to edit the layout, open the selected
   apps, Settings and Quit. Click a zone for its windows as cards: quit, close, hide, minimize or take a window out of its zone,
   tick the apps to open with the layout, see the Dock's notification badges, drag a card to another zone.
 
 **Screens beyond the screen**
 - Any number of screens beyond each edge, one after the other, reached with the shortcuts, with the wheel or two fingers over
-  the island, or on the trackpad, by your choice: two fingers with the keys held, or four fingers (three for a zone's windows).
+  the island, or on the trackpad, by your choice: two fingers with the keys held, or four fingers.
   The layout comes to rest at each screen. A window that gets the focus there brings its screen into view.
 
 **Everywhere**
@@ -98,8 +94,7 @@ ones are built on <kbd>⇪</kbd> instead.
 |---|---|---|
 | Put a window in a zone | hold <kbd>⌃</kbd><kbd>⌥</kbd> while dragging | hold <kbd>⇪</kbd> while dragging |
 | Send the focused window to a zone | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd>, then the arrow keys, <kbd>↩</kbd> to place, <kbd>⌫</kbd> to take it out of its zone, <kbd>esc</kbd> to cancel | <kbd>⇪</kbd><kbd>M</kbd> |
-| Next / previous window of the zone | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>→</kbd> / <kbd>←</kbd> | <kbd>⇪</kbd><kbd>→</kbd> / <kbd>←</kbd> |
-| Move through a zone's windows | hold <kbd>⌃</kbd><kbd>⌥</kbd> and scroll over the zone | hold <kbd>⇪</kbd> and scroll |
+| See a zone's windows | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd>, or the wheel button with <kbd>⌃</kbd><kbd>⌥</kbd> held | <kbd>⇪</kbd><kbd>⇥</kbd> |
 | Enlarge the focused window for 15 seconds | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd> | <kbd>⇪</kbd><kbd>↩</kbd> |
 | Move the focus to the zone above / left / below / right | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | <kbd>⇪</kbd><kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> |
 | Undo the last window action | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> | <kbd>⇪</kbd><kbd>⌫</kbd> |
@@ -108,8 +103,17 @@ ones are built on <kbd>⇪</kbd> instead.
 | Slide to the screens beyond the edges | hold <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd> and scroll | hold <kbd>⇪</kbd><kbd>⇧</kbd> and scroll |
 | Move the lines between the zones | press <kbd>⌃</kbd><kbd>⌥</kbd> twice quickly | press <kbd>⇪</kbd> twice quickly |
 
-On the trackpad (`Settings ▸ Trackpad`): two fingers with the keys held, or, with no keys, three fingers for a zone's windows
-and four for the screens beyond the edges. Over the open island, or over a zone's notch, the wheel and two fingers need no keys.
+On the trackpad (`Settings ▸ Trackpad`): two fingers with the keys held, or, with no keys, three fingers up for a zone's windows
+and four for the screens beyond the edges. Over the picture of the open island the wheel and two fingers need no keys.
+
+## Requirements
+
+- macOS 27 on a Mac with Apple silicon.
+- **System Integrity Protection off.** PaneFlip does not start while it is on. It loads code of its own into the Dock and
+  WindowManager, which macOS allows only then. Turning it off lowers the protection of your whole Mac, so do it only if you
+  accept that:
+  1. Restart into macOS Recovery (hold the power button), open `Utilities ▸ Terminal`, run `csrutil disable`, restart.
+  2. In Terminal run `sudo nvram boot-args=-arm64e_preview_abi` and restart again.
 
 ## Install a release
 
@@ -117,8 +121,8 @@ and four for the screens beyond the edges. Over the open island, or over a zone'
 
 Download the `.dmg` of the latest [release](../../releases), open it and drag PaneFlip into Applications. The app is
 signed with a certificate of its own, not an Apple developer one, so macOS does not recognise it: the first time, open
-it, then choose `System Settings ▸ Privacy & Security ▸ Open Anyway`. The first launch asks for the Accessibility and
-Screen Recording permissions.
+it, then choose `System Settings ▸ Privacy & Security ▸ Open Anyway`. The first launch asks for the Accessibility
+permission, and the app starts only with [System Integrity Protection off](#requirements).
 
 Or take the quarantine mark off in Terminal instead:
 
@@ -139,11 +143,9 @@ newer release exists and how to get it.
 
 ## Permissions
 
-PaneFlip asks for two permissions on the first launch, and tells you why:
+Besides the [requirements](#requirements), PaneFlip asks for one permission on the first launch, and tells you why:
 
 - **Accessibility**, to see the windows of other apps and move them into zones.
-- **Screen Recording**, to take a picture of a window, so it can slide in beside another one inside its zone. The pictures
-  stay in memory for a few minutes; nothing is recorded, saved or sent.
 
 ## macOS (build it yourself)
 

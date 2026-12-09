@@ -1,0 +1,127 @@
+import XCTest
+import CoreGraphics
+import PaneFlipCore
+
+final class ZoneMissionControlTests: XCTestCase {
+    private var screens: FakeScreens!
+    private var coordinator: StackCoordinator!
+    private var exposer: FakeZoneExposer!
+    private var missionControl: ZoneMissionControl!
+    private let zone = UUID()
+
+    override func setUp() {
+        screens = FakeScreens()
+        coordinator = StackCoordinator(windows: FakeWindowSystem(), memory: StackMemory(store: MemoryDocumentStore()),
+                                       settings: AppSettings(storage: StubSettingsStorage()), apps: FakeApps())
+        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
+        coordinator.snap(.fake(1), into: zone)
+        exposer = FakeZoneExposer()
+        missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)
+    }
+
+    func testTheIslandStaysWhileTheDockHoldsTheZone() {
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+        XCTAssertTrue(coordinator.exposesZone)
+        XCTAssertTrue(missionControl.isShown)
+        exposer.isHeld = false
+        exposer.onHeldChanged?()
+        XCTAssertFalse(coordinator.exposesZone)
+        XCTAssertFalse(missionControl.isShown)   // a Mission Control now is the system's own
+    }
+
+    func testARequestCountsAsShownBeforeTheDockAnswers() {
+        missionControl.show(zone: zone)
+        XCTAssertEqual(exposer.requests, 1)
+        XCTAssertTrue(coordinator.exposesZone)
+        XCTAssertTrue(missionControl.isShown)
+        missionControl.show(zone: zone)   // a second press while it is on its way does nothing
+        XCTAssertEqual(exposer.requests, 1)
+    }
+
+    func testARequestIsOverOnceTheDockLetsTheZoneGo() {
+        missionControl.show(zone: zone)
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        XCTAssertTrue(missionControl.isShown, "held, its Mission Control on the way")
+        exposer.isHeld = false
+        exposer.onHeldChanged?()
+        XCTAssertFalse(missionControl.isShown, "no two seconds' wait")
+        missionControl.show(zone: zone)
+        XCTAssertEqual(exposer.requests, 2)
+    }
+
+    func testTheShortcutAndTwoFingersDownCloseTheOpenOne() {
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+        missionControl.toggle(zone: nil)
+        XCTAssertEqual(exposer.closes, 1)
+        missionControl.moveLead(by: -50, at: 0)
+        missionControl.moveLead(by: -50, at: 0)
+        XCTAssertEqual(exposer.closes, 2, "one closing a swipe")
+        XCTAssertEqual(exposer.requests, 0)
+    }
+
+    func testTheZoneWithTheFocusIsReadiedOnlyWhileTheGestureIsOnAndAllowed() {
+        coordinator.focus(zone: zone)
+        missionControl.prepare()
+        XCTAssertNil(exposer.prepared?.rect, "the system's gesture is off")
+        missionControl.canArm = true
+        XCTAssertEqual(exposer.prepared?.rect, CGRect(x: 0, y: 0, width: 100, height: 100))
+        XCTAssertEqual(exposer.prepared?.windows, [1])
+        missionControl.isAllowed = { false }   // the editor or a grid is open
+        missionControl.prepare()
+        XCTAssertNil(exposer.prepared?.rect)
+    }
+
+    func testTheSystemsGestureIsZoneOnlyJustWhileItIsOn() {
+        missionControl.canArm = false   // keys and two fingers
+        XCTAssertEqual(exposer.zoneOnly, false, "the system's own, as without the app")
+        missionControl.canArm = true
+        XCTAssertEqual(exposer.zoneOnly, true)
+        missionControl.canArm = false
+        XCTAssertEqual(exposer.zoneOnly, false)
+        XCTAssertNil(exposer.prepared?.rect)
+    }
+
+    func testTheLayoutShowsEveryZoneThatHasAWindowAtOnce() {
+        let other = UUID(), empty = UUID()
+        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100), other: CGRect(x: 100, y: 0, width: 100, height: 100),
+                                  empty: CGRect(x: 200, y: 0, width: 100, height: 100)])
+        coordinator.snap(.fake(1), into: zone)
+        coordinator.snap(.fake(2), into: other)
+        missionControl.show(layout: [zone, other, empty].compactMap { coordinator.stacks[$0] }.map { ($0.rect, Array($0.refs.keys)) })
+        XCTAssertEqual(exposer.layout.map(\.rect), [CGRect(x: 0, y: 0, width: 100, height: 100), CGRect(x: 100, y: 0, width: 100, height: 100)])
+        XCTAssertEqual(exposer.layout.map(\.windows), [[1], [2]])
+        XCTAssertEqual(missionControl.windows, [1, 2], "the arrow keys go over every card")
+        XCTAssertTrue(missionControl.isShown)
+    }
+
+    func testOneSwipeDownClosesTheLayoutsOnce() {
+        let layout = LayoutMissionControl(missionControl: missionControl, coordinator: coordinator, screens: screens,
+                                          planner: ZonePlanner(layouts: LayoutRepository(store: MemoryDocumentStore()),
+                                                               settings: AppSettings(storage: StubSettingsStorage()), viewport: StripViewport()),
+                                          refresher: LayoutAppsServiceTests.Refresher(),
+                                          windows: FakeWindowSystem(), cards: FakeZoneCards(), drags: FakeCardDrags())
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+        layout.moveLead(by: -30, at: 0)
+        XCTAssertEqual(exposer.closes, 0)
+        layout.moveLead(by: -30, at: 0)
+        layout.moveLead(by: -60, at: 0)
+        XCTAssertEqual(exposer.closes, 1, "one closing a swipe")
+        layout.endLead()
+        layout.moveLead(by: -50, at: 0)
+        XCTAssertEqual(exposer.closes, 2)
+    }
+
+    func testTheFingersAreTheGesturesOnlyWhileItIsOn() {
+        XCTAssertFalse(missionControl.armLead(), "without the gesture the fingers lead the grid")
+        missionControl.canArm = true
+        XCTAssertTrue(missionControl.armLead())
+        XCTAssertEqual(exposer.requests, 0, "the gesture opens it: nothing is asked")
+    }
+}

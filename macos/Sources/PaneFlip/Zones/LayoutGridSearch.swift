@@ -4,6 +4,8 @@ import Observation
 /// What the search bar of the grid of a whole layout shows, the same on every display: the text typed and how many zones and windows the grid has.
 @Observable
 final class LayoutGridSearch {
+    static let barHeight: CGFloat = 34
+    static let barWidth: CGFloat = 440
     var query = ""
     var zones = 0
     var windows = 0

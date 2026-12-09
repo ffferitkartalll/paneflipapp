@@ -7,6 +7,11 @@ public struct SystemIntegrity: Equatable {
 
     public init(config: UInt32) { self.config = config }
 
-    /// Whether those restrictions are all off. With SIP on (a word of 0), or off in part, the app works as it does for everyone.
+    /// Whether those restrictions are all off. With SIP on (a word of 0), or off in part without these, the app does not start (`Permission.systemIntegrity`).
     public var allowsDockPayload: Bool { config & Self.needed == Self.needed }
+
+    /// Whether the boot arguments hold the one the payload needs (`Permission.bootArgument`): a whole word of the line, not a part of one.
+    public static func allowsArm64ePayload(bootArguments: String) -> Bool {
+        bootArguments.split(whereSeparator: \.isWhitespace).contains("-arm64e_preview_abi")
+    }
 }

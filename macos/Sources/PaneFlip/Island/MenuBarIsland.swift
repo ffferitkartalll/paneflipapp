@@ -13,17 +13,11 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     private let screensNow: () -> [ScreenInfo]
     private let planner: ZonePlanner
     private let viewport: StripViewport
-    private let glyphImages: GlyphImages
     private let memory: StackMemory
     private let apps: AppCatalog
-    private let openApp: (String) -> Void
-    private let removeApp: (String, UUID, [UUID]) -> Void
-    private var glyphs: [String: NSImage] = [:]
-    private var glyphsRevision = 0
     private var entries: [String: Entry] = [:]
     private var timer: Timer?
     private var ticks = 0
-    private let startedAt = ProcessInfo.processInfo.systemUptime
     private var monitor: Any?
     private var localMonitor: Any?
     /// The clicks outside the island, which close it when it is open as a popover (those in other apps' windows, and those in this app's own).
@@ -36,31 +30,10 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     /// How long a notice stays.
     private static let noticeTime: TimeInterval = 10
     private var dragging = false
-    private let lighting: ZoneLighting
-    private let badging: AppBadging
-    /// The Dock's badges by app, as of the last look (taken off the main thread, while a row of windows is open).
-    private var badges: [String: String] = [:]
-    private let badgeQueue = DispatchQueue(label: "island.badges", qos: .utility)
-    private var badgeAsking = false
-    /// Whether something else shows cards now (a zone's notch): the badges are asked for then too.
-    var badgesWanted: () -> Bool = { false }
-    /// The badges changed: what shows cards tells it.
-    var onBadgesChanged: (() -> Void)?
-    private var carryTarget: IslandCarryTarget?
-    /// The window of the card being carried, and the zone it lay in when the mouse went down on it (the row shown may change meanwhile).
-    private var carrying: (ref: WindowRef, zone: UUID)?
-    /// The card being carried (its row may be another one by now).
-    private var lastCard: IslandWindow?
-    private var returningUntil = Date.distantPast
-    private var lastReturnWrite = Date.distantPast
-    /// While the carried card waits over the picture, the island is told where the pointer is, though the mouse does not move: a zone it waits on opens its row.
-    private var carryTimer: Timer?
     /// The button of the notice that tells the editing of the zones' edges is on was pressed.
     var onFinishEditing: (() -> Void)?
     /// The button at the corner of the open island's picture was pressed.
     var onEditEdges: (() -> Void)?
-    /// The button of a card that ticks its app to be started with the layout was pressed: the display's key, the layout, the app, whether it is ticked now.
-    var onSetStartApp: ((_ zones: [UUID], _ bundleID: String, _ chosen: Bool) -> Void)?
     /// A button in the top right corner of the open island was pressed.
     var onCornerAction: ((IslandCornerAction) -> Void)?
     /// The Undo button under the editing notice was pressed.
@@ -70,18 +43,13 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     /// The mouse went down on that frame: where, the last place it was seen at, whether it has moved (a click on a zone in it when it comes up in the same place), and how many
     /// points of the layout one point of the pointer is.
     private var framePress: (entry: Entry, from: CGFloat, last: CGFloat, moved: Bool, reach: CGFloat)?
-    /// The card carried out of the row, following the pointer over the screen.
-    private let ghost = CardGhost()
-    /// A card of the open row the mouse went down on: a click on it when the mouse comes up in the same place, a move of it among the cards when it is dragged.
-    private var pressed: (entry: Entry, card: String, from: CGPoint, grab: CGFloat, centres: [String: CGFloat], moved: Bool)?
     private var followed: UUID?
-    /// The last click on the card in front, for the double click that enlarges its window.
-    private var lastFrontClick: (id: CGWindowID, at: Date)?
     /// The island a zone is being chosen in (see `ZonePicking`): it stays open, with no row of windows, whatever the pointer does.
     private var picking: Entry?
     /// Mission Control or App Exposé is open, or the layout editor is: the islands are out of sight until it is closed.
     private var covered = false
-    /// Told when the islands go out of sight for that, and when they are back: the zone notches go with them. Set by `AppContainer`.
+    private var coversOthers = false
+    /// Told when the islands go out of sight for that, and when they are back: the launchers go with them. Set by `AppContainer`.
     var onCover: ((Bool) -> Void)?
     /// True while something else owns the screen (the layout editor); set by `AppContainer`.
     var isSuppressed: () -> Bool = { false }
@@ -89,20 +57,10 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     var staysClosed: () -> Bool = { false }
     /// Where the menu bar icon stands (screen coordinates); set by `AppContainer`.
     var iconFrame: () -> CGRect? = { nil }
-    /// Where a dragged window would be put down among the cards of the open row: the grey card with a plus stands at `index`.
-    private var placing: (zone: UUID, index: Int)?
-    /// How long a dragged window waits on a zone before its row of cards opens.
-    private static let dwellTime: TimeInterval = 1
-
-    init(lighting: ZoneLighting, badging: AppBadging, coordinator: StackCoordinator, repository: LayoutRepository, settings: AppSettings, screens: ScreenProviding, screensNow: @escaping () -> [ScreenInfo], planner: ZonePlanner, viewport: StripViewport, glyphImages: GlyphImages,
-         memory: StackMemory, apps: AppCatalog, openApp: @escaping (String) -> Void, removeApp: @escaping (String, UUID, [UUID]) -> Void) {
-        self.lighting = lighting
-        self.badging = badging
-        self.glyphImages = glyphImages
+    init(coordinator: StackCoordinator, repository: LayoutRepository, settings: AppSettings, screens: ScreenProviding, screensNow: @escaping () -> [ScreenInfo], planner: ZonePlanner, viewport: StripViewport,
+         memory: StackMemory, apps: AppCatalog) {
         self.memory = memory
         self.apps = apps
-        self.openApp = openApp
-        self.removeApp = removeApp
         self.screensNow = screensNow
         self.planner = planner
         self.viewport = viewport
@@ -134,17 +92,7 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
             // Mission Control is looked for every other tick, and not while windows move: it asks the window server for the windows, which waits for it (several
             // milliseconds on the main thread) and costs the glide a frame.
             ticks += 1
-            if ticks % 2 == 0 && !coordinator.isMoving || covered {
-                let covering = screens.isMissionControlActive || isSuppressed()
-                if covering != covered { cover(covering) }
-            }
-            guard !coordinator.isMoving else { return }   // the row moves with the fingers; the next tick catches up
-            if ticks % 6 == 0 { refreshBadges() }
-            for entry in entries.values {
-                refreshWindows(of: entry)   // a window that came, went or came to the front while the row is open
-            }
-            // The pictures of the apps are made one by one while the island rests, but not in the first seconds: the app has enough to do then.
-            if ProcessInfo.processInfo.systemUptime - startedAt > 5 { warmGlyph() }
+            if ticks % 2 == 0 && !coordinator.isScrolling || covered || coversOthers { checkCover() }
         }
     }
 
@@ -172,9 +120,18 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         followFocus()
     }
 
+    /// Puts the islands out of sight in a Mission Control that is not the zone's own (or while the editor is open), the launchers in every
+    /// one; and back once it is gone. Asked on the timer, and at once when the Dock takes a zone or gives it back.
+    func checkCover() {
+        let missionControl = screens.isMissionControlActive
+        let covering = (missionControl && !coordinator.exposesZone) || isSuppressed()   // the zone's own Mission Control keeps it
+        if covering != covered { cover(covering) }
+        let othersCovered = missionControl || isSuppressed()   // the launchers go in every Mission Control
+        if othersCovered != coversOthers { coversOthers = othersCovered; onCover?(othersCovered) }
+    }
+
     private func cover(_ covering: Bool) {
         covered = covering
-        onCover?(covering)
         for entry in entries.values {
             if covering {
                 hideNotice(entry)
@@ -254,7 +211,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         model.arrowX = arrowOffset(of: entry, in: frame)
         if !covered && entry.panel.frame != frame { entry.panel.setFrame(frame, display: true) }
         if !covered { entry.panel.orderFrontRegardless() }
-        refreshWindows(of: entry)
         entry.shrinking?.cancel()
         entry.shield.setFrame(islandFrame(of: entry, open: entry.hovered), display: false)
         if !covered { entry.shield.orderFrontRegardless() }
@@ -321,43 +277,22 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
 
     // MARK: What scrolls over the island
 
-    /// What the wheel and two fingers scroll, with no key held, with the pointer on an island that is open: over the picture, and the room round it, the layout of
-    /// the screen; over the cards of the zone chosen in the picture, the windows of that zone (when it has the focus, stands on the screen and has more than one window).
+    /// What the wheel and two fingers scroll, with no key held, with the pointer on an island that is open: the layout of the screen, over the picture and the
+    /// room round it; nothing over the cards of the zone chosen in the picture.
     func scrollTarget(at point: CGPoint) -> ScrollSwitchTarget? {
         for entry in entries.values where entry.hovered {
-            let frame = islandFrame(of: entry, open: true), model = entry.model
+            let frame = islandFrame(of: entry, open: true)
             guard frame.contains(point) else { continue }
-            guard let zone = model.windowsZone, frame.maxY - point.y > model.windowsTop - model.windowsGap / 2 else { return .strip }
-            // Only the zone with the focus has its windows switched.
-            guard let stack = coordinator.stacks[zone], stack.tabs.count > 1, !stack.isParked, zone == coordinator.focusedZoneID else { return nil }
-            return .zoneWindows(zone)
+            return .strip
         }
         return nil
-    }
-
-    /// A card of a zone is put in the place of another one (dragged in the zone's notch): the windows of the zone stand in the new order.
-    func move(_ card: IslandWindow, toPlaceOf other: IslandWindow, in zone: UUID) {
-        guard let source = slot(of: card, in: zone), let target = slot(of: other, in: zone) else { return }
-        coordinator.moveSlot(source, toPlaceOf: target, inZone: zone)
-    }
-
-    /// A card of a zone is carried to another zone (in the grid of the whole layout).
-    func send(_ card: IslandWindow, from zone: UUID, to target: UUID) {
-        if let id = card.windowID {
-            if let ref = coordinator.stack(containing: id)?.refs[id] { coordinator.snap(ref, into: target) }
-        } else if let slot = slot(of: card, in: zone) {
-            coordinator.moveSlot(slot, toZone: target)
-        }
     }
 
     /// An island is open.
     var isOpen: Bool { entries.values.contains { $0.hovered } }
 
-    /// An island is open and shows the row of a zone's windows: a switch of that zone's windows shows there, not in the zone's notch.
-    var showsWindowsRow: Bool { entries.values.contains { $0.hovered && $0.model.windowsZone != nil } }
-
     /// The pointer is on the island, open or at rest.
-    /// Where the island stands at rest on `screen`, in Cocoa coordinates; nil where it is out of sight (the app is not used as an island).
+    /// Where the closed island stands on a display; nil while it is out of sight.
     func restingFrame(on screen: ScreenInfo) -> CGRect? {
         guard let entry = entries[screen.displayID], !entry.model.isHidden else { return nil }
         return islandFrame(of: entry, open: false)
@@ -365,33 +300,8 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
 
     func covers(_ point: CGPoint) -> Bool { entries.values.contains { islandFrame(of: $0, open: $0.hovered).contains(point) } }
 
-    /// The windows of the zones changed (one came to the front): the rows of cards show it at once.
-    func windowsDidChange() {
-        for entry in entries.values { refreshWindows(of: entry) }
-    }
-
     /// The focus was moved by a shortcut: the lit zone follows at once, not at the next look.
     func focusDidMove() { followFocus() }
-
-    /// The fingers lead the windows of a zone (`fraction` of its width; 0: they let go, and the windows settle): the open row of that zone follows them.
-    func windowsScrubbed(zone: UUID, by fraction: CGFloat) {
-        for entry in entries.values where entry.model.windowsZone == zone {
-            if fraction == 0 {
-                entry.dragging = nil
-                withAnimation(Self.motion) { entry.model.windowsDrag = 0 }
-            } else {
-                // Not inside the handling of the finger event, and once for all the events that came meanwhile.
-                let queued = entry.dragging != nil
-                entry.dragging = fraction
-                guard !queued else { continue }
-                DispatchQueue.main.async {
-                    guard let fraction = entry.dragging else { return }
-                    entry.dragging = nil
-                    withTransaction(Transaction(animation: nil)) { entry.model.windowsDrag = fraction }
-                }
-            }
-        }
-    }
 
     // MARK: The notice
 
@@ -407,8 +317,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
             let name = change.kind == .removed ? change.title : coordinator.shownName(of: change.window.id) ?? change.title
             let seconds = change.kind == .enlarged ? StackCoordinator.enlargedTime : Self.noticeTime
             lay(out: entry) {
-                // With the pointer on the island it stays as it is, the line at its foot.
-                if !entry.hovered { entry.model.windowsZone = nil }
                 let format: String
                 switch change.kind {
                 case .added: format = String(localized: "The window %@ was placed in zone %@.")
@@ -446,7 +354,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
             entry.noticeEnd?.cancel()
             entry.noticeEnd = nil
             lay(out: entry) {
-                if !entry.hovered { entry.model.windowsZone = nil }
                 entry.model.noticeEditing = true
                 entry.model.noticeCloses = false
                 entry.model.notice = AttributedString(String(localized: "Zone edge editing is on."))
@@ -572,23 +479,14 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
                 hit = point.y >= bar.maxY - model.barHeight - reach && point.y <= bar.maxY && abs(point.x - bar.midX) <= half + reach
             }
             if entry.cooling { if hit { continue }; entry.cooling = false }
-            let overRow = dragging && hit && entry.hovered && rowHit(at: point, in: entry).onRow
-            let drop = dragging && hit && entry.hovered ? (overRow ? entry.model.windowsZone : cell(at: point, in: entry)) : nil
+            let drop = dragging && hit && entry.hovered ? cell(at: point, in: entry) : nil
             if drop != entry.dropZone { entry.dropZone = drop; entry.model.select(drop ?? focused(in: entry)) }
-            if dragging { prepareDrop(on: overRow ? nil : drop, overRow: overRow, at: point, in: entry) }
-            if entry.hovered { hoverCard(at: point, in: entry) }
             guard hit != entry.hovered, !(hit && staysClosed()) else { continue }
             setOpen(hit, for: entry)
         }
         for entry in entries.values {
             let button = buttonHover(at: point, in: entry)
             if button != entry.model.hoveredButton { entry.model.hoveredButton = button }
-            // Over no button, a zone of the picture or a card of the row: a click there does something too.
-            // The buttons of a card belong to it: it stays lit while the pointer is on them.
-            let over = entry.hovered && !dragging
-            entry.model.hover(zone: over ? cell(at: point, in: entry) : nil)
-            let window = over ? rowHit(at: point, in: entry).card.map { entry.model.windows[$0].id } : nil
-            if window != entry.model.hoveredWindow { entry.model.hoveredWindow = window }
         }
     }
 
@@ -596,8 +494,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     private func buttonHover(at point: CGPoint, in entry: Entry) -> IslandButton? {
         if entry.hovered {
             if let action = cornerAction(at: point, in: entry) { return .corner(action) }
-            if let window = selectButtonHit(at: point, in: entry) { return .select(window.id) }
-            if let (action, window) = cardAction(at: point, in: entry) { return .card(action, window.id) }
         }
         switch noticeButton(at: point, in: entry) {
         case .undo: return .noticeUndo
@@ -605,41 +501,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         case .revert: return .noticeRevert
         case nil: return nil
         }
-    }
-
-    /// A dragged window is over the island: over the row of cards it shows where it would be put down; waiting on a zone of the picture opens that zone's row.
-    private func prepareDrop(on zone: UUID?, overRow: Bool, at point: CGPoint, in entry: Entry) {
-        let model = entry.model
-        if overRow, let open = model.windowsZone {
-            // After the cards whose middle, as the row lies now, is left of the pointer (the grey card itself does not count). A card that is already
-            // counted stays counted a little past its middle, so that a pointer resting on a card does not flip the grey card from one side to the other.
-            let x = point.x - islandFrame(of: entry, open: true).midX, held = placing?.zone == open ? placing?.index : nil
-            let cards = model.windows.indices.filter { !model.windows[$0].isPlaceholder }
-            let left = cards.enumerated().filter { n, card in x > model.cardCentre(of: card) + (held.map { n < $0 } == true ? -10 : 10) }.count
-            setPlacing(left, in: open, entry)
-            entry.dwell = nil
-            return
-        }
-        setPlacing(nil, in: nil, entry)
-        guard let zone else { return entry.dwell = nil }
-        guard let dwell = entry.dwell, dwell.zone == zone else { return entry.dwell = (zone, Date()) }
-        guard model.windowsZone != zone, Date().timeIntervalSince(dwell.since) >= Self.dwellTime else { return }
-        withAnimation(Self.motion) {
-            entry.dragging = nil
-            model.windowsDrag = 0
-            model.windows = windows(of: zone)
-            model.windowsZone = zone
-        }
-        placeShield(of: entry)
-    }
-
-    private func setPlacing(_ index: Int?, in zone: UUID?, _ entry: Entry) {
-        // Another display's island is not this one's business.
-        if index == nil, let current = placing?.zone, !entry.zones.contains(current) { return }
-        guard placing?.zone != zone || placing?.index != index else { return }
-        placing = zone.flatMap { zone in index.map { (zone, $0) } }
-        guard let shown = entry.model.windowsZone else { return }
-        withAnimation(Self.motion) { entry.model.windows = windows(of: shown) }
     }
 
     private func setOpen(_ open: Bool, for entry: Entry) {
@@ -650,17 +511,14 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
             return
         }
         entry.hovered = open
-        if open { coordinator.prepareSlides() }   // the next click on a card slides: warm the window list (it is reloaded at most every two seconds)
         if open { if picking === entry || dragging { entry.model.startChoosing() } else { entry.model.openedByPointer() } }
         // A notice goes on showing when the island shrinks back to it: its line is drawn with the content's opacity, which stays.
-        if !open { if entry.model.notice == nil { withAnimation(.easeOut(duration: 0.08)) { entry.model.contentOpacity = 0 } }; entry.model.hoveredCard = nil; entry.model.hoveredButton = nil; entry.model.hover(zone: nil); entry.model.hoveredWindow = nil }
-        // The row of windows opens only when a zone is clicked (`click`), not when the pointer comes onto the island.
+        if !open { if entry.model.notice == nil { withAnimation(.easeOut(duration: 0.08)) { entry.model.contentOpacity = 0 } }; entry.model.hoveredButton = nil }
         withAnimation(Self.motion) {
             entry.model.expanded = open
             entry.model.scaledDown = !open && entry.model.notice == nil
             if open { entry.model.contentOpacity = 1 }
             entry.model.zoom = entry.model.restingZoom
-            if !open { entry.model.windowsZone = nil; entry.dragging = nil; entry.model.windowsDrag = 0 }   // the row goes with the island; a late end of a swipe cannot leave it offset
         }
         placeShield(of: entry)
     }
@@ -790,25 +648,19 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.shrinkAfter, execute: work)
     }
 
-    // MARK: The windows of a zone
+    // MARK: The frame of the screen
 
-    /// The mouse went down on the shield: on a card of the open row it waits to see whether this is a click or a drag; on a zone in the picture it is a click.
+    /// The mouse went down on the shield: on a button it is pressed; on the frame of the screen in the picture a drag of it begins.
     private func press(at point: CGPoint) {
-        pressed = nil
         framePress = nil
-        carrying = nil
-        lastCard = nil
-        ghost.end()
         for entry in entries.values where entry.hovered {
             if let action = cornerAction(at: point, in: entry) {
                 onCornerAction?(action)
                 if entry.model.popover { setOpen(false, for: entry) }   // a popover is done once a button was used
-                // The grid of the layout takes the display: the island closes, and stays closed until the pointer has left it.
+                // The layout's Mission Control takes the display: the island closes, and stays closed until the pointer has left it.
                 else if action == .gridView { entry.cooling = true; setOpen(false, for: entry) }
                 return
             }
-            if let window = selectButtonHit(at: point, in: entry) { toggleStart(window, in: entry); return }
-            if let (action, window) = cardAction(at: point, in: entry) { perform(action, on: window, in: entry); return }
         }
         if let entry = entries.values.first(where: { noticeButton(at: point, in: $0) != nil }) {
             if noticeButton(at: point, in: entry) == .revert { onUndoEdit?(); return }
@@ -816,81 +668,17 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
             hideNotice(entry)
             return
         }
-        for entry in entries.values where entry.hovered && islandFrame(of: entry, open: true).contains(point) {
-            let row = rowHit(at: point, in: entry)
-            guard row.onRow else { continue }
-            if let index = row.card {
-                let model = entry.model
-                pressed = (entry, model.windows[index].id, point, point.x - islandFrame(of: entry, open: true).midX - model.cardCentre(of: index),
-                           Dictionary(uniqueKeysWithValues: model.windows.indices.map { (model.windows[$0].id, model.cardCentre(of: $0)) }), false)
-            }
-            return
-        }
-        // On the frame of the screen in the picture, a press waits to see whether this is a click on a zone or a drag of the frame.
+        // On the frame of the screen in the picture, a drag moves the layout.
         if let (id, entry) = entries.first(where: { isOnFrame(point, in: $0.value) }), let screen = screensNow().first(where: { $0.displayID == id }), screen.axVisible.width > 0 {
             let model = entry.model
             framePress = (entry, point.x, point.x, false, screen.axVisible.width / (model.glyph.screen.width * model.openZoom))
             return
         }
-        click(at: point)
-    }
-
-    private func drag(to point: CGPoint) {
-        if framePress != nil { return dragFrame(to: point) }
-        guard var current = pressed else { return }
-        if !current.moved && hypot(point.x - current.from.x, point.y - current.from.y) < 4 { return }
-        let model = current.entry.model, middle = islandFrame(of: current.entry, open: true).midX
-        // The card is where the mouse is, as it was held.
-        let centre = point.x - middle - current.grab
-        if !current.moved {
-            // The card is held up and the hand takes it, from where it lay.
-            withTransaction(Transaction(animation: nil)) {
-                model.carriedX = current.from.x - middle - current.grab
-                model.carriedCard = current.card
-            }
-            (current.entry.shield.contentView as? IslandShieldView)?.cursor = .closedHand
-            withAnimation(Self.motion) { model.liftedCard = current.card }
-            current.moved = true
-            pressed = current
-            ghost.begin()
-        }
-        // Out of the row, the card is on its way to a zone: of the island's picture, or of the screen (the zones light up).
-        if carrying == nil, let zone = model.windowsZone, let id = model.windows.first(where: { $0.id == current.card })?.windowID,
-           let ref = coordinator.stacks[zone]?.refs[id] { carrying = (ref, zone) }
-        let target = carryTarget(at: point, in: current.entry)
-        if carryTarget != nil, target == nil { returningUntil = Date().addingTimeInterval(0.4) }
-        setCarryTarget(target, at: point, in: current.entry)
-        // Away from the row (on the picture, or out of the island) the card lies in its own place in the row and does not move; on it the hand has it.
-        if target != nil {
-            if let index = model.carried { withAnimation(Self.motion) { model.carriedX = model.cardCentre(of: index) } }
-        } else if Date() < returningUntil {
-            // Back from away: the card comes to the hand, not at once.
-            if Date().timeIntervalSince(lastReturnWrite) > 0.03 {
-                lastReturnWrite = Date()
-                withAnimation(Self.motion) { model.carriedX = centre }
-            }
-        } else {
-            withTransaction(Transaction(animation: nil)) { model.carriedX = centre }
-        }
-        if target != nil, let card = model.windows.first(where: { $0.id == current.card }) ?? lastCard {
-            lastCard = card
-            ghost.show(card, cardSize: model.windowsFrame, at: point)
-        } else {
-            ghost.hideCard()
-        }
-        guard target == nil, model.windowsZone == carrying?.zone || carrying == nil else { return }
-        // Where the card goes among the others: after the cards whose middle, as the row lay when the mouse went down, is left of the card's middle. The row
-        // moves as the cards change places, so what it lay like then is what is measured.
-        guard let zone = model.windowsZone, let from = model.windows.firstIndex(where: { $0.id == current.card }) else { return }
-        let to = model.windows.filter { $0.id != current.card }.filter { (current.centres[$0.id] ?? 0) < centre }.count
-        guard to != from, let source = slot(of: model.windows[from], in: zone), let target = slot(of: model.windows[to], in: zone) else { return }
-        coordinator.moveSlot(source, toPlaceOf: target, inZone: zone)
-        withAnimation(Self.motion) { model.windows = windows(of: zone) }
     }
 
     /// The frame is dragged: the layout follows the pointer, the frame under it (the picture's units are the layout's, scaled by `reach`). A drag to the right brings the zones
     /// beyond the right edge in, as fingers going to the left do.
-    private func dragFrame(to point: CGPoint) {
+    private func drag(to point: CGPoint) {
         guard var press = framePress else { return }
         if !press.moved {
             guard abs(point.x - press.from) >= 4 else { return }
@@ -903,90 +691,12 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         framePress = press
     }
 
-    private func releaseFrame(at point: CGPoint) {
+    private func release(at point: CGPoint) {
         guard let press = framePress else { return }
         framePress = nil
-        guard press.moved else { return click(at: point) }
+        guard press.moved else { return }
         (press.entry.shield.contentView as? IslandShieldView)?.cursor = nil
         onFrameSwipe?(.ended)
-    }
-
-    private func release(at point: CGPoint) {
-        if framePress != nil { return releaseFrame(at: point) }
-        guard let current = pressed else { return }
-        pressed = nil
-        let model = current.entry.model
-        carryTimer?.invalidate()
-        carryTimer = nil
-        let target = carryTarget, carried = carrying
-        carrying = nil
-        lastCard = nil
-        ghost.end()
-        if let target, let carried {
-            switch target {
-            case .island: drop(carried.ref, at: point)
-            case .screen(let zone): if zone != carried.zone { coordinator.snap(carried.ref, into: zone) }
-            case .takeOut: coordinator.takeOut(carried.ref, grabbedAt: screens.pointerAX)
-            }
-            setCarryTarget(nil, at: point, in: current.entry)
-            dragEnded()
-            if let shown = model.windowsZone { withAnimation(Self.motion) { model.windows = windows(of: shown) } }
-        }
-        guard current.moved else {
-            if let zone = model.windowsZone, let card = model.windows.first(where: { $0.id == current.card }) { choose(card, in: zone) }
-            return
-        }
-        // The card goes to its place and is put down.
-        (current.entry.shield.contentView as? IslandShieldView)?.cursor = nil
-        withAnimation(Self.motion) {
-            if let index = model.carried { model.carriedX = model.cardCentre(of: index) }
-            model.liftedCard = nil
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            if model.liftedCard == nil, model.carriedCard == current.card { model.carriedCard = nil }   // in its place: it is laid out with the others again
-        }
-    }
-
-    /// Where the carried card would go. Over a zone of the picture, or the open row of another zone, it is a window dragged onto the island. On or near its own row
-    /// it only changes place. Away from the island it goes to the zone under the pointer, and out of its zone over none.
-    private func carryTarget(at point: CGPoint, in entry: Entry) -> IslandCarryTarget? {
-        guard let carrying else { return nil }
-        if cell(at: point, in: entry) != nil || (entry.model.windowsZone != carrying.zone && rowHit(at: point, in: entry).onRow) { return .island }
-        if islandFrame(of: entry, open: true).contains(point) || rowHit(at: point, in: entry, slack: 24).onRow { return nil }
-        return coordinator.zoneID(at: screens.pointerAX).map { .screen($0) } ?? .takeOut
-    }
-
-    private func setCarryTarget(_ target: IslandCarryTarget?, at point: CGPoint, in entry: Entry) {
-        if target == .island {
-            if carryTarget != .island { dragging = true; hover(at: point) }
-            if carryTimer == nil { carryTimer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.hover(at: NSEvent.mouseLocation) } }
-        } else if carryTarget == .island {
-            carryTimer?.invalidate()
-            carryTimer = nil
-            // Away from the island again: what the drag showed there goes.
-            dragging = false
-            setPlacing(nil, in: nil, entry)
-            entry.dwell = nil
-            if entry.dropZone != nil { entry.dropZone = nil; entry.model.select(focused(in: entry)) }
-        }
-        let (lit, over) = target?.lighting ?? (false, nil)
-        if lit {
-            if !lighting.isShown { lighting.show(zones: coordinator.visibleStacks.map { ($0.id, $0.rect) }) }
-            lighting.highlight(zone: over)
-        } else if lighting.isShown {
-            lighting.hide()
-        }
-        carryTarget = target
-    }
-
-    /// The card the pointer is over shows its buttons; none when it is over no card (or over a card of an app that is not open).
-    private func hoverCard(at point: CGPoint, in entry: Entry) {
-        let model = entry.model
-        let card = dragging || model.windowsZone == nil ? nil : rowHit(at: point, in: entry).card
-        let id = card.flatMap { model.windows[$0].hasButtons ? model.windows[$0].id : nil }
-        guard id != model.hoveredCard else { return }
-        // No animation of its own: the cards may be moving (the island growing), and a second animation must not touch that.
-        withTransaction(Transaction(animation: nil)) { model.hoveredCard = id }
     }
 
     /// The button of the top right corner that the point is on.
@@ -1000,220 +710,24 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         }
     }
 
-    /// The card whose button that ticks its app the point is on (the card under the pointer; its buttons are in sight).
-    private func selectButtonHit(at point: CGPoint, in entry: Entry) -> IslandWindow? {
-        let model = entry.model
-        guard model.carriedCard == nil, let id = model.hoveredCard, let index = model.windows.firstIndex(where: { $0.id == id }) else { return nil }
-        let frame = islandFrame(of: entry, open: true), size = model.windowsFrame
-        let top = frame.maxY - model.windowsTop
-        let left = frame.midX + model.cardCentre(of: index) - size.width / 2
-        let rect = IslandCardAction.selectRect(in: size)
-        return CGRect(x: left + rect.minX, y: top - rect.maxY, width: rect.width, height: rect.height).contains(point) ? model.windows[index] : nil
-    }
 
-    /// The active layout that has the zone, with the key of its display.
-    private func layout(of zone: UUID) -> (key: String, layout: NamedLayout)? {
-        screens.screens().lazy.compactMap { screen in
-            self.repository.activeLayout(for: screen.key).flatMap { $0.strip.zoneIDs.contains(zone) ? (screen.key, $0) : nil }
-        }.first
-    }
-
-    private func toggleStart(_ window: IslandWindow, in entry: Entry) {
-        guard let zone = entry.model.windowsZone else { return }
-        toggleStart(window, in: zone)
-        withAnimation(Self.motion) { entry.model.windows = windows(of: zone) }
-    }
-
-    func toggleStart(_ card: IslandWindow, in zone: UUID) {
-        guard let layout = layout(of: zone)?.layout else { return }
-        let zones = layout.strip.zoneIDs
-        onSetStartApp?(zones, card.bundleID, !memory.startApps(inZones: zones).contains(card.bundleID))
-    }
-
-    private func cardAction(at point: CGPoint, in entry: Entry) -> (IslandCardAction, IslandWindow)? {
-        let model = entry.model
-        guard model.carriedCard == nil, let id = model.hoveredCard, let index = model.windows.firstIndex(where: { $0.id == id }) else { return nil }
-        let frame = islandFrame(of: entry, open: true), size = model.windowsFrame
-        let top = frame.maxY - model.windowsTop
-        let left = frame.midX + model.cardCentre(of: index) - size.width / 2
-        for (action, rect) in IslandCardAction.rects(in: size, among: model.windows[index].actions) {
-            if CGRect(x: left + rect.minX, y: top - rect.maxY, width: rect.width, height: rect.height).contains(point) { return (action, model.windows[index]) }
-        }
-        return nil
-    }
-
-    private func perform(_ action: IslandCardAction, on window: IslandWindow, in entry: Entry) {
-        guard let zone = entry.model.windowsZone else { return }
-        perform(action, on: window, in: zone)
-    }
-
-    func perform(_ action: IslandCardAction, on window: IslandWindow, in zone: UUID) {
-        // A card of an app that is not open: the first button opens the app, the last takes it out of the zone.
-        guard let id = window.windowID else {
-            if action == .remove { removeApp(window.bundleID, zone, Array(entries.values.first { $0.zones.contains(zone) }?.zones ?? [zone])) } else { openApp(window.bundleID) }
-            return
-        }
-        guard let ref = coordinator.stacks[zone]?.refs[id] else { return }
-        switch action {
-        case .quit: coordinator.quit(ref)
-        case .close: coordinator.close(ref)
-        case .hide: coordinator.hide(ref)
-        case .minimize: coordinator.minimize(ref)
-        case .remove:
-            coordinator.removeFromZone(ref)
-        }
-    }
-
-    /// The slot of the memory that a card stands for: its window's, or the first of the app that is not open.
-    private func slot(of card: IslandWindow, in zone: UUID) -> Int? {
-        memory.slots(inZone: zone).first { card.windowID != nil ? $0.windowID == card.windowID : $0.bundleID == card.bundleID }?.index
-    }
-
-    /// A click on the shield: on a zone in the picture of the open island, a row of cards, one for each window of that zone, opens under the picture and the island
-    /// grows to hold it; on the same zone again, the row closes and the island shrinks back. The focus does not move: a click on a card does that.
-    private func click(at point: CGPoint) {
-        for entry in entries.values where entry.hovered && islandFrame(of: entry, open: true).contains(point) {
-            guard let zone = cell(at: point, in: entry) else { continue }
-            withAnimation(Self.motion) {
-                if entry.model.windowsZone == zone {
-                    entry.model.windowsZone = nil
-                } else {
-                    entry.dragging = nil
-                    entry.model.windowsDrag = 0
-                    entry.model.windows = windows(of: zone)
-                    entry.model.windowsZone = zone
-                }
-            }
-            placeShield(of: entry)
-        }
-    }
-
-    /// Whether the point is on the open row of cards, and the card under it, if any.
-    private func rowHit(at point: CGPoint, in entry: Entry, slack: CGFloat = 0) -> (onRow: Bool, card: Int?) {
-        let model = entry.model, frame = islandFrame(of: entry, open: true), size = model.windowsFrame
-        guard model.windowsZone != nil, size.width > 0 else { return (false, nil) }
-        let top = model.windowsTop, fromTop = frame.maxY - point.y
-        guard fromTop >= top - slack, fromTop <= top + size.height + slack, abs(point.x - frame.midX) <= model.windowsSpan / 2 + slack else { return (false, nil) }
-        return (true, model.card(atX: point.x - frame.midX))
-    }
-
-    /// A click on a card of the open row: that window comes to the front of its zone and the focus goes with it; an app that is not open is opened.
-    func choose(_ card: IslandWindow, in zone: UUID) {
-        guard let stack = coordinator.stacks[zone] else { return }   // a zone beyond the screen's edge too: its screen is scrolled into view
-        if let id = card.windowID {
-            if card.isActive {
-                coordinator.focus(zone: zone)
-                // Twice in a row on the card in front: its window is enlarged.
-                if let last = lastFrontClick, last.id == id, Date().timeIntervalSince(last.at) <= NSEvent.doubleClickInterval, let ref = stack.refs[id] {
-                    lastFrontClick = nil
-                    coordinator.enlarge(ref)
-                } else {
-                    lastFrontClick = (id, Date())
-                }
-            } else {
-                lastFrontClick = nil
-                coordinator.clickSelect(id, in: stack)
-            }
-            followFocus()
-        } else {
-            openApp(card.bundleID)
-        }
-    }
-
-    /// The windows of the open row: as they are now (one that came, went or came to the front is shown), or, if the zone is gone, no row.
-    /// Asks the Dock for the badges while a row of windows is open (or a notch shows cards), off the main thread; the cards change when they have.
-    func refreshBadges() {
-        guard !badgeAsking, entries.values.contains(where: { $0.model.windowsZone != nil }) || badgesWanted() else { return }
-        badgeAsking = true
-        badgeQueue.async { [badging] in
-            let fresh = badging.badges()
-            DispatchQueue.main.async { [self] in
-                badgeAsking = false
-                if fresh != badges {
-                    badges = fresh
-                    onBadgesChanged?()
-                }
-            }
-        }
-    }
-
-    private func refreshWindows(of entry: Entry) {
-        guard let zone = entry.model.windowsZone else { return }
-        guard entry.zones.contains(zone) else {
-            withAnimation(Self.motion) { entry.model.windowsZone = nil }
-            return placeShield(of: entry)
-        }
-        let now = windows(of: zone)
-        // Nothing changed (nearly every look): no animation, no shield to place.
-        guard now != entry.model.windows else { return }
-        // Another window in front only moves the row; windows that came or went grow or shrink the island.
-        withAnimation(Self.motion) { entry.model.windows = now }
-        placeShield(of: entry)
-    }
-
-    /// While the island rests, the picture of one more app is made at each look, so that the first click on a zone does not wait for it (the font that
-    /// holds the pictures is made again for each new one).
-    private func warmGlyph() {
-        guard !entries.values.contains(where: \.hovered) else { return }
-        for stack in coordinator.stacks.values {
-            for tab in stack.tabs where glyphs[tab.bundleID.isEmpty ? tab.appName : tab.bundleID] == nil || glyphsRevision != glyphImages.revision {
-                _ = glyph(of: tab)
-                return
-            }
-        }
-    }
-
-    /// The picture of an app is made once (the font gives a new image every time, and the rows are refreshed several times a second); made again when a brand glyph arrives.
-    private func glyph(of tab: ZoneStack.Tab) -> NSImage {
-        glyph(bundleID: tab.bundleID, appName: tab.appName, icon: tab.icon)
-    }
-
-    private func glyph(bundleID: String, appName: String, icon: @autoclosure () -> NSImage?) -> NSImage {
-        if glyphsRevision != glyphImages.revision { glyphImages.syncBrands(); glyphs = [:]; glyphsRevision = glyphImages.revision }
-        let key = bundleID.isEmpty ? appName : bundleID
-        if let known = glyphs[key] { return known }
-        let made = glyphImages.image(bundleID: bundleID, appName: appName, icon: icon() ?? NSWorkspace.shared.icon(for: .applicationBundle), size: 32)
-        glyphs[key] = made
-        return made
-    }
-
-    /// How wide the open island writes the title of a card on the display of `zone` (the grown notch writes its titles as wide).
-    func titleWidth(of zone: UUID) -> CGFloat? { entries.values.first { $0.zones.contains(zone) }?.model.cardWidth }
-
-    /// The cards of a zone as the open row has them: also shown in the grown notch of a zone (`ZoneNotches`).
-    func cards(of zone: UUID) -> [IslandWindow] { allCards(of: zone).filter { $0.windowID != nil } }
-
-    func allCards(of zone: UUID) -> [IslandWindow] { windows(of: zone).filter { !$0.isPlaceholder } }
 
     /// The cards of a zone in the order of the zone: its windows, and the apps of the zone that are not open, each in its place.
-    private func windows(of zone: UUID) -> [IslandWindow] {
+    func allCards(of zone: UUID) -> [IslandWindow] {
         guard let stack = coordinator.stacks[zone] else { return [] }
         let tabs = Dictionary(stack.tabs.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let openApps = Set(stack.tabs.map(\.bundleID))
-        let slots = memory.slots(inZone: zone)
-        // Asking which apps run is a round trip to the system for each of them: only when a slot has no window (`running` is read then), and only for the apps that have none open (the rest are read nowhere).
-        lazy var running = Set(apps.regularApps(withBundleIDs: Set(slots.map(\.bundleID).filter { !openApps.contains($0) })).map(\.bundleID))
         var cards: [IslandWindow] = [], shown = Set<CGWindowID>(), closed = Set<String>()
-        let starting = layout(of: zone).map { memory.startApps(inZones: $0.layout.strip.zoneIDs) } ?? []
-        func card(_ tab: ZoneStack.Tab) -> IslandWindow {
-            IslandWindow(windowID: tab.id, bundleID: tab.bundleID, name: tab.displayName.isEmpty ? tab.appName : tab.displayName, glyph: glyph(of: tab),
-                         glyphRevision: glyphImages.revision, absence: nil, isActive: tab.id == stack.activeID, badge: badges[tab.bundleID], selected: starting.contains(tab.bundleID))
-        }
-        for slot in slots {
+        func card(_ tab: ZoneStack.Tab) -> IslandWindow { IslandWindow(windowID: tab.id, bundleID: tab.bundleID, name: tab.displayName.isEmpty ? tab.appName : tab.displayName) }
+        for slot in memory.slots(inZone: zone) {
             if let id = slot.windowID, let tab = tabs[id] {
                 cards.append(card(tab))
                 shown.insert(id)
             } else if !openApps.contains(slot.bundleID), closed.insert(slot.bundleID).inserted {
-                let name = apps.name(bundleID: slot.bundleID) ?? slot.bundleID
-                // An app that is not running has quit, whatever became of its last window.
-                let absence: WindowAbsence = running.contains(slot.bundleID) ? coordinator.absences[slot.bundleID] ?? .closed : .notRunning
-                cards.append(IslandWindow(windowID: nil, bundleID: slot.bundleID, name: name, glyph: glyph(bundleID: slot.bundleID, appName: name, icon: apps.icon(bundleID: slot.bundleID)),
-                                          glyphRevision: glyphImages.revision, absence: absence, isActive: false, badge: badges[slot.bundleID], selected: starting.contains(slot.bundleID)))
+                cards.append(IslandWindow(windowID: nil, bundleID: slot.bundleID, name: apps.name(bundleID: slot.bundleID) ?? slot.bundleID))
             }
         }
-        cards += stack.tabs.filter { !shown.contains($0.id) }.map(card)   // a window the memory does not know yet stands last
-        if let placing, placing.zone == zone { cards.insert(.placeholder, at: min(placing.index, cards.count)) }
-        return cards
+        return cards + stack.tabs.filter { !shown.contains($0.id) }.map(card)   // a window the memory does not know yet stands last
     }
 
     private func focused(in entry: Entry) -> UUID? { coordinator.focusedZoneID.flatMap { entry.zones.contains($0) ? $0 : nil } }
@@ -1253,27 +767,13 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
 
     func drop(_ window: WindowRef, at point: CGPoint) {
         hover(at: point)
-        let index = placing?.index
-        let zone = placing?.zone ?? entries.values.lazy.compactMap { self.cell(at: point, in: $0) }.first
-        placing = nil
-        guard let zone else { return }
-        // The cards beside the place, before the window comes: its own card, if it was in this zone, is not a neighbour.
-        let others = windows(of: zone).enumerated().filter { $0.element.windowID != window.id }
-        let next = index.flatMap { i in others.first { $0.offset >= i }?.element }, last = others.last?.element
+        guard let zone = entries.values.lazy.compactMap({ self.cell(at: point, in: $0) }).first else { return }
         coordinator.snap(window, into: zone)
-        guard index != nil, let own = memory.index(ofWindow: window.id) else { return }
-        if let next, let beside = slot(of: next, in: zone) {
-            coordinator.moveSlot(own, toPlaceOf: StackMemory.place(of: own, beside: beside, after: false), inZone: zone)
-        } else if let last, let beside = slot(of: last, in: zone) {
-            coordinator.moveSlot(own, toPlaceOf: StackMemory.place(of: own, beside: beside, after: true), inZone: zone)
-        }
     }
 
     func dragEnded() {
         dragging = false
-        placing = nil
         for entry in entries.values {
-            entry.dwell = nil
             if entry.dropZone != nil { entry.dropZone = nil; entry.model.select(focused(in: entry)) }
             if entry.hovered { entry.cooling = true; setOpen(false, for: entry) }   // the drop is done: the island closes, and opens again for a new visit
         }

@@ -30,8 +30,14 @@ targets:
     dependencies:
       - package: PaneFlip
         product: PaneFlipCore
-      # The Dock payload and the tool that loads it: arm64e, as the Dock is. Both stand next to the app in Contents/MacOS.
+      # The Dock payload, the tool that loads it and the WindowManager loader: arm64e, as the Dock is. They stand next to the app in Contents/MacOS.
       - target: PaneFlipDockInstaller
+        link: false
+        embed: true
+        codeSign: false
+        copy:
+          destination: executables
+      - target: PaneFlipWindowManagerLoader
         link: false
         embed: true
         codeSign: false
@@ -47,7 +53,7 @@ targets:
       base:
         PRODUCT_NAME: PaneFlip
         PRODUCT_BUNDLE_IDENTIFIER: $(PANEFLIP_BUNDLE_ID)
-        MARKETING_VERSION: "1.9"
+        MARKETING_VERSION: "1.8.2"
         CURRENT_PROJECT_VERSION: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon   # Resources/AppIcon.icon (Icon Composer)
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor   # the app's green: the accent of every native control under Multicolor (same as AppAccent: the deep green in the light appearance, the mint in the dark one)
@@ -101,7 +107,30 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         OTHER_LDFLAGS: "-framework Cocoa"
 
-  # The payload the Dock loads: it takes the shadow and the one-point outline off other apps' windows. arm64e too, as the Dock is.
+  # Puts the zone area into WindowManager (Mission Control) and shares its page with the Dock. arm64e, with the debugger entitlement, as
+  # the Dock loader. It is not linked into the app; a post-build copy puts it next to the app's executable.
+  PaneFlipWindowManagerLoader:
+    type: tool
+    platform: macOS
+    sources:
+      - path: Sources/PaneFlipWindowManagerLoader
+        excludes: [ZoneLayoutCode.c]
+      # Copied into WindowManager and run there: no calls by name, nothing outside its section.
+      - path: Sources/PaneFlipWindowManagerLoader/ZoneLayoutCode.c
+        compilerFlags: "-O2 -fno-builtin -fno-stack-check -fno-stack-protector -fno-jump-tables -fno-vectorize -fno-slp-vectorize -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-profile-instr-generate -fno-coverage-mapping -fno-sanitize=all"
+    settings:
+      base:
+        PRODUCT_NAME: PaneFlipWindowManagerLoader
+        ARCHS: arm64e
+        ONLY_ACTIVE_ARCH: NO
+        CLANG_ENABLE_OBJC_ARC: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "PaneFlip Local Development"
+        CODE_SIGN_ENTITLEMENTS: Config/PaneFlipDockInstaller.entitlements
+        ENABLE_HARDENED_RUNTIME: NO
+        OTHER_LDFLAGS: "-framework Foundation"
+
+  # The payload the Dock loads: it draws other apps' windows moved along while the layout scrolls. arm64e too, as the Dock is.
   PaneFlipDockPayload:
     type: library.dynamic
     platform: macOS
@@ -125,12 +154,22 @@ targets:
     type: bundle.unit-test
     platform: macOS
     sources:
+      - path: Sources/PaneFlipWindowManagerLoader/ZoneLayoutCode.c
+        compilerFlags: "-O2 -fno-builtin -fno-stack-check -fno-stack-protector -fno-jump-tables -fno-vectorize -fno-slp-vectorize -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-profile-instr-generate -fno-coverage-mapping -fno-sanitize=all"
       - path: Tests/PaneFlipTests
       - path: Sources/PaneFlip/Stacks
       - path: Sources/PaneFlip/Platform/WindowSystem.swift
       - path: Sources/PaneFlip/Platform/WindowRef.swift
-      - path: Sources/PaneFlip/Platform/WindowSnapshotting.swift
-      - path: Sources/PaneFlip/Platform/SlideStaging.swift
+      - path: Sources/PaneFlip/Platform/CardDragWatching.swift
+      - path: Sources/PaneFlip/Platform/WindowDimming.swift
+      - path: Sources/PaneFlip/Zones/ZoneCardSource.swift
+      - path: Sources/PaneFlip/Zones/AppearDriver.swift
+      - path: Sources/PaneFlip/Zones/CardProgress.swift
+      - path: Sources/PaneFlip/Zones/LayoutCardScroll.swift
+      - path: Sources/PaneFlip/Zones/LayoutCardScroll+Motion.swift
+      - path: Sources/PaneFlip/Zones/LayoutGridSearch.swift
+      - path: Sources/PaneFlip/Zones/LayoutSearch.swift
+      - path: Sources/PaneFlip/Zones/LayoutSearchShowing.swift
       - path: Sources/PaneFlip/Platform/ReleaseInfo.swift
       - path: Sources/PaneFlip/Platform/ReleaseChecking.swift
       - path: Sources/PaneFlip/Platform/UpdateInstalling.swift
@@ -139,11 +178,10 @@ targets:
       - path: Sources/PaneFlip/Platform/DiskImageUpdateInstaller+Failure.swift
       - path: Sources/PaneFlip/Platform/WheelIdle.swift
       - path: Sources/PaneFlip/Platform/HIDCapsLockControl.swift
+      - path: Sources/PaneFlip/Platform/WindowHome.swift
       - path: Sources/PaneFlip/Platform/CapsLockControlling.swift
       - path: Sources/PaneFlip/Settings/UpdatesModel.swift
       - path: Sources/PaneFlip/Settings/UpdatesModel+State.swift
-      - path: Sources/PaneFlip/Platform/WindowPicture.swift
-      - path: Sources/PaneFlip/Platform/WindowCorners.swift
       - path: Sources/PaneFlip/Platform/AppCatalog.swift
       - path: Sources/PaneFlip/Platform/DockArea.swift
       - path: Sources/PaneFlip/Zones/LayoutService.swift
@@ -175,16 +213,21 @@ targets:
       - path: Sources/PaneFlip/Snap/DividerKnobView.swift
       - path: Sources/PaneFlip/Snap/DividerMouseView.swift
       - path: Sources/PaneFlip/Snap/WindowDragCheck.swift
-      - path: Sources/PaneFlip/Platform/TaskDeadline.swift
-      - path: Sources/PaneFlip/Platform/DockPayloadInstalling.swift
-      - path: Sources/PaneFlip/Platform/DockProcessWatching.swift
-      - path: Sources/PaneFlip/Platform/DockPayloadService.swift
-      - path: Sources/PaneFlip/Zones/AppearDriver.swift
       - path: Sources/PaneFlip/Platform/KeyStateProviding.swift
       - path: Sources/PaneFlip/Platform/SnapTrigger+KeyState.swift
       - path: Sources/PaneFlip/Platform/CapsLockKeyState.swift
       - path: Sources/PaneFlip/Zones/ZonePlacement.swift
       - path: Sources/PaneFlip/Zones/ZonePicking.swift
+      - path: Sources/PaneFlip/Zones/ZoneMissionControl.swift
+      - path: Sources/PaneFlip/Zones/LayoutMissionControl.swift
+      - path: Sources/PaneFlip/Zones/LayoutGridLeading.swift
+      - path: Sources/PaneFlip/Zones/ZoneWindowsLeading.swift
+      - path: Sources/PaneFlip/Platform/ZoneExposing.swift
+      - path: Sources/PaneFlip/Platform/HIDMissionControlGesture.swift
+      - path: Sources/PaneFlip/Platform/MissionControlGestureControlling.swift
+      - path: Sources/PaneFlip/Zones/ZoneCardKeys.swift
+      - path: Sources/PaneFlip/Platform/ZoneCardPointing.swift
+      - path: Sources/PaneFlip/Platform/CardSliding.swift
       - path: Sources/PaneFlip/Platform/PlacementKeyListening.swift
       - path: Sources/PaneFlip/Platform/PlacementEvent.swift
       - path: Sources/PaneFlip/Zones/ScreenEdge.swift
@@ -202,35 +245,25 @@ targets:
       - path: Sources/PaneFlip/Island/IslandArrow.swift
       - path: Sources/PaneFlip/Island/ClockwiseRing.swift
       - path: Sources/PaneFlip/Island/IslandRim.swift
-      - path: Sources/PaneFlip/Island/IslandCarryTarget.swift
-      - path: Sources/PaneFlip/Island/MenuBarIslandWindowsView.swift
       - path: Sources/PaneFlip/App/AppAccent.swift
       - path: Sources/PaneFlip/App/Color+Adaptive.swift
       - path: Sources/PaneFlip/Island/IslandWindow.swift
-      - path: Sources/PaneFlip/Zones/LayoutGridModel.swift
-      - path: Sources/PaneFlip/Zones/LayoutGridPlace.swift
-      - path: Sources/PaneFlip/Zones/LayoutGridSearch.swift
-      - path: Sources/PaneFlip/Zones/LayoutGridGhost.swift
-      - path: Sources/PaneFlip/Zones/ZoneCardCarrying.swift
-      - path: Sources/PaneFlip/Zones/ZoneWindowsModel.swift
-      - path: Sources/PaneFlip/Zones/CardEdge.swift
-      - path: Sources/PaneFlip/Snap/ZoneCorner.swift
-      - path: Sources/PaneFlip/Zones/CardEdgePicture.swift
-      - path: Sources/PaneFlip/Zones/CardEdgePicturing.swift
-      - path: Sources/PaneFlip/Zones/CardEdgePicture+Image.swift
-      - path: Sources/PaneFlip/Zones/CardEdgePictures.swift
-      - path: Sources/PaneFlip/Zones/LayoutGridZone.swift
-      - path: Sources/PaneFlip/Island/IslandCardAction.swift
       - path: Sources/PaneFlip/Island/IslandCornerAction.swift
       - path: Sources/PaneFlip/Island/IslandButton.swift
-      - path: Sources/PaneFlip/Island/IslandShiftedRow.swift
-      - path: Sources/PaneFlip/Island/IslandCardsLayout.swift
       - path: Sources/PaneFlip/Editor/EditorModel.swift
       - path: Sources/PaneFlip/Editor/EditorModel+Snapshot.swift
       - path: Sources/PaneFlip/Editor/SplitTarget.swift
       - path: Sources/PaneFlip/Editor/EditorZone.swift
       - path: Sources/PaneFlip/Platform/ScrollStaging.swift
-      - path: Sources/PaneFlip/Platform/ScrollPicture.swift
+      - path: Sources/PaneFlip/Platform/ScrollWindow.swift
+      - path: Sources/PaneFlip/Platform/DockPayloadInstalling.swift
+      - path: Sources/PaneFlip/Platform/DockProcessWatching.swift
+      - path: Sources/PaneFlip/Platform/DockPayloadService.swift
+      - path: Sources/PaneFlip/Platform/WindowWarp.swift
+      - path: Sources/PaneFlip/Platform/WindowWarping.swift
+      - path: Sources/PaneFlip/Platform/DockPayloadWarps.swift
+      - path: Sources/PaneFlip/Platform/WarpScrollStage.swift
+      - path: Sources/PaneFlip/Platform/FallbackScrollStage.swift
       - path: Sources/PaneFlip/Platform/AppInfo.swift
       - path: Sources/PaneFlip/Platform/ScreenProviding.swift
       - path: Sources/PaneFlip/Platform/ScreenInfo.swift
@@ -254,6 +287,7 @@ targets:
         product: PaneFlipCore
     settings:
       base:
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipWindowManagerLoader
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(PANEFLIP_BUNDLE_ID).tests
         CODE_SIGN_STYLE: Manual

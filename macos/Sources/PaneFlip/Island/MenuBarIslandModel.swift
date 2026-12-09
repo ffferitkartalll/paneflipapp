@@ -21,7 +21,7 @@ final class MenuBarIslandModel {
     var openZoom: CGFloat = MenuBarIslandView.hoverZoom
     /// The pointer is on the island: it stands below the menu bar as one block.
     var expanded = false
-    /// What the open island holds beyond the little picture (the numbers of the zones, the windows of a zone): shown while it is open, gone at once
+    /// What the open island holds beyond the little picture (the numbers of the zones): shown while it is open, gone at once
     /// when it begins to shrink, so that none of it is seen on the shrinking background.
     var contentOpacity: CGFloat = 0
     var cellTexts: [UUID: String] = [:]
@@ -30,10 +30,6 @@ final class MenuBarIslandModel {
     /// The zone that was lit before, and how far the change to the new one has come (0 to 1): the colour fades over, as the lit zone of the focus does.
     private(set) var previousPickedID: UUID?
     var pickBlend: CGFloat = 1
-    /// The zone chosen in the picture by a click: its windows stand under the picture, in a frame while it is set.
-    var windowsZone: UUID?
-    /// The windows of that zone (they stay while the row closes, so that it fades instead of going at once).
-    var windows: [IslandWindow] = []
     /// What was just done to a zone, told in one line under the bar with a button to undo it, the island otherwise at rest (see `MenuBarIsland.showNotice`).
     var notice: AttributedString?
     /// How much of the time of the notice is left (1 to 0): the ring round its close button.
@@ -46,23 +42,8 @@ final class MenuBarIslandModel {
     var noticeUndo = false
     /// The width of the display, at most the width of the island.
     var displayWidth: CGFloat = 0
-    /// How far the fingers (or the wheel's turn) have led the windows from the one in front, in windows: positive brings the ones before it in.
-    var windowsDrag: CGFloat = 0
-    /// The card the mouse is over (`IslandWindow.id`) while the island is open under the pointer: it shows its buttons. Nil when the mouse is on none.
-    var hoveredCard: String?
     /// The button the pointer is over: it is drawn lighter.
     var hoveredButton: IslandButton?
-    /// The zone of the picture, and the card of the row (`IslandWindow.id`), the pointer is over: a click there does something, so they are drawn lighter.
-    private(set) var hoveredZone: UUID?
-    /// The zone the pointer left, and how far the change has come (0 to 1): the lighter fill fades over, as the lit zone of the focus does.
-    private(set) var previousHoveredZone: UUID?
-    var zoneHoverBlend: CGFloat = 1
-    var hoveredWindow: String?
-    /// The card the mouse carries (`IslandWindow.id`), and where its middle is, from the middle of the row.
-    var carriedCard: String?
-    /// The card is held up: it is put down while it goes to its place.
-    var liftedCard: String?
-    var carriedX: CGFloat = 0
     var barHeight: CGFloat = 24
     /// 0 on a display without a notch.
     var notchWidth: CGFloat = 0
@@ -71,8 +52,10 @@ final class MenuBarIslandModel {
     var isHidden: Bool { restsHidden && !expanded && notice == nil && !picturing }
     /// Drawn as a popover under the menu bar, on the system's ground, not as the island at the notch (set a moment after `restsHidden`, once the island has faded out).
     var popover = false
+    /// Drawn on the system's ground: as a popover, or at the top of a display with no notch to look like.
+    var themed: Bool { popover || notchWidth == 0 }
     /// The ground of the open island: black, as the notch is, or the system's own.
-    var ground: Color { popover ? Color(nsColor: .windowBackgroundColor) : .black }
+    var ground: Color { IslandInk.ground(themed: themed) }
     /// How far the panel stands below the top of the display: right under the menu bar (the room for the arrow is the top of the panel).
     var drop: CGFloat { popover ? barHeight : 0 }
     /// The arrow of the popover that points at the menu bar icon, as a popover has one.
@@ -97,18 +80,9 @@ final class MenuBarIslandModel {
     /// The top of the island's shape in a panel of this frame (screen coordinates).
     func shapeTop(of panel: CGRect) -> CGFloat { panel.maxY - arrowBand }
     /// The colour of the drawing on that ground.
-    func ink(for scheme: ColorScheme) -> IslandInk { IslandInk(light: popover && scheme == .light) }
+    func ink(for scheme: ColorScheme) -> IslandInk { IslandInk(light: themed && scheme == .light) }
     /// Device pixels per point of the display: what the drawing is aligned to.
     var scale: CGFloat = 2
-
-    /// The pointer is over another zone (nil: none).
-    func hover(zone id: UUID?) {
-        guard id != hoveredZone else { return }
-        previousHoveredZone = hoveredZone
-        hoveredZone = id
-        withTransaction(Transaction(animation: nil)) { zoneHoverBlend = 0 }
-        DispatchQueue.main.async { [self] in withAnimation(.easeOut(duration: 0.12)) { zoneHoverBlend = 1 } }
-    }
 
     /// The zone a window is being sent to changes (nil: none): it lights up as the old one goes out.
     /// The island is the one opened to choose the zone for a window: it stays so until the pointer opens it again, also while it closes (its shape must not change then).

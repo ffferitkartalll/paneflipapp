@@ -22,8 +22,6 @@ extension MenuBarIsland {
         var cooling = false
         /// The zone a dragged window would be dropped on: it is lit, as a zone with the focus is.
         var dropZone: UUID?
-        /// The zone of the picture a dragged window has waited on, and since when: after a second its row of cards opens.
-        var dwell: (zone: UUID, since: Date)?
         /// Where the panel stands when the island is in sight.
         var rest: CGRect = .zero
         /// The layout offset the picture of the zones was built at: the frame is drawn at the offsets of the scroll minus this one.
@@ -35,7 +33,6 @@ extension MenuBarIsland {
         #endif
         /// The last offset the fingers told, and whether it is being drawn already: told as often as events come, drawn once per turn of the run loop.
         var following: CGFloat?
-        var dragging: CGFloat?
         /// Ends the notice (`showNotice`).
         var noticeEnd: DispatchWorkItem?
         /// Ends the picture shown while the layout scrolls (`showPicture`).

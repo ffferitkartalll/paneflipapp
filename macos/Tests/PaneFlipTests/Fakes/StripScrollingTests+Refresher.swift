@@ -6,7 +6,8 @@ extension StripScrollingTests {
     final class Refresher: ZoneRefreshing {
         var onRefresh: () -> Void = {}
         func refreshZones() { onRefresh() }
-        func refreshPresenters() {}
+        var presenterRefreshes = 0
+        func refreshPresenters() { presenterRefreshes += 1 }
         func restoreWindows() {}
     }
 }

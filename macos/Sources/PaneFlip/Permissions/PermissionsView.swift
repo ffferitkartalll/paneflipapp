@@ -9,9 +9,9 @@ struct PermissionsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("PaneFlip needs your permission").font(.title2.bold())
+                Text("PaneFlip cannot start yet").font(.title2.bold())
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Grant the access below in System Settings. This window updates as soon as you do.")
+                Text("PaneFlip needs everything below. This window updates as soon as a permission is granted.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

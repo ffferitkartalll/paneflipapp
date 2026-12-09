@@ -3,15 +3,13 @@ import XCTest
 
 final class KeyChordTests: XCTestCase {
     func testTheStandardShortcutsAreModifiersAndAnArrow() {
-        XCTAssertEqual(KeyChord(.nextWindow), KeyChord(modifiers: [.control, .option], keyCode: 124))
-        XCTAssertEqual(KeyChord(.previousWindow), KeyChord(modifiers: [.control, .option], keyCode: 123))
         XCTAssertEqual(KeyChord(.scrollRight), KeyChord(modifiers: [.control, .option, .command], keyCode: 124))
         XCTAssertEqual(KeyChord(.scrollLeft), KeyChord(modifiers: [.control, .option, .command], keyCode: 123))
     }
 
     func testLeftAndRightModifierKeysCountAlike() {
-        let right = SnapTrigger(keys: [.init(code: 62, name: "Right Control"), .init(code: 61, name: "Right Option"), .init(code: 124, name: "→")])
-        XCTAssertEqual(KeyChord(right), KeyChord(.nextWindow))
+        let right = SnapTrigger(keys: [.init(code: 62, name: "Right Control"), .init(code: 61, name: "Right Option"), .init(code: 55, name: "Left Command"), .init(code: 124, name: "→")])
+        XCTAssertEqual(KeyChord(right), KeyChord(.scrollRight))
     }
 
     func testAPlainKeyOrOnlyModifiersOrTwoKeysIsNoShortcut() {

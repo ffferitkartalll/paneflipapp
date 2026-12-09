@@ -1,6 +1,6 @@
-// Runs inside the Dock. Takes the shadow and the one-point outline off the windows listed in the windows file (in a zone, or about to be placed in one)
-// while the owner file names a running process, and puts them back when a window is no longer listed or that process ends.
-// It works only on layer-0 windows of regular apps, never on its own (the Dock's) or the owner's.
+// Runs inside the Dock. Draws the windows the app lists in the warp file moved and cut off (`SLSSetWindowWarp`), or moves them there, while the layout scrolls, all of them in one go, so they
+// move together at the display's refresh; a warped window stays where it is until the app puts it in its new place. Every warp is cleared when the
+// owner file no longer names a running process. It also shows one zone in Mission Control: the other windows leave the screens while it is open.
 #import <AppKit/AppKit.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <dlfcn.h>
@@ -11,36 +11,35 @@
 #include <notify.h>
 
 typedef int (*MainConnectionIDFunction)(void);
-typedef CGError (*GetWindowTagsFunction)(int, uint32_t, uint64_t *, int);
-typedef CGError (*SetWindowTagsFunction)(int, uint32_t, uint64_t *, int);
-typedef CGError (*ClearWindowTagsFunction)(int, uint32_t, uint64_t *, int);
-typedef CGError (*InvalidateWindowShadowFunction)(int, uint32_t);
+typedef CGError (*SetWindowWarpFunction)(int, uint32_t, int, int, const float *);
+typedef CGError (*MoveWindowFunction)(int, uint32_t, CGPoint *);
+typedef CGError (*UpdatesFunction)(int);
+typedef CGError (*OrderWindowFunction)(int, uint32_t, int, uint32_t);
+typedef CFTypeRef (*TransactionCreateFunction)(int);
+typedef void (*TransactionSetWindowWarpFunction)(CFTypeRef, uint32_t, int, int, const float *);
+typedef CGError (*TransactionCommitFunction)(CFTypeRef, int);
 
-static const uint64_t noShadowTag = UINT64_C(1) << 3;
 static const int64_t tickNanoseconds = 500 * NSEC_PER_MSEC;
 
 static MainConnectionIDFunction mainConnectionID;
-static GetWindowTagsFunction getWindowTags;
-static SetWindowTagsFunction setWindowTags;
-static ClearWindowTagsFunction clearWindowTags;
-static InvalidateWindowShadowFunction invalidateWindowShadow;
-
-/// Takes the tag off and makes the window server draw the shadow again at once; without that the shadow comes back only when the window is clicked.
-static void putBack(int connection, uint32_t wid) {
-    uint64_t tag = noShadowTag;
-    clearWindowTags(connection, wid, &tag, 64);
-    if (invalidateWindowShadow) invalidateWindowShadow(connection, wid);
-}
+static SetWindowWarpFunction setWindowWarp;
+static MoveWindowFunction moveWindow;
+static OrderWindowFunction orderWindow;
+static UpdatesFunction disableUpdate;
+static UpdatesFunction reenableUpdate;
+static TransactionCreateFunction transactionCreate;
+static TransactionSetWindowWarpFunction transactionSetWindowWarp;
+static TransactionCommitFunction transactionCommit;
+/// The transaction the warps of one frame go in, when the system has them: the window server takes them all in one message and shows them in the same frame.
+static CFTypeRef transaction;
+/// The warps drawn last, kept for the landing (`landWarps`).
+static NSData *lastWarps;
 
 static dispatch_queue_t queue;
 static dispatch_source_t timer;
-static NSMutableDictionary<NSNumber *, NSNumber *> *tagged;
-static NSMutableDictionary<NSNumber *, NSNumber *> *policies;
-static NSMutableSet<NSNumber *> *wanted;
-static pid_t journalOwner;
+/// The windows that carry a warp now (`applyWarps`): all of them are cleared when the owner ends.
+static NSMutableSet<NSNumber *> *warped;
 static pid_t owner;
-static NSUInteger ticks;
-static const NSUInteger fullSweepEvery = 20;   // every 10 s at the 0.5 s tick
 
 static NSString *supportDirectory(void) {
     return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock"];
@@ -48,11 +47,8 @@ static NSString *supportDirectory(void) {
 static NSString *ownerFile(void) {
     return [supportDirectory() stringByAppendingPathComponent:@"owner"];
 }
-static NSString *journalFile(void) {
-    return [supportDirectory() stringByAppendingPathComponent:@"tagged"];
-}
-static NSString *windowsFile(void) {
-    return [supportDirectory() stringByAppendingPathComponent:@"windows"];
+static NSString *warpFile(void) {
+    return [supportDirectory() stringByAppendingPathComponent:@"warp"];
 }
 static NSString *loadedFile(void) {
     return [supportDirectory() stringByAppendingPathComponent:@"loaded"];
@@ -67,14 +63,14 @@ static void writeLoaded(void) {
     [text writeToFile:loadedFile() atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
-static void logMessage(NSString *message) {
+static os_log_t payloadLog(void) {
     static os_log_t log;
     static dispatch_once_t once;
     dispatch_once(&once, ^{ log = os_log_create("PaneFlip", "dockPayload"); });
-    os_log_info(log, "%{public}s", message.UTF8String);
+    return log;
 }
 
-/// Reads the process whose windows are worked on. Its path must still be the one the file names, so a reused process identifier is harmless.
+/// Reads the process the warps are drawn for. Its path must still be the one the file names, so a reused process identifier is harmless.
 static BOOL readOwner(void) {
     owner = 0;
     NSString *text = [NSString stringWithContentsOfFile:ownerFile() encoding:NSUTF8StringEncoding error:nil];
@@ -95,158 +91,874 @@ static BOOL readOwner(void) {
     return YES;
 }
 
-static NSArray<NSDictionary *> *windowList(BOOL all) {
-    CGWindowListOption option = all ? kCGWindowListOptionAll : kCGWindowListOptionOnScreenOnly;
-    CFArrayRef list = CGWindowListCopyWindowInfo(option | kCGWindowListExcludeDesktopElements, kCGNullWindowID);
-    return list ? CFBridgingRelease(list) : nil;
+// MARK: Warps
+
+/// What the app writes to the warp file (`DockPayloadWarps`): the sequence number twice (a read that tore shows two different numbers), the count, and one entry per window,
+/// all native-endian 32-bit values. `size` is the window's own size, `target` where the whole window is drawn (scaled), `clip` the only area it may show in, all in global
+/// points with the origin at the top left, as the app's Accessibility coordinates.
+typedef struct { uint32_t wid; float w, h; float tx, ty, tw, th; float cx, cy, cw, ch; } WarpEntry;
+typedef struct { uint32_t sequence; uint32_t count; } WarpHeader;
+static const uint32_t maxWarps = 64;
+static uint32_t lastWarpSequence;
+
+static CGError setWarp(int connection, uint32_t wid, int width, int height, const float *mesh) {
+    if (!transaction) return setWindowWarp(connection, wid, width, height, mesh);
+    transactionSetWindowWarp(transaction, wid, width, height, mesh);   // reports nothing: the commit takes it or not
+    return kCGErrorSuccess;
 }
 
-static NSDictionary<NSNumber *, NSNumber *> *liveWindows(NSArray<NSDictionary *> *list) {
-    NSMutableDictionary *live = [NSMutableDictionary dictionary];
-    for (NSDictionary *info in list) {
-        NSNumber *wid = info[(__bridge NSString *)kCGWindowNumber];
-        NSNumber *pid = info[(__bridge NSString *)kCGWindowOwnerPID];
-        if (wid.unsignedIntValue > 0 && pid.intValue > 0) live[wid] = pid;
-    }
-    return live;
+static void clearWarp(int connection, uint32_t wid) {
+    setWarp(connection, wid, 0, 0, NULL);
 }
 
-static void saveJournal(void) {
-    if (tagged.count == 0) {
-        [[NSFileManager defaultManager] removeItemAtPath:journalFile() error:nil];
-        return;
-    }
-    NSMutableString *text = [NSMutableString stringWithFormat:@"%d\n", journalOwner];
-    for (NSNumber *wid in tagged) [text appendFormat:@"%@ %@\n", wid, tagged[wid]];
-    [text writeToFile:journalFile() atomically:YES encoding:NSUTF8StringEncoding error:nil];
-}
-
-/// The windows tagged before a new Dock, if the payload is loaded again: a Dock that starts again has none of the old one's tags,
-/// so the windows are tagged again as they are seen. The journal is what lets the payload put the tags back if the owner ended first.
-static void loadJournal(void) {
-    tagged = [NSMutableDictionary dictionary];
-    policies = [NSMutableDictionary dictionary];
-    wanted = [NSMutableSet set];
-    journalOwner = 0;
-    NSString *text = [NSString stringWithContentsOfFile:journalFile() encoding:NSUTF8StringEncoding error:nil];
-    if (!text) return;
-    NSArray<NSString *> *lines = [text componentsSeparatedByString:@"\n"];
-    if (lines.count < 1) return;
-    journalOwner = (pid_t)lines[0].intValue;
-    for (NSUInteger i = 1; i < lines.count; i++) {
-        NSArray<NSString *> *parts = [lines[i] componentsSeparatedByString:@" "];
-        if (parts.count != 2) continue;
-        unsigned int wid = (unsigned int)parts[0].intValue;
-        pid_t pid = (pid_t)parts[1].intValue;
-        if (wid > 0 && pid > 0) tagged[@(wid)] = @(pid);
-    }
-}
-
-static void restore(void) {
-    if (tagged.count == 0) {
-        [[NSFileManager defaultManager] removeItemAtPath:journalFile() error:nil];
-        return;
-    }
-    NSArray<NSDictionary *> *list = windowList(YES);
-    if (!list) return;
-    NSDictionary<NSNumber *, NSNumber *> *live = liveWindows(list);
+static void clearAllWarps(void) {
+    if (warped.count == 0) return;
     int connection = mainConnectionID();
-    for (NSNumber *wid in tagged.allKeys) {
-        NSNumber *pid = tagged[wid];
-        if (!live[wid] || live[wid].intValue != pid.intValue) continue;
-        putBack(connection, wid.unsignedIntValue);
-    }
-    [tagged removeAllObjects];
-    [[NSFileManager defaultManager] removeItemAtPath:journalFile() error:nil];
-    logMessage(@"restored the windows' shadows");
+    for (NSNumber *wid in warped) clearWarp(connection, wid.unsignedIntValue);
+    [warped removeAllObjects];
+    lastWarpSequence = 0;
 }
 
-/// The window numbers the app asks for: only windows in a zone get their shadow and outline taken off. A window not in the file is left alone.
-static void readWanted(void) {
-    [wanted removeAllObjects];
-    NSString *text = [NSString stringWithContentsOfFile:windowsFile() encoding:NSUTF8StringEncoding error:nil];
-    if (!text) return;
-    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
-        NSString *trimmed = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        if (trimmed.length == 0) continue;
-        unsigned int wid = trimmed.intValue;
-        if (wid > 0) [wanted addObject:@(wid)];
-    }
+/// A 2x2 mesh that draws the part of the window inside `clip`: the corners of the visible part, in the window's own points and in global points (a part of at least one
+/// point on each side, so the cell is never flat).
+static BOOL warpWindow(int connection, const WarpEntry *e) {
+    if (e->w <= 0 || e->h <= 0 || e->tw <= 0 || e->th <= 0) return NO;
+    float left = fmaxf(e->tx, e->cx), top = fmaxf(e->ty, e->cy);
+    float right = fminf(e->tx + e->tw, e->cx + e->cw), bottom = fminf(e->ty + e->th, e->cy + e->ch);
+    if (right - left < 1 || bottom - top < 1) return NO;
+    float sx = e->w / e->tw, sy = e->h / e->th;
+    float l0 = (left - e->tx) * sx, l1 = (right - e->tx) * sx, t0 = (top - e->ty) * sy, t1 = (bottom - e->ty) * sy;
+    const float mesh[4][4] = {   // local x, local y, global x, global y, row by row (the corners are exact: a nudge of a hundredth made the window a point larger)
+        { l0, t0, left, top }, { l1, t0, right, top },
+        { l0, t1, left, bottom }, { l1, t1, right, bottom },
+    };
+    return setWarp(connection, e->wid, 2, 2, &mesh[0][0]) == kCGErrorSuccess;
 }
 
-static void tick(void) {
+/// A window that would show on this display only is moved there for real instead of drawn there: the window server moves several windows at the display's
+/// refresh where it draws only three or four warped ones that fast. One that would reach another display keeps its warp, which cuts it off at the clip.
+static BOOL moveWindowThere(int connection, const WarpEntry *e) {
+    if (!moveWindow || e->tw != e->w || e->th != e->h) return NO;
+    uint32_t displays = 0;
+    if (CGGetDisplaysWithRect(CGRectMake(e->tx, e->ty, e->tw, e->th), 0, NULL, &displays) != kCGErrorSuccess || displays > 1) return NO;
+    CGPoint origin = CGPointMake(e->tx, e->ty);
+    return moveWindow(connection, e->wid, &origin) == kCGErrorSuccess;
+}
+
+/// The app wrote the warp file and posted the notification: the windows listed there are drawn as asked (one connection: the window server shows them
+/// together); the ones that are not listed any more are cleared.
+static void applyWarps(void) {
     @autoreleasepool {
-        if (!readOwner()) {
-            if (tagged.count > 0) restore();
-            journalOwner = 0;
-            return;
-        }
-        if (journalOwner != owner) {
-            if (tagged.count > 0) restore();
-            journalOwner = owner;
-        }
-        BOOL full = ticks++ % fullSweepEvery == 0;
-        NSArray<NSDictionary *> *list = windowList(full);
-        if (!list) return;
-        NSDictionary<NSNumber *, NSNumber *> *live = full ? liveWindows(list) : nil;
-        BOOL changed = NO;
-        if (full) {
-            for (NSNumber *wid in tagged.allKeys) {
-                NSNumber *pid = live[wid];
-                if (!pid || pid.intValue != tagged[wid].intValue) {
-                    [tagged removeObjectForKey:wid];
-                    changed = YES;
-                }
-            }
-            NSMutableSet<NSNumber *> *livePIDs = [NSMutableSet setWithArray:live.allValues];
-            for (NSNumber *pid in policies.allKeys) {
-                if (![livePIDs containsObject:pid]) [policies removeObjectForKey:pid];
-            }
-        }
-        readWanted();
+        if (owner == 0) { clearAllWarps(); return; }
+        uint64_t began = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+        NSData *data = [NSData dataWithContentsOfFile:warpFile()];
+        WarpHeader head, tail;
+        if (data.length < sizeof(WarpHeader) * 2) return;
+        memcpy(&head, data.bytes, sizeof head);
+        if (head.count > maxWarps || data.length != sizeof(WarpHeader) + head.count * sizeof(WarpEntry) + sizeof(WarpHeader)) return;
+        memcpy(&tail, (const char *)data.bytes + data.length - sizeof tail, sizeof tail);
+        if (head.sequence != tail.sequence || head.sequence == lastWarpSequence) return;   // torn, or already applied
+        uint32_t skipped = lastWarpSequence ? head.sequence - lastWarpSequence - 1 : 0;
+        lastWarpSequence = head.sequence;
         int connection = mainConnectionID();
-        // Put back any window that is no longer in a zone (or no longer a window the app lists), then tag what is asked for.
-        for (NSNumber *key in tagged.allKeys) {
-            if ([wanted containsObject:key]) continue;
-            NSNumber *pid = tagged[key];
-            if (live) {
-                NSNumber *livePID = live[key];
-                if (livePID && livePID.intValue == pid.intValue) putBack(connection, key.unsignedIntValue);
-            } else {
-                putBack(connection, key.unsignedIntValue);
-            }
-            [tagged removeObjectForKey:key];
-            changed = YES;
+        NSMutableSet<NSNumber *> *now = [NSMutableSet set];
+        if (transactionCreate && transactionSetWindowWarp && transactionCommit) transaction = transactionCreate(connection);
+        for (uint32_t i = 0; i < head.count; i++) {
+            WarpEntry entry;
+            memcpy(&entry, (const char *)data.bytes + sizeof(WarpHeader) + i * sizeof entry, sizeof entry);
+            if (moveWindowThere(connection, &entry)) continue;   // a warp it had is cleared below
+            if (warpWindow(connection, &entry)) [now addObject:@(entry.wid)];
+            else clearWarp(connection, entry.wid);
         }
-        for (NSDictionary *info in list) {
-            if ([info[(__bridge NSString *)kCGWindowLayer] intValue] != 0) continue;
-            pid_t pid = [info[(__bridge NSString *)kCGWindowOwnerPID] intValue];
-            unsigned int wid = [info[(__bridge NSString *)kCGWindowNumber] unsignedIntValue];
-            if (wid == 0 || pid <= 0 || pid == getpid() || pid == owner) continue;
-            NSNumber *key = @(pid);
-            NSNumber *policy = policies[key];
-            if (!policy) {
-                NSRunningApplication *app = [NSRunningApplication runningApplicationWithProcessIdentifier:pid];
-                policy = @(app ? app.activationPolicy : NSApplicationActivationPolicyProhibited);
-                policies[key] = policy;
-            }
-            if (policy.integerValue != NSApplicationActivationPolicyRegular) continue;
-            // Only windows in a zone (or about to be placed in one) are worked on; anything else keeps its normal shadow.
-            if (![wanted containsObject:@(wid)]) continue;
-            // Re-apply every time: the window server can put a shadow back on focus or reordering while the tag stays readable,
-            // and a freshly applied tag is what re-computes the window's shadow. A no-op when nothing changed.
-            uint64_t tag = noShadowTag;
-            if (setWindowTags(connection, wid, &tag, 64) != kCGErrorSuccess) continue;
-            uint64_t after = 0;
-            if (getWindowTags(connection, wid, &after, 64) != kCGErrorSuccess || !(after & noShadowTag)) {
-                clearWindowTags(connection, wid, &tag, 64);
-                continue;
-            }
-            NSNumber *widKey = @(wid);
-            if (!tagged[widKey]) { tagged[widKey] = @(pid); changed = YES; }
+        for (NSNumber *wid in warped) if (![now containsObject:wid]) clearWarp(connection, wid.unsignedIntValue);
+        if (transaction) {
+            transactionCommit(transaction, 0);
+            CFRelease(transaction);
+            transaction = NULL;
         }
-        if (changed) saveJournal();
+        [warped setSet:now];
+        lastWarps = data;
+        uint64_t ended = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+        os_log_debug(payloadLog(), "warp %u at %llu took %llu us, %u windows, %lu drawn, %u skipped", head.sequence, began / 1000, (ended - began) / 1000, head.count, (unsigned long)now.count, skipped);
     }
+}
+
+/// The scroll lands: every warped window is put where it was drawn and its warp taken off, all in one update of the screen, so no window is ever drawn anywhere
+/// else. The apps' own moves that follow find their windows in place already.
+static void landWarps(void) {
+    @autoreleasepool {
+        applyWarps();   // the last frame, if it has not been drawn yet
+        if (owner == 0 || !moveWindow || lastWarps.length < sizeof(WarpHeader) * 2) { clearAllWarps(); return; }
+        WarpHeader head;
+        memcpy(&head, lastWarps.bytes, sizeof head);
+        int connection = mainConnectionID();
+        int moved = 0;
+        if (disableUpdate) disableUpdate(connection);
+        for (uint32_t i = 0; i < head.count; i++) {
+            WarpEntry e;
+            memcpy(&e, (const char *)lastWarps.bytes + sizeof(WarpHeader) + i * sizeof e, sizeof e);
+            CGPoint origin = CGPointMake(e.tx, e.ty);
+            if (moveWindow(connection, e.wid, &origin) == kCGErrorSuccess) moved++;
+            clearWarp(connection, e.wid);
+        }
+        for (NSNumber *wid in warped) clearWarp(connection, wid.unsignedIntValue);
+        if (reenableUpdate) reenableUpdate(connection);
+        [warped removeAllObjects];
+        lastWarps = nil;
+        os_log_info(payloadLog(), "landed %d of %u windows", moved, head.count);
+    }
+}
+
+
+// MARK: Zone Mission Control
+
+/// The page WindowManager reads the area from (`PaneFlipWindowManagerLoader`), mapped into this Dock: on, the zone's display (the only one Mission
+/// Control knows of; 0 for all), the zone's frame (top-left origin), the desktop on the zone's display (the only one it is made for; 0 for all), then at
+/// +0x100 the windows of the other displays, which keep their alpha. At +0x30 the colour WindowManager made for the frame of the card under the
+/// pointer, at +0x38 its red, green, blue and alpha (sRGB): the app's colour, from the zone's third line. The loader's gate (`gestureCode`) keeps at
+/// +0x58 whether the gesture going on is let through and at +0x60 the time of its last call, and calls `notify_post` (its address at +0x68) with the
+/// name at +0x78 when a gesture begins while the area is off: the zone the app readied is then held, and the rest of the gesture goes through. At
+/// +0xa0 the loader's `cardCaptureCode` keeps the contexts of the four newest monitors that light a card. The gate does so only while +0x70 is 1
+/// (`readZoneOnly`: the app's three and four fingers method); at 0 every gesture is the system's own. At +0x2000 the zones of the layout's Mission
+/// Control (how many, then each one's x, y, width, height), which the loader's `ZoneLayoutCode.c` lays the windows out in; none for a single zone's.
+/// At +0x2808 that code counts the windows it told by their frames; at +0x280c how many are listed, then where each stands and its zone.
+enum { untouchedCapacity = 1000, zoneCapacity = 64, windowCapacity = 128 };
+typedef struct {
+    uint32_t on; uint32_t display; double x, y, width, height; uint64_t space;
+    uint64_t color; double red, green, blue, alpha;
+    uint32_t gesture;
+    uint32_t unused0;
+    uint64_t gestureAt;
+    uint64_t gesturePost; uint32_t zoneOnly, unused; char gestureName[0x28];   // (written by the loader)
+    uint64_t cardContext[4]; char unusedToList[0x40];
+    uint32_t untouchedCount; uint32_t untouched[untouchedCapacity];
+    char unusedToZones[0x2000 - 0x104 - untouchedCapacity * 4];
+    uint32_t zoneCount, unused2; double zones[zoneCapacity][4];
+    uint32_t matched, windowCount; struct { float x, y, w, h; uint32_t zone; } windows[windowCapacity];
+} ZoneArea;
+// At +0x3a48 of the same page, the flagged windows of the layout (`ZoneLayoutCode.h`): how many, then each one with its zone's number plus one.
+enum { taggedCapacity = 128, taggedAt = 0x3a48 };
+typedef struct { uint32_t count, unused; struct { uint32_t window, tag; } windows[taggedCapacity]; } TaggedWindows;
+_Static_assert(__builtin_offsetof(ZoneArea, zoneCount) == 0x2000 && __builtin_offsetof(ZoneArea, zones) == 0x2008, "the loader's zone codes read +0x2000 and +0x2008");
+_Static_assert(__builtin_offsetof(ZoneArea, matched) == 0x2808 && __builtin_offsetof(ZoneArea, windows) == 0x2810 && sizeof(ZoneArea) <= 0x3218, "the loader's zone code reads +0x2808 on");
+_Static_assert(__builtin_offsetof(ZoneArea, untouchedCount) == 0x100, "the loader's alpha code reads the list at +0x100");
+_Static_assert(__builtin_offsetof(ZoneArea, gesture) == 0x58 && __builtin_offsetof(ZoneArea, gestureAt) == 0x60, "the loader's gate keeps +0x58 and +0x60");
+_Static_assert(__builtin_offsetof(ZoneArea, gesturePost) == 0x68 && __builtin_offsetof(ZoneArea, gestureName) == 0x78, "the loader writes the gate's call at +0x68 and +0x78");
+_Static_assert(__builtin_offsetof(ZoneArea, zoneOnly) == 0x70, "the loader's gate reads +0x70");
+_Static_assert(__builtin_offsetof(ZoneArea, cardContext) == 0xa0, "the loader's card codes keep +0xa0");
+_Static_assert(__builtin_offsetof(ZoneArea, color) == 0x30 && __builtin_offsetof(ZoneArea, red) == 0x38, "the loader's colour code reads +0x30 and +0x38");
+/// The page that keeps windows out of Mission Control while they stay on the screens (`keepCode` of the loader), mapped into this Dock: skip, keep, and
+/// the windows front to back, each with its entry: bit 0 (`keptOut`) has it heard as ordered out while skip is on, any bit (`keptInSight` too) puts it
+/// back into the screens' list while keep is on. At +0x1000 the loader's addresses; the loader's code writes the marker window to `heard` when
+/// WindowManager hears it ordered.
+enum { keptCapacity = 400, keptOut = 3, keptInSight = 2 };
+typedef struct {
+    uint32_t skip, keep, count, unused;
+    struct { uint32_t window, kept; } windows[keptCapacity];
+    uint8_t unusedToCalls[0x1000 - 16 - keptCapacity * 8];
+    uint64_t calls[16];   // (written by the loader)
+    uint32_t marker, heard;
+} KeptWindows;
+_Static_assert(__builtin_offsetof(KeptWindows, calls) == 0x1000, "the loader writes its addresses at +0x1000");
+_Static_assert(__builtin_offsetof(KeptWindows, marker) == 0x1080 && __builtin_offsetof(KeptWindows, heard) == 0x1084, "the loader's keeping code reads +0x1080 and writes +0x1084");
+typedef void (*DockNotificationFunction)(CFStringRef, void *);
+typedef CGError (*SetWindowAlphaFunction)(int, uint32_t, float);
+typedef uint64_t (*CurrentSpaceFunction)(int, CFStringRef);
+typedef CFArrayRef (*ManagedDisplaySpacesFunction)(int);
+typedef CFArrayRef (*SpacesForWindowsFunction)(int, int, CFArrayRef);
+typedef CFArrayRef (*CaptureWindowsFunction)(int, uint32_t *, int, uint32_t);
+typedef CGError (*NewRegionFunction)(const CGRect *, CFTypeRef *);
+typedef CGError (*NewWindowFunction)(int, int, float, float, CFTypeRef, uint32_t *);
+typedef CGContextRef (*WindowContextFunction)(int, uint32_t, CFDictionaryRef);
+typedef CGError (*SetWindowLevelFunction)(int, uint32_t, int);
+typedef CGError (*SetWindowTagsFunction)(int, uint32_t, const uint64_t *, int);
+typedef CGError (*ReleaseWindowFunction)(int, uint32_t);
+static CaptureWindowsFunction captureWindows;
+static NewRegionFunction newRegion;
+static NewWindowFunction newWindow;
+static WindowContextFunction windowContext;
+static SetWindowLevelFunction setWindowLevel;
+static SetWindowTagsFunction setWindowTags;
+static ReleaseWindowFunction releaseWindow;
+static CurrentSpaceFunction currentSpace;
+static ManagedDisplaySpacesFunction managedDisplaySpaces;
+static SpacesForWindowsFunction spacesForWindows;
+static SetWindowAlphaFunction setWindowAlpha;
+typedef CGError (*GetWindowAlphaFunction)(int, uint32_t, float *);
+static GetWindowAlphaFunction getWindowAlpha;
+static DockNotificationFunction dockNotification;
+
+/// The pages, where the loader mapped them into this Dock (read at the start and when the loader says it shared them).
+static volatile ZoneArea *areaPage;
+static volatile KeptWindows *keptPage;
+/// What the app wrote for the zone it readies for the gesture (nil for none), and for the zone held now (nil for none): its frame, its windows, its colour.
+static NSString *preparedZone, *heldZone;
+/// The windows the zone held now keeps out of Mission Control.
+static NSSet<NSNumber *> *heldOut;
+/// Where each window of the layout's zones stands: in its Mission Control on screen the window list tells where the cards are, not the windows.
+static NSMutableDictionary<NSNumber *, NSDictionary *> *standing;
+/// What the look at the zone held knows: its Mission Control was seen, it was asked for (and not seen since), and when it was held or asked for.
+static BOOL zoneSeen, zoneAwake;
+static uint64_t zoneAskedAt;
+/// When a finger last touched the trackpad and when the last one lifted (the app's word, `dev.paneflip.fingers`, its state 1 while a finger touches).
+static uint64_t touchedAt, liftedAt;
+static int fingersToken;
+/// The word to the app (`dev.paneflip.dockPayload.zoneHeld`, its state 1 while a zone is held): its Mission Control keeps the island.
+static int heldToken;
+/// The app's word on whose the system's gesture is (`dev.paneflip.zoneOnlyGesture`, its state 1 while only a zone's Mission Control may open with it).
+static int zoneOnlyToken;
+static dispatch_source_t zoneWatch;
+/// The pictures of the other displays' wallpapers for a zone on one display (`prepareCovers`), what they were made from, and whether they are in.
+static NSMutableArray<NSNumber *> *wallpaperCovers;
+static NSString *coversKey;
+static CGDirectDisplayID coversDisplay;
+static BOOL coversShown;
+
+/// The counter the gate keeps its times in, in ticks (24 MHz); a gesture let through may get its end this long after its last call or the lift of the
+/// fingers; a Mission Control asked for (or begun by the fingers) shows within this long (it is seen once it stands still); WindowManager hears the
+/// payload's orders within this long.
+static const uint64_t millisecond = 24000, gestureQuiet = 250 * millisecond, showTime = 1000 * millisecond;
+static const useconds_t hearTime = 100000;
+
+static uint64_t now(void) {
+    return __builtin_arm_rsr64("cntvct_el0");
+}
+
+static BOOL fingersDown(void) {
+    uint64_t state = 0;
+    return owner && fingersToken && notify_get_state(fingersToken, &state) == NOTIFY_STATUS_OK && state != 0;
+}
+
+static void setHeld(BOOL held) {
+    if (!heldToken) return;
+    notify_set_state(heldToken, held);
+    notify_post("dev.paneflip.dockPayload.zoneHeld");
+}
+
+static NSString *areaFile(void) {
+    return [supportDirectory() stringByAppendingPathComponent:@"area"];
+}
+static NSString *zoneFile(void) {
+    return [supportDirectory() stringByAppendingPathComponent:@"zone"];
+}
+static NSString *preparedFile(void) {
+    return [supportDirectory() stringByAppendingPathComponent:@"prepared"];
+}
+static NSString *keptFile(void) {
+    return [supportDirectory() stringByAppendingPathComponent:@"zone-kept"];
+}
+
+/// Reads where the loader mapped the pages into this Dock: the file names this Dock's process, then the pages' addresses (area, kept windows).
+static void readPages(void) {
+    NSArray<NSString *> *parts = [[NSString stringWithContentsOfFile:areaFile() encoding:NSUTF8StringEncoding error:nil]
+        componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    BOOL ours = parts.count >= 4 && parts[0].intValue == getpid();
+    areaPage = ours ? (volatile ZoneArea *)(uintptr_t)strtoull(parts[2].UTF8String, NULL, 16) : NULL;
+    keptPage = ours ? (volatile KeptWindows *)(uintptr_t)strtoull(parts[3].UTF8String, NULL, 16) : NULL;
+}
+
+/// Whether a gesture WindowManager let through may still get calls: its end must find the area on (the gate lets the first call of a gesture through
+/// only then, and WindowManager would wait for an end it did not get). It may while the fingers that made it are on the trackpad (touching since
+/// before the gate's last call), and for `gestureQuiet` after that call or the lift.
+static BOOL gestureMayGoOn(volatile ZoneArea *area) {
+    if (!area->gesture) return NO;
+    uint64_t last = area->gestureAt;
+    if (fingersDown() && touchedAt < last) return YES;
+    return now() - MAX(last, liftedAt) < gestureQuiet;
+}
+
+/// Tells the gate whose the gesture is: at each change of the app's word, once the pages are shared, and by the timer (the app may have been read late,
+/// or be gone). Not to zone only while a gesture let through may go on: after a rest of its fingers the gate would take its next call for a new one,
+/// and drop it with its end (the timer tells it later).
+static void readZoneOnly(void) {
+    volatile ZoneArea *area = areaPage;
+    if (!area) return;
+    uint64_t state = 0;
+    BOOL only = owner && notify_get_state(zoneOnlyToken, &state) == NOTIFY_STATUS_OK && state != 0;
+    if (only && !area->zoneOnly && gestureMayGoOn(area)) return;
+    area->zoneOnly = only;
+}
+
+/// The windows of the normal layer on the screens, front to back, but the app's own: they stay as they are.
+static NSArray<NSNumber *> *windowsInOrder(void) {
+    NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
+    NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
+    for (NSDictionary *window in list) {
+        if ([window[(id)kCGWindowLayer] intValue] == 0 && [window[(id)kCGWindowOwnerPID] intValue] != owner) [ids addObject:window[(id)kCGWindowNumber]];
+    }
+    return ids;
+}
+
+static BOOL missionControlShows(void) {
+    NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+    for (NSDictionary *window in list) {
+        if ([window[(id)kCGWindowOwnerName] isEqual:@"WindowManager"] && [window[(id)kCGWindowName] isEqual:@"ExposeShieldWindow"]) return YES;
+    }
+    return NO;
+}
+
+/// The display that holds the point (top-left origin), or 0.
+static CGDirectDisplayID displayAt(CGPoint point) {
+    CGDirectDisplayID display;
+    uint32_t count = 0;
+    return CGGetDisplaysWithPoint(point, 1, &display, &count) == kCGErrorSuccess && count > 0 ? display : 0;
+}
+
+/// The desktop shown on the display, or 0.
+static uint64_t spaceOn(CGDirectDisplayID display) {
+    if (!currentSpace || !display) return 0;
+    CFUUIDRef uuid = CGDisplayCreateUUIDFromDisplayID(display);
+    if (!uuid) return 0;
+    CFStringRef text = CFUUIDCreateString(NULL, uuid);
+    CFRelease(uuid);
+    uint64_t space = currentSpace(mainConnectionID(), text);
+    CFRelease(text);
+    return space;
+}
+
+/// The zone's frame from the first of its lines (x, y, width, height), or an empty array.
+static NSArray<NSString *> *zoneFrame(NSString *zone) {
+    NSArray<NSString *> *frame = [[zone componentsSeparatedByString:@"\n"].firstObject componentsSeparatedByString:@" "];
+    return frame.count == 4 ? frame : @[];
+}
+
+static CGPoint zoneCentre(NSArray<NSString *> *frame) {
+    return CGPointMake(frame[0].doubleValue + frame[2].doubleValue / 2, frame[1].doubleValue + frame[3].doubleValue / 2);
+}
+
+/// The windows on the desktops of the other displays (a window beyond the edges stays on the desktop of its zone's display, so it is not one of them).
+static NSSet<NSNumber *> *windowsOnOtherDisplays(CGDirectDisplayID display, NSArray<NSNumber *> *windows) {
+    NSMutableSet<NSNumber *> *ids = [NSMutableSet set];
+    CFUUIDRef uuid = display ? CGDisplayCreateUUIDFromDisplayID(display) : NULL;
+    if (!uuid || !managedDisplaySpaces || !spacesForWindows) { if (uuid) CFRelease(uuid); return ids; }
+    NSString *zoneDisplay = CFBridgingRelease(CFUUIDCreateString(NULL, uuid));
+    CFRelease(uuid);
+    int connection = mainConnectionID();
+    NSMutableSet<NSNumber *> *otherSpaces = [NSMutableSet set];
+    for (NSDictionary *managed in CFBridgingRelease(managedDisplaySpaces(connection))) {
+        if ([managed[@"Display Identifier"] isEqual:zoneDisplay]) continue;
+        for (NSDictionary *space in managed[@"Spaces"]) if (space[@"id64"]) [otherSpaces addObject:space[@"id64"]];
+    }
+    for (NSNumber *wid in windows) {
+        NSArray *spaces = CFBridgingRelease(spacesForWindows(connection, 7, (__bridge CFArrayRef)@[wid]));
+        for (NSNumber *space in spaces) if ([otherSpaces containsObject:space]) { [ids addObject:wid]; break; }
+    }
+    return ids;
+}
+
+/// Every window on the screens (the wallpaper and the desktop too) whose centre lies on a display other than this one, front to back.
+static NSArray<NSNumber *> *allWindowsOnOtherDisplays(CGDirectDisplayID display) {
+    NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
+    NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+    for (NSDictionary *window in list) {
+        CGRect frame;
+        if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)window[(id)kCGWindowBounds], &frame)) continue;
+        CGDirectDisplayID under = displayAt(CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
+        if (under && under != display) [ids addObject:window[(id)kCGWindowNumber]];
+    }
+    return ids;
+}
+
+static void releaseCovers(void) {
+    for (NSNumber *cover in wallpaperCovers) releaseWindow(mainConnectionID(), cover.unsignedIntValue);
+    [wallpaperCovers removeAllObjects];
+    coversKey = nil;
+    coversShown = NO;
+}
+
+/// Makes a picture of each other display's wallpaper, at its place and level, for a zone on `display` (ordered out until a zone is held): Mission
+/// Control, made for one display only, takes the other displays' wallpapers away while it is open. Those made last stay when they show the same (the
+/// same wallpaper windows at the same places, on the same desktops), and while they are in. The pictures are windows of the window server's own
+/// (AppKit's views cannot take layers in the Dock); making them takes tens of milliseconds, so they are made when the app readies the zone.
+// shortcut: the pictures stay made between zones (a display's pixels each); release them after each zone if the Dock's memory matters.
+static void prepareCovers(CGDirectDisplayID display) {
+    if (!captureWindows || !newWindow || !newRegion || !windowContext || !setWindowLevel || !setWindowTags || !releaseWindow) return;
+    if (coversShown && display == coversDisplay) return;
+    NSMutableArray<NSDictionary *> *wallpapers = [NSMutableArray array];
+    NSMutableString *key = [NSMutableString stringWithFormat:@"%u", display];
+    NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+    for (NSDictionary *window in list) {
+        CGRect frame = CGRectZero;
+        if (![window[(id)kCGWindowOwnerName] isEqual:@"WindowManager"] || ![window[(id)kCGWindowName] isEqual:@"Wallpaper"] ||
+            !CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)window[(id)kCGWindowBounds], &frame)) continue;
+        CGDirectDisplayID under = displayAt(CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
+        if (!under || under == display) continue;
+        [wallpapers addObject:window];
+        [key appendFormat:@" %@ %@ %llu", window[(id)kCGWindowNumber], NSStringFromRect(NSRectFromCGRect(frame)), spaceOn(under)];
+    }
+    if ([key isEqualToString:coversKey]) return;
+    uint64_t began = now();
+    releaseCovers();
+    coversKey = key;
+    coversDisplay = display;
+    int connection = mainConnectionID();
+    for (NSDictionary *window in wallpapers) {
+        CGRect frame = CGRectZero;
+        CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)window[(id)kCGWindowBounds], &frame);
+        uint32_t wallpaper = [window[(id)kCGWindowNumber] unsignedIntValue], cover = 0;
+        NSArray *images = CFBridgingRelease(captureWindows(connection, &wallpaper, 1, (1 << 11) | (1 << 8)));
+        CGRect shape = CGRectMake(0, 0, frame.size.width, frame.size.height);
+        CFTypeRef region = NULL;
+        if (images.count == 0 || newRegion(&shape, &region) != kCGErrorSuccess) continue;
+        CGError made = newWindow(connection, 2, (float)frame.origin.x, (float)frame.origin.y, region, &cover);
+        CFRelease(region);
+        if (made != kCGErrorSuccess) continue;
+        uint64_t sticky = 1ULL << 11;   // on every desktop
+        setWindowTags(connection, cover, &sticky, 64);
+        setWindowLevel(connection, cover, [window[(id)kCGWindowLayer] intValue]);
+        CGContextRef context = windowContext(connection, cover, NULL);
+        if (context) {
+            CGContextDrawImage(context, shape, (__bridge CGImageRef)images[0]);
+            CGContextFlush(context);
+            CGContextRelease(context);
+        }
+        [wallpaperCovers addObject:@(cover)];
+    }
+    os_log_info(payloadLog(), "%lu wallpaper pictures made in %llu ms", (unsigned long)wallpaperCovers.count, (now() - began) / millisecond);
+}
+
+/// Puts the pictures of the other displays' wallpapers in for a zone on `display` (made now if those made ahead show something else); gives them.
+static NSArray<NSNumber *> *showCovers(CGDirectDisplayID display) {
+    prepareCovers(display);
+    int connection = mainConnectionID();
+    for (NSNumber *cover in wallpaperCovers) orderWindow(connection, cover.unsignedIntValue, 1, 0);
+    coversShown = wallpaperCovers.count > 0;
+    return [wallpaperCovers copy];
+}
+
+/// Takes the pictures out once WindowManager has made its wallpapers again, unless a zone is held by then.
+static void hideCoversLater(void) {
+    if (!coversShown) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 2), queue, ^{
+        if (heldZone || !coversShown) return;
+        for (NSNumber *cover in wallpaperCovers) orderWindow(mainConnectionID(), cover.unsignedIntValue, 0, 0);
+        coversShown = NO;
+    });
+}
+
+/// Makes the row of desktops at the top of Mission Control clear (its windows are made anew at every opening); the reveal hook keeps it from growing.
+static void hideDesktopsRow(void) {
+    if (!setWindowAlpha) return;
+    NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
+    int connection = mainConnectionID();
+    for (NSDictionary *window in list) {
+        if ([window[(id)kCGWindowOwnerName] isEqual:@"WindowManager"] && [window[(id)kCGWindowName] isEqual:@"Spaces Bar"] &&
+            [window[(id)kCGWindowAlpha] doubleValue] > 0) {
+            setWindowAlpha(connection, [window[(id)kCGWindowNumber] unsignedIntValue], 0);
+        }
+    }
+}
+
+/// Orders each of `windows` again where it stands (`order` is front to back), which changes nothing on the screens but tells WindowManager of it:
+/// with skip on it hears a window listed as out as ordered out and leaves it out of its model, else it takes it back. Waits until WindowManager has
+/// heard the last of them, the frontmost, the marker (it hears them in turn), `hearTime` at most. Gives how long that took (microseconds; 0 with none).
+static uint64_t reorderAndWait(NSArray<NSNumber *> *order, NSSet<NSNumber *> *windows) {
+    volatile KeptWindows *page = keptPage;
+    NSUInteger front = [order indexOfObjectPassingTest:^BOOL(NSNumber *wid, NSUInteger i, BOOL *stop) { return [windows containsObject:wid]; }];
+    if (!page || front == NSNotFound) return 0;
+    uint64_t began = now();
+    page->heard = 0;
+    page->marker = order[front].unsignedIntValue;
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    int connection = mainConnectionID();
+    for (NSInteger i = (NSInteger)order.count - 1; i >= 0; i--) {   // back to front
+        if (![windows containsObject:order[i]]) continue;
+        uint32_t wid = order[i].unsignedIntValue;
+        if (i + 1 < (NSInteger)order.count) orderWindow(connection, wid, 1, order[i + 1].unsignedIntValue);   // above the one behind it
+        else orderWindow(connection, wid, i > 0 ? -1 : 1, i > 0 ? order[i - 1].unsignedIntValue : 0);   // the last: below the one in front
+    }
+    for (useconds_t waited = 0; page->heard != page->marker && waited < hearTime; waited += 200) usleep(200);
+    if (page->heard != page->marker) os_log_error(payloadLog(), "WindowManager did not hear the orders within %u ms", hearTime / 1000);
+    return (now() - began) / (millisecond / 1000);
+}
+
+/// Gives windows kept out back to WindowManager: each one still on the screens is ordered again where it stands with skip off, and the screens' list
+/// keeps them until WindowManager has heard them. The file that lists them goes then: a Dock that ends on the way, or one that has not reached the
+/// pages yet (the loader shares them after it starts), finds it later.
+static void giveBack(NSSet<NSNumber *> *out) {
+    volatile KeptWindows *page = keptPage;
+    if (!page || !orderWindow) return;
+    page->skip = 0;
+    NSArray<NSNumber *> *order = windowsInOrder();
+    NSMutableSet<NSNumber *> *back = [NSMutableSet setWithArray:order];
+    [back intersectSet:out ?: [NSSet set]];
+    uint64_t heard = reorderAndWait(order, back);
+    // "keep" stays on a second longer: WindowManager lists the other displays' windows by itself only about 0.2 s after Mission Control has gone, and
+    // a list without them in between would take them off the screens (a blink). A zone held again meanwhile keeps it.
+    // shortcut: a time, not WindowManager's own list; tie it to that list if a window closed or minimized in that second shows up.
+    // The file goes with it: a Dock that ends meanwhile leaves it for the next one to give back.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), queue, ^{
+        if (heldZone || !keptPage) return;
+        keptPage->keep = 0;
+        [NSFileManager.defaultManager removeItemAtPath:keptFile() error:nil];
+    });
+    os_log_info(payloadLog(), "%lu windows given back, heard in %llu us", (unsigned long)back.count, heard);
+}
+
+static void lookAtZone(void);
+
+/// The windows dimmed for the search of a layout's Mission Control: by window, the alpha it had, then where its fade started, goes and began.
+static NSMutableDictionary<NSNumber *, NSArray<NSNumber *> *> *dimmed;
+static dispatch_source_t dimFade;
+
+static NSString *dimmedFile(void) {
+    return [keptFile().stringByDeletingLastPathComponent stringByAppendingPathComponent:@"zone-dimmed"];
+}
+
+static void stepDim(void) {
+    BOOL moving = NO;
+    for (NSNumber *wid in dimmed.allKeys) {
+        NSArray<NSNumber *> *d = dimmed[wid];
+        double p = MIN(1.0, (now() - d[3].unsignedLongLongValue) / (150.0 * millisecond));
+        setWindowAlpha(mainConnectionID(), wid.unsignedIntValue, d[1].floatValue + (d[2].floatValue - d[1].floatValue) * (float)(p * (2 - p)));
+        if (p < 1) moving = YES;
+        else if (d[2].floatValue == d[0].floatValue) [dimmed removeObjectForKey:wid];
+    }
+    if (moving) return;
+    dispatch_source_cancel(dimFade);
+    dimFade = nil;
+    if (!dimmed.count) [NSFileManager.defaultManager removeItemAtPath:dimmedFile() error:nil];
+}
+
+/// These are dimmed to 0.3 of what they were, and no others.
+static void dimWindows(NSSet<NSNumber *> *wanted) {
+    if (!setWindowAlpha || !getWindowAlpha) return;
+    if (!dimmed) dimmed = [NSMutableDictionary dictionary];
+    NSMutableSet<NSNumber *> *all = [NSMutableSet setWithArray:dimmed.allKeys];
+    [all unionSet:wanted];
+    if (!all.count) return;
+    for (NSNumber *wid in all) {
+        float current = 1;
+        if (getWindowAlpha(mainConnectionID(), wid.unsignedIntValue, &current) != kCGErrorSuccess) { [dimmed removeObjectForKey:wid]; continue; }
+        NSNumber *before = dimmed[wid].firstObject ?: @(current);
+        float goal = [wanted containsObject:wid] ? before.floatValue * 0.3f : before.floatValue;
+        dimmed[wid] = @[before, @(current), @(goal), @(now())];
+    }
+    // For a Dock that ends on the way: window and the alpha it had.
+    NSMutableString *record = [NSMutableString string];
+    for (NSNumber *wid in dimmed) [record appendFormat:@"%@ %@\n", wid, dimmed[wid].firstObject];
+    [record writeToFile:dimmedFile() atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    if (dimFade) return;
+    dimFade = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+    dispatch_source_set_timer(dimFade, DISPATCH_TIME_NOW, NSEC_PER_SEC / 60, 0);
+    dispatch_source_set_event_handler(dimFade, ^{ stepDim(); });
+    dispatch_resume(dimFade);
+}
+
+static void dimAsked(void) {
+    NSString *path = [keptFile().stringByDeletingLastPathComponent stringByAppendingPathComponent:@"dim"];
+    NSString *content = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    NSMutableSet<NSNumber *> *wanted = [NSMutableSet set];
+    for (NSString *word in [content componentsSeparatedByString:@" "]) if (heldZone && word.longLongValue) [wanted addObject:@(word.longLongValue)];
+    dimWindows(wanted);
+}
+
+/// The display a layout's Mission Control is to be made on alone: the only one not showing a full screen app, when another does (its windows would be
+/// kept out of the model, which empties and leaves its desktop); else 0, every display.
+// shortcut: with two or more such displays beside a full screen one, all are taken; the loader's codes keep one display only.
+static CGDirectDisplayID onlyDisplayBesideFullScreen(void) {
+    if (!managedDisplaySpaces) return 0;
+    NSMutableArray<NSString *> *plain = [NSMutableArray array];
+    BOOL fullScreen = NO;
+    for (NSDictionary *managed in CFBridgingRelease(managedDisplaySpaces(mainConnectionID()))) {
+        if ([managed[@"Current Space"][@"type"] intValue] == 4) fullScreen = YES;
+        else if (managed[@"Display Identifier"]) [plain addObject:managed[@"Display Identifier"]];
+    }
+    if (!fullScreen) return 0;
+    CGDirectDisplayID displays[16], found = 0;
+    uint32_t count = 0, matches = 0;
+    if (CGGetActiveDisplayList(16, displays, &count) != kCGErrorSuccess) return 0;
+    for (uint32_t i = 0; i < count; i++) {
+        CFUUIDRef uuid = CGDisplayCreateUUIDFromDisplayID(displays[i]);
+        if (!uuid) continue;
+        NSString *text = CFBridgingRelease(CFUUIDCreateString(NULL, uuid));
+        CFRelease(uuid);
+        if ([plain containsObject:text]) { found = displays[i]; matches++; }
+    }
+    return matches == 1 ? found : 0;
+}
+
+/// The zones of a layout's request (its first line: "layout", then x y width height for each), or none for a single zone's.
+static NSArray<NSString *> *layoutZones(NSString *content) {
+    NSArray<NSString *> *words = [[content componentsSeparatedByString:@"\n"].firstObject componentsSeparatedByString:@" "];
+    if (![words.firstObject isEqual:@"layout"] || words.count < 5 || (words.count - 1) % 4 != 0 || (words.count - 1) / 4 > zoneCapacity) return @[];
+    return [words subarrayWithRange:NSMakeRange(1, words.count - 1)];
+}
+
+/// Holds the zone `content` describes (the lines the app wrote: its frame, the windows it shows, the app's colour): every other window of its display
+/// is kept out of Mission Control where it stands, those of the other displays are left as they are (only put back into the screens' list), and the
+/// area is turned on once WindowManager has heard it all; `awake` opens Mission Control. A zone held already makes way for it in the same step, the
+/// area on: only the windows that change sides are ordered again. Gives whether the zone is held. A layout's request holds every zone of it at once,
+/// on every display: no display or desktop is left out.
+static BOOL holdZone(NSString *content, BOOL awake) {
+    volatile ZoneArea *area = areaPage;
+    volatile KeptWindows *page = keptPage;
+    NSArray<NSString *> *lines = [content componentsSeparatedByString:@"\n"];
+    NSArray<NSString *> *layout = layoutZones(content);
+    NSArray<NSString *> *frame = layout.count ? @[] : zoneFrame(content);
+    if (!area || !page || !orderWindow || !owner || (frame.count != 4 && !layout.count) || lines.count < 2) return NO;
+    uint64_t began = now();
+    NSMutableSet<NSNumber *> *shown = [NSMutableSet set];
+    for (NSString *word in [lines[1] componentsSeparatedByString:@" "]) if (word.longLongValue) [shown addObject:@(word.longLongValue)];
+    NSArray<NSNumber *> *all = windowsInOrder();
+    NSArray<NSNumber *> *order = [all subarrayWithRange:NSMakeRange(0, MIN(all.count, (NSUInteger)keptCapacity))];
+    // The windows of the other displays are left alone: one taken out of WindowManager's model would empty its desktop (a full screen app's is
+    // then hidden and left), and Mission Control is not made there anyway.
+    CGDirectDisplayID zoneDisplay = layout.count ? onlyDisplayBesideFullScreen() : displayAt(zoneCentre(frame));
+    NSSet<NSNumber *> *elsewhere = windowsOnOtherDisplays(zoneDisplay, order);
+    NSMutableSet<NSNumber *> *out = [NSMutableSet setWithArray:order];
+    [out minusSet:shown];
+    [out minusSet:elsewhere];
+    NSString *record = [[out.allObjects componentsJoinedByString:@" "] stringByAppendingString:@"\n"];
+    if (![record writeToFile:keptFile() atomically:YES encoding:NSUTF8StringEncoding error:nil]) return NO;
+    // The other displays' windows are only put back into the screens' list (WindowManager leaves them out of it), never ordered; their
+    // wallpaper and desktop, which are not in the order, go at the back.
+    if (!zoneDisplay && coversShown) {   // a zone held before this one put them in
+        for (NSNumber *cover in wallpaperCovers) orderWindow(mainConnectionID(), cover.unsignedIntValue, 0, 0);
+        coversShown = NO;
+    }
+    NSArray<NSNumber *> *otherDisplays = !zoneDisplay ? @[] : [showCovers(zoneDisplay) arrayByAddingObjectsFromArray:allWindowsOnOtherDisplays(zoneDisplay)];
+    NSMutableArray<NSNumber *> *listed = [order mutableCopy];
+    for (NSNumber *wid in otherDisplays) if (![listed containsObject:wid] && listed.count < keptCapacity) [listed addObject:wid];
+    NSMutableSet<NSNumber *> *untouched = [NSMutableSet setWithArray:otherDisplays];
+    [untouched unionSet:elsewhere];
+    if (layout.count) {   // an empty frame far from every display: the frame function gives each display its own
+        area->x = area->y = -1e9; area->width = area->height = 0;
+        for (NSUInteger i = 0; i < layout.count; i++) area->zones[i / 4][i % 4] = layout[i].doubleValue;
+    } else {
+        area->x = frame[0].doubleValue; area->y = frame[1].doubleValue; area->width = frame[2].doubleValue; area->height = frame[3].doubleValue;
+    }
+    // A layout's fourth line: the zone of each window of the second, in its order.
+    NSArray<NSString *> *members = layout.count && lines.count > 3 ? [lines[3] componentsSeparatedByString:@" "] : @[];
+    NSArray<NSString *> *listedIds = [lines[1] componentsSeparatedByString:@" "];
+    NSMutableDictionary<NSNumber *, NSNumber *> *zoneOfWindow = [NSMutableDictionary dictionary];
+    for (NSUInteger i = 0; i < members.count && i < listedIds.count; i++) zoneOfWindow[@(listedIds[i].longLongValue)] = @(members[i].intValue);
+    if (!standing || !missionControlShows()) standing = [NSMutableDictionary dictionary];
+    // A layout's fifth line: where windows that moved stand now (window, x, y, width, height each).
+    NSArray<NSString *> *moved = layout.count && lines.count > 4 ? [lines[4] componentsSeparatedByString:@" "] : @[];
+    for (NSUInteger i = 0; i + 4 < moved.count; i += 5)
+        standing[@(moved[i].longLongValue)] = CFBridgingRelease(CGRectCreateDictionaryRepresentation(
+            CGRectMake(moved[i + 1].doubleValue, moved[i + 2].doubleValue, moved[i + 3].doubleValue, moved[i + 4].doubleValue)));
+    uint32_t windows = 0, tags = 0;
+    volatile TaggedWindows *tagged = (volatile TaggedWindows *)((volatile char *)area + taggedAt);
+    // All windows, not those on screen only: one out of sight for a moment (two scrolls in quick turn) would lose its zone.
+    NSArray *infos = !members.count ? @[] : CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID));
+    for (NSDictionary *info in infos) {
+        NSNumber *wid = info[(id)kCGWindowNumber] ?: @0, *zone = zoneOfWindow[wid];
+        if (zone && !standing[wid]) standing[wid] = info[(id)kCGWindowBounds];
+        CGRect bounds;
+        if (!zone || windows >= windowCapacity || !CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)standing[wid], &bounds)) continue;
+        area->windows[windows].x = bounds.origin.x;
+        area->windows[windows].y = bounds.origin.y;
+        area->windows[windows].w = bounds.size.width;
+        area->windows[windows].h = bounds.size.height;
+        area->windows[windows++].zone = zone.unsignedIntValue;
+        // Every window, by its number: WindowManager may still have a moved window where it stood, which says nothing of its zone.
+        if (tags >= taggedCapacity) continue;
+        tagged->windows[tags].window = wid.unsignedIntValue;
+        tagged->windows[tags++].tag = zone.unsignedIntValue + 1;
+    }
+    area->windowCount = windows;
+    tagged->count = tags;
+    area->matched = 0;
+    area->zoneCount = (uint32_t)(layout.count / 4);
+    // The windows that change sides: out now and not before, or the other way (one that left the screens needs nothing).
+    NSMutableSet<NSNumber *> *changed = [out mutableCopy];
+    if (heldOut) {
+        [changed minusSet:heldOut];
+        NSMutableSet<NSNumber *> *back = [heldOut mutableCopy];
+        [back minusSet:out];
+        [back intersectSet:[NSSet setWithArray:order]];
+        [changed unionSet:back];
+    } else {
+        page->keep = 0;
+        page->skip = 0;
+    }
+    // A zone held already has its list written over in place, the count last: nothing it keeps is let go meanwhile.
+    for (NSUInteger i = 0; i < listed.count; i++) {
+        page->windows[i].window = listed[i].unsignedIntValue;
+        page->windows[i].kept = [out containsObject:listed[i]] ? keptOut : [untouched containsObject:listed[i]] ? keptInSight : 0;
+    }
+    page->count = (uint32_t)listed.count;
+    page->skip = 1;
+    page->keep = 1;
+    uint64_t heard = reorderAndWait(order, changed);
+    // A layout's zones that moved, or windows that changed zones: WindowManager lays them out again when the windows it shows change, so the
+    // windows that changed zones leave and come back, else one whose zone is on no display (nothing of it is seen).
+    if (heldZone && layout.count) {
+        NSArray<NSString *> *before = [heldZone componentsSeparatedByString:@"\n"];
+        NSMutableDictionary<NSString *, NSString *> *zoneBefore = [NSMutableDictionary dictionary];
+        NSArray<NSString *> *ids = before.count > 3 ? [before[1] componentsSeparatedByString:@" "] : @[], *of = before.count > 3 ? [before[3] componentsSeparatedByString:@" "] : @[];
+        for (NSUInteger i = 0; i < ids.count && i < of.count; i++) zoneBefore[ids[i]] = of[i];
+        NSMutableIndexSet *again = [NSMutableIndexSet indexSet];
+        NSUInteger unseen = NSNotFound;
+        for (NSUInteger i = 0; i < listed.count; i++) {
+            NSNumber *zone = zoneOfWindow[listed[i]];
+            if (!zone || zone.unsignedIntegerValue * 4 + 3 >= layout.count) continue;
+            if (![zoneBefore[listed[i].stringValue] isEqual:zone.stringValue]) [again addIndex:i];
+            NSUInteger at = zone.unsignedIntegerValue * 4;
+            CGRect rect = CGRectMake(layout[at].doubleValue, layout[at + 1].doubleValue, layout[at + 2].doubleValue, layout[at + 3].doubleValue);
+            uint32_t displays = 0;
+            if (CGGetDisplaysWithRect(CGRectInset(rect, 1, 1), 0, NULL, &displays) == kCGErrorSuccess && !displays) unseen = i;
+        }
+        if (!again.count && unseen != NSNotFound) [again addIndex:unseen];
+        NSMutableSet<NSNumber *> *back = [NSMutableSet set];
+        [again enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) { page->windows[i].kept = keptOut; [back addObject:listed[i]]; }];
+        reorderAndWait(order, back);
+        [again enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) { page->windows[i].kept = 0; }];
+        reorderAndWait(order, back);
+    }
+    uint32_t count = 0;
+    for (NSNumber *wid in untouched) if (count < untouchedCapacity) area->untouched[count++] = wid.unsignedIntValue;
+    area->untouchedCount = count;
+    NSArray<NSString *> *accent = lines.count > 2 ? [lines[2] componentsSeparatedByString:@" "] : @[];
+    if (accent.count == 4) {
+        double red = accent[0].doubleValue, green = accent[1].doubleValue, blue = accent[2].doubleValue, alpha = accent[3].doubleValue;
+        // shortcut: the colour made before is left (a few bytes) when the app's colour changes; release it if that happens often.
+        if (red != area->red || green != area->green || blue != area->blue || alpha != area->alpha) area->color = 0;
+        area->red = red; area->green = green; area->blue = blue; area->alpha = alpha;
+    }
+    area->display = zoneDisplay;
+    area->space = spaceOn(zoneDisplay);   // 0 for a layout: every desktop on the screens
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    area->on = 1;
+    BOOL replaced = heldZone != nil;
+    heldZone = content;
+    heldOut = out;
+    zoneSeen = NO;
+    zoneAwake = awake;
+    zoneAskedAt = now();
+    if (awake) dispatch_async(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
+    if (!zoneWatch) {
+        zoneWatch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+        dispatch_source_set_timer(zoneWatch, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 30), NSEC_PER_SEC / 30, NSEC_PER_SEC / 300);
+        dispatch_source_set_event_handler(zoneWatch, ^{ lookAtZone(); });
+        dispatch_resume(zoneWatch);
+    }
+    setHeld(YES);
+    os_log_info(payloadLog(), "zone held%s in %llu us: %lu windows out, %lu ordered again, heard in %llu us", replaced ? " in place of another" : "",
+                (now() - began) / (millisecond / 1000), (unsigned long)out.count, (unsigned long)changed.count, heard);
+    return YES;
+}
+
+/// Gives the windows of the zone held back to WindowManager and turns the area off, unless the gate let a call through meanwhile (its gesture's end
+/// needs the area: the next look tries again). `why` goes to the log.
+static void releaseZone(const char *why) {
+    volatile ZoneArea *area = areaPage;
+    if (area) {
+        area->on = 0;
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);   // the gate writes its time, then reads "on": one of the two sees the other
+        if (gestureMayGoOn(area)) { area->on = 1; return; }
+    }
+    if (zoneWatch) { dispatch_source_cancel(zoneWatch); zoneWatch = nil; }
+    uint64_t sinceCall = area ? (now() - area->gestureAt) / millisecond : 0, sinceLift = (now() - liftedAt) / millisecond;
+    dimWindows([NSSet set]);
+    giveBack(heldOut);
+    heldZone = nil;
+    heldOut = nil;
+    hideCoversLater();
+    setHeld(NO);
+    os_log_info(payloadLog(), "zone let go (%{public}s), %llu ms after the gate's last call, %llu ms after the lift", why, sinceCall, sinceLift);
+}
+
+/// Looked at thirty times a second while a zone is held: the row of desktops is made clear as soon as its Mission Control shows; once that has gone
+/// (or did not come), with no gesture that may still get calls, the zone is let go.
+static void lookAtZone(void) {
+    volatile ZoneArea *area = areaPage;
+    if (!heldZone || !area) { releaseZone("no zone"); return; }
+    BOOL shows = missionControlShows();
+    hideDesktopsRow();   // also before the shield shows: the row is there already while the fingers still move it
+    if (shows) {
+        if (!zoneSeen) os_log_info(payloadLog(), "the zone's Mission Control shows, %llu ms after the zone was held", (now() - zoneAskedAt) / millisecond);
+        if (!zoneSeen && area->zoneCount) os_log_info(payloadLog(), "layout: %u zones, %u windows listed, %u told by their frames", area->zoneCount, area->windowCount, area->matched);
+        zoneSeen = YES;
+        zoneAwake = NO;
+        return;
+    }
+    if (gestureMayGoOn(area)) return;
+    // Asked for, or begun by the fingers (and still the zone the app readies): it is on its way for a moment, seen once it stands still.
+    uint64_t since = MAX(zoneAskedAt, MAX(area->gestureAt, liftedAt));
+    if (!zoneSeen && now() - since < showTime && (zoneAwake || [heldZone isEqualToString:preparedZone])) return;
+    releaseZone(zoneSeen ? "closed" : "did not show");
+}
+
+/// What an earlier Dock kept out and did not give back (its file lists it); a Mission Control it left open goes first: it would lay the windows out
+/// as they come back.
+static void giveBackLeftovers(void) {
+    if (areaPage) areaPage->on = 0;
+    if (!dimmed.count && setWindowAlpha) {
+        NSString *left = [NSString stringWithContentsOfFile:dimmedFile() encoding:NSUTF8StringEncoding error:nil];
+        for (NSString *line in [left componentsSeparatedByString:@"\n"]) {
+            NSArray<NSString *> *words = [line componentsSeparatedByString:@" "];
+            if (words.count == 2) setWindowAlpha(mainConnectionID(), (uint32_t)words[0].longLongValue, words[1].floatValue);
+        }
+        if (left) [NSFileManager.defaultManager removeItemAtPath:dimmedFile() error:nil];
+    }
+    NSString *record = [NSString stringWithContentsOfFile:keptFile() encoding:NSUTF8StringEncoding error:nil];
+    if (!record || !keptPage) return;
+    if (missionControlShows() && dockNotification) dispatch_sync(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
+    NSMutableSet<NSNumber *> *out = [NSMutableSet set];
+    for (NSString *word in [record componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]) {
+        if (word.longLongValue) [out addObject:@(word.longLongValue)];
+    }
+    giveBack(out);
+}
+
+/// The app asks the zone's Mission Control to close (the shortcut, two fingers down): the notification that opens it closes it too.
+static void closeZone(void) {
+    if (!heldZone || !dockNotification || !missionControlShows()) return;
+    dispatch_async(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
+}
+
+/// The app readied a zone for the gesture (the prepared file, empty for none): the pictures it needs are made now, so holding it takes no time. A zone
+/// still held with no Mission Control on screen (the area stays on while a gesture may end) makes way for it at once, unless its own was asked for and
+/// is on its way: the gate lets the next gesture through for the zone held, so that must be the one readied now.
+static void prepareZone(void) {
+    NSString *content = [NSString stringWithContentsOfFile:preparedFile() encoding:NSUTF8StringEncoding error:nil];
+    preparedZone = content.length ? content : nil;
+    NSArray<NSString *> *frame = zoneFrame(preparedZone);
+    BOOL layout = layoutZones(preparedZone).count > 0;   // a layout's: every display, no covers
+    if ((frame.count != 4 && !layout) || !owner || missionControlShows()) return;   // (a Mission Control takes the wallpapers away)
+    if (!heldZone) { if (!layout) prepareCovers(displayAt(zoneCentre(frame))); }
+    else if (!zoneAwake && ![heldZone isEqualToString:preparedZone]) holdZone(preparedZone, NO);
+}
+
+/// The gate heard a gesture begin with the area off (it drops the calls until the area is on): the zone the app readied is held, if the pointer is on
+/// it (a layout's needs no pointer) and no Mission Control is open (F3 or a hot corner opened the system's own: the gesture stays dropped).
+static void gestureBegan(void) {
+    volatile ZoneArea *area = areaPage;
+    if (!area || heldZone) return;
+    uint64_t heardAfter = (now() - area->gestureAt) / (millisecond / 1000);
+    NSArray<NSString *> *frame = zoneFrame(preparedZone);
+    CGEventRef event = CGEventCreate(NULL);
+    CGPoint pointer = event ? CGEventGetLocation(event) : CGPointZero;
+    if (event) CFRelease(event);
+    BOOL pointed = layoutZones(preparedZone).count || (frame.count == 4 && CGRectContainsPoint(CGRectMake(frame[0].doubleValue, frame[1].doubleValue, frame[2].doubleValue, frame[3].doubleValue), pointer));
+    const char *why = !owner ? "no app" : !pointed ? "the pointer is on no zone readied" : missionControlShows() ? "a Mission Control is open" : NULL;
+    if (why) { os_log_info(payloadLog(), "gesture heard %llu us after the gate's call, no zone: %{public}s", heardAfter, why); return; }
+    os_log_info(payloadLog(), "gesture heard %llu us after the gate's call", heardAfter);
+    holdZone(preparedZone, NO);
+}
+
+/// The app asked for the zone's Mission Control (the zone file): the zone is held and Mission Control opened; the zone held already is only opened,
+/// unless that is on its way. The app hears the answer either way (`setHeld`).
+static void exposeZone(void) {
+    NSString *content = [NSString stringWithContentsOfFile:zoneFile() encoding:NSUTF8StringEncoding error:nil];
+    if (missionControlShows()) {   // the system's own or the zone's open already; the layout's open one takes the zones of its next screen
+        if (heldZone && layoutZones(content).count && layoutZones(heldZone).count && ![content isEqualToString:heldZone]) holdZone(content, NO);
+        else setHeld(heldZone != nil);
+        return;
+    }
+    if (heldZone && [content isEqualToString:heldZone]) {
+        if (!zoneAwake && dockNotification) {
+            zoneAwake = YES;
+            zoneSeen = NO;
+            zoneAskedAt = now();
+            dispatch_async(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
+        }
+        return;
+    }
+    if (!holdZone(content, YES)) setHeld(heldZone != nil);
 }
 
 __attribute__((constructor)) static void start(void) {
@@ -254,23 +966,75 @@ __attribute__((constructor)) static void start(void) {
         void *skyLight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW);
         if (!skyLight) return;
         mainConnectionID = (MainConnectionIDFunction)dlsym(skyLight, "SLSMainConnectionID");
-        getWindowTags = (GetWindowTagsFunction)dlsym(skyLight, "SLSGetWindowTags");
+        setWindowWarp = (SetWindowWarpFunction)dlsym(skyLight, "SLSSetWindowWarp");
+        moveWindow = (MoveWindowFunction)dlsym(skyLight, "SLSMoveWindow");
+        disableUpdate = (UpdatesFunction)dlsym(skyLight, "SLSDisableUpdate");
+        reenableUpdate = (UpdatesFunction)dlsym(skyLight, "SLSReenableUpdate");
+        transactionCreate = (TransactionCreateFunction)dlsym(skyLight, "SLSTransactionCreate");
+        transactionSetWindowWarp = (TransactionSetWindowWarpFunction)dlsym(skyLight, "SLSTransactionSetWindowWarp");
+        transactionCommit = (TransactionCommitFunction)dlsym(skyLight, "SLSTransactionCommit");
+        orderWindow = (OrderWindowFunction)dlsym(skyLight, "SLSOrderWindow");
+        setWindowAlpha = (SetWindowAlphaFunction)dlsym(skyLight, "SLSSetWindowAlpha");
+        getWindowAlpha = (GetWindowAlphaFunction)dlsym(skyLight, "SLSGetWindowAlpha");
+        currentSpace = (CurrentSpaceFunction)dlsym(skyLight, "SLSManagedDisplayGetCurrentSpace");
+        managedDisplaySpaces = (ManagedDisplaySpacesFunction)dlsym(skyLight, "SLSCopyManagedDisplaySpaces");
+        spacesForWindows = (SpacesForWindowsFunction)dlsym(skyLight, "SLSCopySpacesForWindows");
+        captureWindows = (CaptureWindowsFunction)dlsym(skyLight, "SLSHWCaptureWindowList");
+        newRegion = (NewRegionFunction)dlsym(skyLight, "CGSNewRegionWithRect");
+        newWindow = (NewWindowFunction)dlsym(skyLight, "SLSNewWindow");
+        windowContext = (WindowContextFunction)dlsym(skyLight, "SLWindowContextCreate");
+        setWindowLevel = (SetWindowLevelFunction)dlsym(skyLight, "SLSSetWindowLevel");
         setWindowTags = (SetWindowTagsFunction)dlsym(skyLight, "SLSSetWindowTags");
-        clearWindowTags = (ClearWindowTagsFunction)dlsym(skyLight, "SLSClearWindowTags");
-        invalidateWindowShadow = (InvalidateWindowShadowFunction)dlsym(skyLight, "SLSInvalidateWindowShadow");
-        if (!mainConnectionID || !getWindowTags || !setWindowTags || !clearWindowTags) return;
-        queue = dispatch_queue_create("PaneFlip.dockPayload", DISPATCH_QUEUE_SERIAL);
+        releaseWindow = (ReleaseWindowFunction)dlsym(skyLight, "SLSReleaseWindow");
+        dockNotification = (DockNotificationFunction)dlsym(RTLD_DEFAULT, "CoreDockSendNotification");
+        if (!mainConnectionID || !setWindowWarp) return;
+        queue = dispatch_queue_create("PaneFlip.dockPayload", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
         writeLoaded();
         dispatch_async(queue, ^{
-            loadJournal();
+            warped = [NSMutableSet set];
+            wallpaperCovers = [NSMutableArray array];
+            readOwner();
+            // The owner is looked at twice a second: when it ends, its warps go, and its zone (the pictures too, once they are out).
             timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
             dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), tickNanoseconds, NSEC_PER_SEC / 10);
-            dispatch_source_set_event_handler(timer, ^{ tick(); });
+            dispatch_source_set_event_handler(timer, ^{
+                BOOL alive = readOwner();
+                readZoneOnly();
+                if (alive) return;
+                clearAllWarps();
+                preparedZone = nil;
+                if (heldZone) releaseZone("no app");
+                else if (!coversShown && wallpaperCovers.count) releaseCovers();
+            });
             dispatch_resume(timer);
-            // The app moved windows (a scroll, a switch): the window server may have given them their shadows back; tag them again now, not at the next tick.
-            static int retagToken;
-            notify_register_dispatch("dev.paneflip.dockPayload.retag", &retagToken, queue, ^(int token) { tick(); });
-            logMessage([NSString stringWithFormat:@"started in Dock (pid %d)", getpid()]);
+            static int warpToken;
+            notify_register_dispatch("dev.paneflip.dockPayload.warp", &warpToken, queue, ^(int token) { applyWarps(); });
+            static int landToken;
+            notify_register_dispatch("dev.paneflip.dockPayload.land", &landToken, queue, ^(int token) { landWarps(); });
+            static int zoneToken;
+            notify_register_dispatch("dev.paneflip.dockPayload.zone", &zoneToken, queue, ^(int token) { exposeZone(); });
+            static int closeToken, prepareToken, dimToken;
+            notify_register_dispatch("dev.paneflip.dockPayload.dim", &dimToken, queue, ^(int token) { dimAsked(); });
+            notify_register_dispatch("dev.paneflip.dockPayload.zoneClose", &closeToken, queue, ^(int token) { closeZone(); });
+            notify_register_dispatch("dev.paneflip.dockPayload.zonePrepare", &prepareToken, queue, ^(int token) { prepareZone(); });
+            static int gestureToken;
+            notify_register_dispatch("dev.paneflip.dockPayload.gesture", &gestureToken, queue, ^(int token) { gestureBegan(); });
+            notify_register_dispatch("dev.paneflip.fingers", &fingersToken, queue, ^(int token) { if (fingersDown()) touchedAt = now(); else liftedAt = now(); });
+            notify_register_check("dev.paneflip.dockPayload.zoneHeld", &heldToken);
+            notify_register_dispatch("dev.paneflip.zoneOnlyGesture", &zoneOnlyToken, queue, ^(int token) { readZoneOnly(); });
+            // What an earlier Dock kept out and did not give back: now, and again once the loader has shared the pages with this Dock.
+            static int areaToken;
+            notify_register_dispatch("dev.paneflip.dockPayload.area", &areaToken, queue, ^(int token) {
+                readPages();
+                readZoneOnly();
+                if (!heldZone) giveBackLeftovers();
+            });
+            readPages();
+            readZoneOnly();
+            giveBackLeftovers();
+            prepareZone();
+            setHeld(NO);
+            os_log_info(payloadLog(), "started in Dock (pid %d)", getpid());
         });
     }
 }

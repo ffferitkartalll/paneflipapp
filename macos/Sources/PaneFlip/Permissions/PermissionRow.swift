@@ -18,7 +18,7 @@ struct PermissionRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(item.permission.detail).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)   // wrap, never truncate
-                if !item.granted {
+                if !item.granted, item.permission.isGrantedInSettings {
                     Button("Open System Settings", action: onOpenSettings)
                         .buttonStyle(.link)
                         .font(.callout)
@@ -32,7 +32,7 @@ struct PermissionRow: View {
                     .foregroundStyle(.green)
                     .labelStyle(.titleAndIcon)
                     .fixedSize()
-            } else {
+            } else if item.permission.isGrantedInSettings {
                 Button("Grant Access", action: onGrant)
                     .buttonStyle(.glass)
                     .fixedSize()

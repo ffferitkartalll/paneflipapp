@@ -3,5 +3,5 @@ import Foundation
 import PaneFlipCore
 
 extension StripScroller {
-    enum Phase { case waiting, covering, gliding, landing }
+    enum Phase { case covering, gliding, landing }
 }
