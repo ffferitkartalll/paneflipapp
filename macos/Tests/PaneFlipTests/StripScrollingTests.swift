@@ -81,6 +81,12 @@ final class StripScrollingTests: XCTestCase {
     /// Past the time the pictures take to go (asked after the windows have been put).
     private func settle() { RunLoop.current.run(until: Date().addingTimeInterval(0.15)) }
 
+    /// Until the stage has been told to finish `count` times (a slow machine takes longer than `settle` waits), at most three seconds.
+    private func settle(untilFinished count: Int) {
+        let limit = Date().addingTimeInterval(3)
+        while stage.finished < count, Date() < limit { RunLoop.current.run(until: Date().addingTimeInterval(0.02)) }
+    }
+
     /// A screen with nothing placed on it: no window in any zone.
     private func emptyTheZones() {
         for stack in coordinator.stacks.values {
@@ -631,7 +637,7 @@ final class StripScrollingTests: XCTestCase {
         scroller.scroll(toward: .right)
         XCTAssertTrue(coordinator.isScrolling, "gliding")
         run(60)
-        settle()
+        settle(untilFinished: 1)
         XCTAssertEqual(viewport.offset(for: key), 250)
         XCTAssertFalse(coordinator.isScrolling)
         XCTAssertEqual(windows.frames[3]?.minX, -250, "the front window stands in its zone")
