@@ -30,6 +30,8 @@ final class StripScroller {
     private let reduceMotion: () -> Bool
     private let isBusy: () -> Bool
     private var scrolling: Scrolling?
+    /// No scroll is under way, its landing included.
+    var isAtRest: Bool { scrolling == nil }
     /// Called when a scroll is over and the windows are in their places.
     var onRest: (() -> Void)?
     /// A glide of the layout begins or is given a new aim: the screen, how far it goes (from, to: layout offsets; from is nil when it goes on from where it is).

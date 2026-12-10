@@ -616,4 +616,80 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(coordinator.focusedZoneID, right)
         XCTAssertEqual(windows.raised.last, 2)
     }
+
+    private let slideRect = CGRect(x: 100, y: 0, width: 200, height: 100)
+    private let slideEdge = CGRect(x: -199, y: 0, width: 200, height: 100)
+    private let warps = FakeWindowWarps()
+
+    /// A zone with window 2 in front and window 1 waiting at the left edge.
+    private func slidingZone(allowed: Bool = true) -> UUID {
+        let zone = UUID()
+        coordinator.apply(plan: [zone: PlannedZone(rect: slideRect, waitingLeft: slideEdge, waitingRight: slideEdge)])
+        coordinator.snap(.fake(1), into: zone)
+        coordinator.snap(.fake(2), into: zone)
+        windows.setFrame(slideEdge, of: .fake(1))
+        windows.setFrame(slideRect, of: .fake(2))
+        let screen = ScreenInfo(key: "1", name: "1", size: CGSize(width: 1000, height: 600), cocoaFrame: CGRect(x: 0, y: 0, width: 1000, height: 600),
+                                cocoaVisibleFrame: CGRect(x: 0, y: 0, width: 1000, height: 600), axVisible: CGRect(x: 0, y: 0, width: 1000, height: 600))
+        coordinator.slide = ZoneSlide(warps: warps, frames: { [windows] ids in windows!.frames.filter { ids.contains($0.key) } }, screen: { _ in screen },
+                                      metronome: { _, _ in }, isAllowed: { allowed })
+        return zone
+    }
+
+    private var warped: Set<CGWindowID> { Set((warps.last ?? []).map(\.window)) }
+
+    func testBringingAnotherWindowForwardSlidesBoth() {
+        let zone = slidingZone()
+        coordinator.select(1, in: coordinator.stacks[zone]!)
+        XCTAssertEqual(warped, [1, 2])
+        XCTAssertEqual(windows.frames[1], slideEdge, "the payload moves them, not a window call")
+        coordinator.apply(plan: [zone: PlannedZone(rect: slideRect, waitingLeft: slideEdge, waitingRight: slideEdge)])
+        XCTAssertEqual(windows.frames[1], slideEdge, "left alone while it slides")
+    }
+
+    func testTheFrontWindowGoneSlidesOnlyTheComingOne() {
+        _ = slidingZone()
+        coordinator.removeFromStack(window: 2)
+        XCTAssertEqual(warped, [1])
+    }
+
+    func testADeclinedSlideAndAScrollPlaceAsBefore() {
+        let zone = slidingZone(allowed: false)
+        coordinator.select(1, in: coordinator.stacks[zone]!)
+        XCTAssertEqual(windows.frames[1], slideRect)
+        XCTAssertEqual(windows.frames[2], slideEdge)
+        coordinator.isScrolling = true
+        coordinator.select(2, in: coordinator.stacks[zone]!)
+        XCTAssertEqual(windows.frames[2], slideRect)
+        XCTAssertTrue(warps.sent.isEmpty)
+    }
+
+    /// Chosen in Mission Control (a click, Return): the system brings it forward while it is open. It takes its zone at once, the focus read later slides
+    /// nothing, and the very next change of window slides again.
+    func testAChoiceInMissionControlDoesNotSlideAndTheNextChangeDoes() {
+        _ = slidingZone()
+        windows.frontToBack = [2, 1]
+        coordinator.exposesZone = true
+        windows.frontToBack = [1, 2]
+        coordinator.exposesZone = false
+        XCTAssertEqual(windows.frames[1], slideRect)
+        XCTAssertEqual(windows.frames[2], slideEdge)
+        windows.focused = .fake(1)
+        coordinator.followFocus()
+        XCTAssertTrue(warps.sent.isEmpty)
+        windows.focused = .fake(2)   // Command+Tab at once
+        coordinator.followFocus()
+        XCTAssertEqual(warped, [1, 2])
+    }
+
+    func testMissionControlClosedWithoutAChoiceHoldsNothingBack() {
+        _ = slidingZone()
+        windows.frontToBack = [2, 1]
+        coordinator.exposesZone = true
+        coordinator.exposesZone = false
+        XCTAssertEqual(windows.frames[1], slideEdge)
+        windows.focused = .fake(1)
+        coordinator.followFocus()
+        XCTAssertEqual(warped, [1, 2])
+    }
 }

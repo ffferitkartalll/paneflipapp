@@ -52,6 +52,16 @@ final class StackCoordinator {
     /// The margin the layout of the screen that holds a zone keeps round the screen's edges.
     var edgeMarginOf: (CGRect) -> CGFloat = { _ in 0 }
     var glide: WindowGlide?
+    /// Another window coming to the front of a zone slides in from the edge (nil: at once).
+    var slide: ZoneSlide? {
+        didSet {
+            slide?.isTakenOver = { [weak self] in self?.isScrolling ?? true }
+            slide?.isHeld = { [weak self] in self.map { $0.exposesZone || $0.zoneHeld() } ?? true }
+            slide?.onStranded = { [weak self] ids in
+                for stack in self?.stacks.values.filter({ !ids.isDisjoint(with: $0.refs.keys) }) ?? [] { self?.arrange(stack, except: []) }
+            }
+        }
+    }
     /// While set, `apply(plan:)` glides the windows in front to their zones instead of putting them there at once.
     var glidesPlacement = false
     /// With Stage Manager on, the window server decides which windows are shown, and the app does one thing: a dropped
@@ -65,7 +75,13 @@ final class StackCoordinator {
     var blocksClosedWindowCheck: Bool { isScrolling || exposesZone || zoneHeld() }
     /// A zone's Mission Control is open, readied or gone a moment ago (`ZoneMissionControl`): the other windows are kept out of it, not closed, and
     /// any Mission Control is the zone's.
-    var exposesZone = false
+    var exposesZone = false {
+        didSet {
+            guard exposesZone != oldValue else { return }
+            if exposesZone { orderAtExpose = windows.windowIDsFrontToBack() } else { settleChoice() }
+        }
+    }
+    private var orderAtExpose: [CGWindowID] = []
     /// Whether the Dock holds a zone right now (read live: the Dock keeps a zone at the gesture's start, before the app is told).
     var zoneHeld: () -> Bool = { false }
     /// A zone was given back and no look at the window list has found every window in place since: the system's list lags behind the Dock's give-back, so a window
@@ -119,6 +135,7 @@ final class StackCoordinator {
         for (id, zone) in plan {
             let stack = stacks[id] ?? ZoneStack(id: id)
             stacks[id] = stack
+            if stack.frame != zone.frame { slide?.drop(stack.refs.keys) }
             stack.rect = zone.rect
             stack.isParked = zone.isParked
             stack.number = zone.number
@@ -128,7 +145,7 @@ final class StackCoordinator {
             stack.waitingRight = zone.waitingRight
             guard !placementOnly(), !isScrolling else { continue }   // a scroll is moving the windows
             for tab in stack.tabs {
-                guard let ref = stack.refs[tab.id], ref.id != enlarged?.window.id else { continue }
+                guard let ref = stack.refs[tab.id], ref.id != enlarged?.window.id, slide?.isSliding(ref.id) != true else { continue }
                 glide?.cancel(ref.id)
                 if glidesPlacement, let glide, tab.id == stack.activeID, !stack.isParked { glide.glide(ref, to: stack.frame) } else { placeLater(ref, at: frame(of: tab.id, in: stack)) }
             }
@@ -148,11 +165,34 @@ final class StackCoordinator {
     }
 
     /// Every window of the zone goes where it belongs now that another one may be in front.
-    private func arrange(_ stack: ZoneStack, except glided: CGWindowID? = nil) {
+    /// `moved` are windows something else is already moving; nil lets the arranging slide them.
+    private func arrange(_ stack: ZoneStack, except moved: Set<CGWindowID>? = nil) {
         guard !placementOnly(), !isScrolling else { return }
-        for tab in stack.tabs where tab.id != glided {
+        let moved = moved ?? slideToFront(of: stack)
+        for tab in stack.tabs where !moved.contains(tab.id) {
             if let ref = stack.refs[tab.id] { placeLater(ref, at: frame(of: tab.id, in: stack)) }
         }
+    }
+
+    /// A window chosen in Mission Control is the one the system brought forward while it was open: it takes its zone at once, so the focus that is read
+    /// for it later finds it there and slides nothing. Closed without a choice, the order is as it was and nothing happens.
+    private func settleChoice() {
+        let order = windows.windowIDsFrontToBack()
+        for stack in visibleStacks {
+            // A window the Dock has not given back to the list yet says nothing about a choice.
+            guard let before = orderAtExpose.first(where: { stack.refs[$0] != nil }), order.contains(before),
+                  let front = order.first(where: { stack.refs[$0] != nil }), front != before, front != stack.activeID else { continue }
+            stack.activeID = front
+            arrange(stack, except: [])
+            onActivity?(stack.id)
+        }
+    }
+
+    private func slideToFront(of stack: ZoneStack) -> Set<CGWindowID> {
+        guard let slide, !stack.isParked, !blocksClosedWindowCheck, let front = stack.activeID, stack.refs[front] != nil, front != enlarged?.window.id else { return [] }
+        let others = stack.refs.keys.filter { $0 != front && $0 != enlarged?.window.id }
+        return slide.slide(front, to: stack.frame, left: stack.waitingLeft, right: stack.waitingRight,
+                           others: Dictionary(uniqueKeysWithValues: others.map { ($0, frame(of: $0, in: stack)) }))
     }
 
     /// Puts a window at a frame, writing only what differs: a window already there is left alone (an app redraws, and
@@ -207,7 +247,7 @@ final class StackCoordinator {
         // A zone beyond the screen's edge keeps its windows out of sight: the window is put there without being brought forward.
         if !raise { zone.activeID = ref.id }   // in front of its zone, though its app is not brought forward
         attach(ref, toSlot: slot, raise: raise && !zone.isParked, glide: true)
-        if !raise { arrange(zone, except: ref.id) }
+        if !raise { arrange(zone, except: [ref.id]) }
     }
 
     /// Whether the window belongs to an app the user asked PaneFlip to leave alone.
@@ -242,7 +282,7 @@ final class StackCoordinator {
             stack.activeID = ref.id
             windows.raise(ref)
             mover.glide(ref, to: stack.rect)
-            arrange(stack, except: ref.id)   // the window glides in; the one it covers goes to the edge
+            arrange(stack, except: [ref.id])   // the window glides in; the one it covers goes to the edge
             onActivity?(stack.id)
             return
         }
@@ -395,18 +435,19 @@ final class StackCoordinator {
         stack.activeID = id
         // It comes to the zone, then forward; the window it replaces goes to the display's edge once it covers it.
         let frame = frame(of: id, in: stack), raise = !stack.isParked
+        let slid = raise && !isScrolling ? slideToFront(of: stack) : []
         let bring = { [self] in
-            place(ref, at: frame)
+            if !slid.contains(id) { place(ref, at: frame) }
             if raise { windows.raise(ref) }
         }
         if let placeQueue {
             placeQueue(ref.pid) { [weak self] in
                 bring()
-                DispatchQueue.main.async { self?.arrange(stack) }
+                DispatchQueue.main.async { self?.arrange(stack, except: slid) }
             }
         } else {
             bring()
-            arrange(stack)
+            arrange(stack, except: slid)
         }
         onActivity?(stack.id)
     }
@@ -612,6 +653,7 @@ final class StackCoordinator {
     func removeFromStack(window id: CGWindowID) {
         if enlarged?.window.id == id { forgetEnlargement() }   // it left its zone: nothing to go back to
         glide?.cancel(id)
+        slide?.drop([id])
         for stack in stacks.values where stack.refs[id] != nil {
             stack.refs[id] = nil
             stack.tabs.removeAll { $0.id == id }
@@ -708,7 +750,6 @@ final class StackCoordinator {
         guard stack.activeID != focused.id, !focusIsStale(focused.id, in: stack) else { return }
         stack.activeID = focused.id
         // A window that came forward by itself (the app was brought to the front, the Dock was clicked) was waiting at the display's edge: it comes to its zone.
-        if let ref = stack.refs[focused.id] { placeLater(ref, at: stack.frame) }
         arrange(stack)
         onActivity?(stack.id)
     }
