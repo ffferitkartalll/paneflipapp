@@ -3,6 +3,7 @@
 #import <mach-o/getsect.h>
 #import <sys/mman.h>
 #import <dlfcn.h>
+#import <ptrauth.h>
 #include "ZoneLayoutCode.h"
 
 typedef struct { double x, y, w, h; } Box;
@@ -72,6 +73,28 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
 }
 
 - (void)tearDown { munmap(code, 0xc000); }
+
+/// Three and four displays, which no Mac here can show: those named leave the list, the others stay in order.
+- (void)testTheDisplaysNamedLeaveTheList {
+    void *(*filter)(void *) = (void *(*)(void *))(code + 0x1000 + ((uintptr_t)ptrauth_strip((void *)zoneLeaveOutDisplays, ptrauth_key_function_pointer) - (uintptr_t)section));
+    filter = ptrauth_sign_unauthenticated((void *)filter, ptrauth_key_function_pointer, 0);
+    struct { char header[0x20]; uint32_t id; } displays[4];
+    struct { char header[0x10]; long count; char pad[8]; void *values[4]; } list;
+    for (int i = 0; i < 4; i++) displays[i].id = 10 + i;
+    for (int i = 0; i < 4; i++) list.values[i] = &displays[i];
+    list.count = 4;
+    page->leftOutCount = 2; page->leftOut[0] = 10; page->leftOut[1] = 12;
+    filter(&list);
+    XCTAssertEqual(list.count, 2);
+    XCTAssertEqual(list.values[0], (void *)&displays[1]);
+    XCTAssertEqual(list.values[1], (void *)&displays[3]);
+    page->leftOut[0] = 11; page->leftOut[1] = 13;
+    filter(&list);
+    XCTAssertEqual(list.count, 2, @"none would stay: as it was");
+    page->leftOutCount = 0;
+    filter(&list);
+    XCTAssertEqual(list.count, 2);
+}
 
 - (void *)copied:(void *)function { return code + 0x1000 + ((const uint8_t *)function - section); }
 

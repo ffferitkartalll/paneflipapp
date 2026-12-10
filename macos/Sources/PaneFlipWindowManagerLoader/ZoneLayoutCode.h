@@ -2,11 +2,13 @@
 // area page it works with. The Dock payload writes the zones and the windows (`ZoneArea`), the loader the three addresses.
 #include <stdint.h>
 
-enum { zoneLimit = 64, windowLimit = 128, taggedLimit = 128 };
+enum { zoneLimit = 64, windowLimit = 128, taggedLimit = 128, leftOutLimit = 16 };
 
 typedef struct {
     uint32_t on;                                    // +0
-    char unused[0x2000 - 4];
+    char unused[0x1100 - 4];
+    uint32_t leftOutCount, leftOut[leftOutLimit];    // +0x1100: the displays Mission Control is not to know of (the payload)
+    char unused1[0x2000 - 0x1104 - leftOutLimit * 4];
     uint32_t zoneCount, unused2;                    // +0x2000
     double zones[zoneLimit][4];                     // +0x2008: x, y, width, height
     uint32_t matched, windowCount;                  // +0x2808
@@ -49,6 +51,7 @@ typedef struct {
 } ZoneCardPage;
 _Static_assert(sizeof(ZoneCardPage) <= 0x4000, "one page");
 _Static_assert(__builtin_offsetof(ZoneCardPage, numbered) == 0x45c, "the code's assembly");
+void *zoneLeaveOutDisplays(void *);                          // in the display list's code
 void zoneCardTransform(void *, uint32_t, const double *);   // in place of the call that draws a card
 void zoneCardCommand(void *event);
 void zoneNumberItem(void);                                   // in place of the load that follows an item's making with grouping off

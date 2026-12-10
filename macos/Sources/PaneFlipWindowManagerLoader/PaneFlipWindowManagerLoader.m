@@ -97,54 +97,56 @@ static uint32_t revealCode[] = {
 };
 static const size_t revealOffset = 0x180, revealHelperAt = 0x30, revealResume = 0x38;
 
-// Leaves the other displays out of the zone's Mission Control: WindowManager builds it for each desktop on the screens, one at a time; while the area
-// is on and its page names a desktop (+0x28, u64: the one on the zone's display), every other desktop is passed over as one it does not know, so
-// nothing is made or sent for the other displays. The test it passes them with (`tbz w1`) jumps to a short jump in the zero padding at the end of
-// WindowManager's code, which reaches the code 0x200 after the area code.
+// Leaves displays' desktops out of Mission Control: WindowManager builds it for each desktop on the screens, one at a time; while the area is on, a
+// desktop the page lists (+0x1180: u64 each, 0 ends: those of the displays left out) is passed over as one it does not know, so nothing is made or
+// sent for it (a full screen app's would be drawn as Mission Control otherwise). The test it passes them with (`tbz w1`) jumps to a short jump in
+// the zero padding at the end of WindowManager's code, which reaches the code 0x400 after the area code. Only x16 and x17 are used.
 static const mach_vm_address_t spaceTest = 0x39e740, spacePadding = 0x593f00, spaceMatched = 0x39e750, spaceSkipped = 0x39f390;
 static const uint32_t spaceTestWords[4] = {0xf87b7ad7, 0xaa1703e0, 0x97f30446, 0x36006221};   // ldr x23 (the desktop); mov; bl (look it up); tbz w1
 static uint32_t spaceCode[] = {
-    0x36000141, // tbz w1, #0, 0x28 (not known: passed over)
-    0x1001eff0, // adr x16, #0x3dfc (the area page)
-    0xb9400211, // ldr w17, [x16]
-    0x340000b1, // cbz w17, 0x20
-    0xf9401611, // ldr x17, [x16, #0x28]
-    0xb4000071, // cbz x17, 0x20
+    0x360001a1, // tbz w1, #0, 0x34 (not known: passed over)
+    0x1001dff0, // adr x16, #0x3bfc (the area page)
+    0xb9400211, // ldr w17, [x16] (on)
+    0x34000111, // cbz w17, 0x2c
+    0x91400610, 0x91060210, // add x16, x16, #0x1180 (the list)
+    0xf8408611, // loop: ldr x17, [x16], #8
+    0xb4000091, // cbz x17, 0x2c (the list's end)
     0xeb1102ff, // cmp x23, x17
-    0x54000061, // b.ne 0x28
-    0x58000090, // ldr x16, #0x10
+    0x54000080, // b.eq 0x34 (listed: passed over)
+    0x17fffffc, // b loop
+    0x580000b0, // ldr x16, #0x14
     0xd61f0200, // br x16
-    0x58000090, // ldr x16, #0x10
+    0x580000b0, // ldr x16, #0x14
     0xd61f0200, // br x16
+    0xd503201f, // nop
     0x00000000, 0x00000000, // (where a known desktop goes on, written by the loader)
     0x00000000, 0x00000000, // (where a desktop passed over goes on, written by the loader)
 };
-static const size_t spaceOffset = 0x200, spaceMatchedAt = 0x30, spaceSkippedAt = 0x38;
+static const size_t spaceOffset = 0x400, spaceMatchedAt = 0x40, spaceSkippedAt = 0x48;
 
-// Leaves the other displays out of Mission Control's state: the function that gives WindowManager its displays (their values, sorted) runs here in
-// full, and while the area is on and its page names a display (+4, u32: the zone's), the list keeps that display only, so WindowManager neither
-// switches, hides nor moves anything of the others (a full screen app there stays as it is). It stands 0x240 after the area code.
+// Leaves displays out of Mission Control's state: the function that gives WindowManager its displays (their values, sorted) runs here in full, and
+// its list goes through `zoneLeaveOutDisplays` (`ZoneLayoutCode.c`), which takes out the displays the area page names (every display but the zone's;
+// for a layout those showing a full screen app), so WindowManager neither switches, hides nor moves anything of those. It stands 0x240 after the
+// area code.
 static const mach_vm_address_t displaysFunction = 0x38d278, displaysValues = 0x100680, displaysSort = 0x26afb0, displaysRelease = 0x496774;
 static const uint32_t displaysFunctionStart[4] = {0xd503237f, 0xf81e0ff3, 0xa9017bfd, 0x910043fd};
 // shortcut: a display left out of the list is not released (a few bytes each time the zone's Mission Control opens); release it if that grows.
 static uint32_t displaysCode[] = {
     0xd100c3ff, 0xa9027bfd, 0xf9000bf3, 0x910083fd, // sub sp; stp x29, x30; str x19; add x29
-    0xaa1503f3, 0x58000530, 0xd63f0200, 0xf90007e0, // mov x19, x21; ldr x16 (values); blr x16; str x0, [sp, #8]
-    0x910023e0, 0xaa1303f5, 0x580004d0, 0xd63f0200, // add x0, sp, #8; mov x21, x19; ldr x16 (sort); blr x16
-    0xaa1503f3, 0xf94007e0, 0xb4000075, 0x58000470, // mov x19, x21; ldr x0, [sp, #8]; cbz x21 (no error); ldr x16 (release)
-    0xd63f0200, 0xaa1303f5, 0xb5000315, 0x1001ebb0, // blr x16; mov x21, x19; cbnz x21 (error: done); adr x16 (the area page)
-    0xb9400211, 0x340002b1, 0xb9400611, 0x34000271, // ldr w17, [x16] (on); cbz; ldr w17, [x16, #4] (display); cbz
-    0xf242081f, 0x54000221, 0xf940080a, 0x9100800d, // tst x0 (a native array only); b.ne; ldr x10, [x0, #0x10] (count); add x13, x0, #0x20
-    0xd280000b, 0xd280000c, 0xeb0a017f, 0x54000122, // mov x11, #0; mov x12, #0; loop: cmp x11, x10; b.hs
-    0xf86b79ae, 0xb94021cf, 0x6b1101ff, 0x54000061, // ldr x14, [x13, x11, lsl #3]; ldr w15, [x14, #0x20] (its id); cmp w15, w17; b.ne
-    0xf82c79ae, 0x9100058c, 0x9100056b, 0x17fffff7, // str x14, [x13, x12, lsl #3]; add x12; add x11; b loop
-    0xb400004c, 0xf900080c, 0xf9400bf3, 0xa9427bfd, // cbz x12 (none left: the list as it was); str x12, [x0, #0x10]; ldr x19; ldp x29, x30
-    0x9100c3ff, 0xd65f03c0,                         // add sp; ret
+    0xaa1503f3, 0x580002b0, 0xd63f0200, 0xf90007e0, // mov x19, x21; ldr x16 (values); blr x16; str x0, [sp, #8]
+    0x910023e0, 0xaa1303f5, 0x58000250, 0xd63f0200, // add x0, sp, #8; mov x21, x19; ldr x16 (sort); blr x16
+    0xaa1503f3, 0xf94007e0, 0xb4000075, 0x580001f0, // mov x19, x21; ldr x0, [sp, #8]; cbz x21 (no error); ldr x16 (release)
+    0xd63f0200, 0xaa1303f5, 0xb5000075, 0x580001b0, // blr x16; mov x21, x19; cbnz x21 (error: done); ldr x16 (the filter)
+    0xd63f0200, 0xf9400bf3, 0xa9427bfd, 0x9100c3ff, // blr x16; done: ldr x19; ldp x29, x30; add sp
+    0xd65f03c0, 0xd503201f,                         // ret; nop
     0x00000000, 0x00000000, // (values, written by the loader)
     0x00000000, 0x00000000, // (sort, written by the loader)
     0x00000000, 0x00000000, // (release, written by the loader)
+    0x00000000, 0x00000000, // (the filter, written by the loader)
 };
-static const size_t displaysOffset = 0x240, displaysValuesAt = 0xb8;
+static const size_t zonesOffset = 0x1000;
+extern const uint8_t zonesStart[] __asm("section$start$__TEXT$__zones"), zonesEnd[] __asm("section$end$__TEXT$__zones");
+static const size_t displaysOffset = 0x240, displaysValuesAt = 0x68;
 
 // Leaves the windows of the other displays as they are: Mission Control makes the windows it does not lay out clear (their system alpha), a
 // display it does not know of whole (its wallpaper too). While the area is on, a window the page lists (+0x100 count, u32; +0x104 the windows,
@@ -551,8 +553,6 @@ static const uint32_t cardDrawWords[3] = {0xaa1303e1, 0x940c97ea, 0xa9497bfd};
 // The animator's time since its last frame: `retab; fsub d8, d0, d1; adrp`.
 static const mach_vm_address_t animatorStep = 0x156630;
 static const uint32_t animatorStepWords[3] = {0xd65f0fff, 0x1e613808, 0x90002548};
-static const size_t zonesOffset = 0x1000;
-extern const uint8_t zonesStart[] __asm("section$start$__TEXT$__zones"), zonesEnd[] __asm("section$end$__TEXT$__zones");
 
 static pid_t processNamed(const char *name) {
     pid_t pids[4096];
@@ -740,11 +740,14 @@ static int installDisplays(task_t task, mach_vm_address_t image, mach_vm_address
     if (mach_vm_read_overwrite(task, function, sizeof(start), (mach_vm_address_t)start, &read) != KERN_SUCCESS) return 1;
     if (start[0] == 0x58000050 && start[1] == 0xd61f0200) return 0;   // ours
     if (memcmp(start, displaysFunctionStart, sizeof(start)) != 0) return 3;
-    uint64_t calls[3] = {image + displaysValues, image + displaysSort, image + displaysRelease};
+    size_t filter = (size_t)(STRIPPED(zoneLeaveOutDisplays) - (uint64_t)zonesStart);
+    uint64_t calls[4] = {image + displaysValues, image + displaysSort, image + displaysRelease, area_code + zonesOffset + filter};
     memcpy((uint8_t *)displaysCode + displaysValuesAt, calls, sizeof(calls));
     uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
     memcpy(&jump[2], &entry, sizeof(entry));
-    return patch(task, entry, displaysCode, sizeof(displaysCode)) || patch(task, function, jump, sizeof(jump));
+    // The filter is in place before anything reaches it.
+    return patch(task, area_code + zonesOffset + filter, zonesStart + filter, (size_t)(zonesEnd - zonesStart) - filter) ||
+           patch(task, entry, displaysCode, sizeof(displaysCode)) || patch(task, function, jump, sizeof(jump));
 }
 
 /// Puts the alpha test next to the area code once; a WindowManager that has it already is left as it is.
