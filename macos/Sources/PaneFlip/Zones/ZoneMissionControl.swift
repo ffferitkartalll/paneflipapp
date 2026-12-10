@@ -44,8 +44,11 @@ final class ZoneMissionControl: ZoneWindowsLeading {
 
     private var isRequested: Bool { ProcessInfo.processInfo.systemUptime - requestedAt < Self.requestTime }
 
+    /// The zone's stack while the zone is on a desktop on a screen: a display with a full screen app keeps its stacks, but gets no Mission Control.
+    private func stackInView(_ zone: UUID) -> ZoneStack? { coordinator.visibleZoneIDs.contains(zone) ? coordinator.stacks[zone] : nil }
+
     func show(zone: UUID) {
-        guard let stack = coordinator.stacks[zone] else { return }
+        guard let stack = stackInView(zone) else { return }
         request(Array(stack.refs.keys)) { exposer.expose(rect: stack.rect, windows: $0) }
     }
 
@@ -95,7 +98,7 @@ final class ZoneMissionControl: ZoneWindowsLeading {
     /// focus moves, a zone's windows change and a finger touches the trackpad, so it is ready before the fingers move.
     func prepare() {
         guard !isLayoutReadied else { return }
-        let stack = canArm && isAllowed() ? coordinator.focusedZoneID.flatMap { coordinator.stacks[$0] }.flatMap { $0.refs.isEmpty ? nil : $0 } : nil
+        let stack = canArm && isAllowed() ? coordinator.focusedZoneID.flatMap(stackInView).flatMap { $0.refs.isEmpty ? nil : $0 } : nil
         if let stack, !isShown { windows = Array(stack.refs.keys) }
         exposer.prepare(rect: stack?.rect, windows: stack.map { Array($0.refs.keys) } ?? [])
     }

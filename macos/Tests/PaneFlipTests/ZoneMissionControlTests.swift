@@ -76,6 +76,38 @@ final class ZoneMissionControlTests: XCTestCase {
         XCTAssertNil(exposer.prepared?.rect)
     }
 
+    /// A full screen app has the display: its zones leave the plan, their stacks stay.
+    func testAZoneNotInViewIsNeitherShownNorReadied() {
+        coordinator.focus(zone: zone)
+        missionControl.canArm = true
+        coordinator.apply(plan: [:])
+        missionControl.prepare()
+        XCTAssertNil(exposer.prepared?.rect)
+        missionControl.show(zone: zone)
+        XCTAssertEqual(exposer.requests, 0)
+    }
+
+    func testTheLayoutLeavesOutADisplayWithAFullScreenApp() {
+        let repository = LayoutRepository(store: MemoryDocumentStore())
+        repository.addStandardLayout(for: "A|d1", named: "")
+        repository.addStandardLayout(for: "B|d1", named: "")   // B's desktop has a layout, its full screen space none
+        let planner = ZonePlanner(layouts: repository, settings: AppSettings(storage: StubSettingsStorage()), viewport: StripViewport())
+        // "B|7" is the key of a display showing a full screen space: no desktop number.
+        screens.infos = [("A|d1", 0.0), ("B|7", 1000.0)].map { key, x in
+            let frame = CGRect(x: x, y: 0, width: 1000, height: 800)
+            return ScreenInfo(key: key, name: key, size: frame.size, cocoaFrame: frame, cocoaVisibleFrame: frame, axVisible: frame,
+                              legacyKey: key, desktopCount: 1, desktopsBefore: 0, notchWidth: 0, notchHeight: 0, physicalSize: .zero)
+        }
+        coordinator.apply(plan: planner.plan(on: screens.infos))
+        let plain = coordinator.visibleZoneIDs
+        XCTAssertEqual(plain.count, 1)
+        plain.forEach { coordinator.snap(.fake(2), into: $0) }
+        LayoutMissionControl(missionControl: missionControl, coordinator: coordinator, screens: screens, planner: planner,
+                             refresher: LayoutAppsServiceTests.Refresher(), windows: FakeWindowSystem(), cards: FakeZoneCards(), drags: FakeCardDrags()).show()
+        XCTAssertEqual(exposer.layout.map(\.windows), [[2]])
+        XCTAssertTrue(exposer.layout.allSatisfy { $0.rect.maxX <= 1000 })
+    }
+
     func testTheSystemsGestureIsZoneOnlyJustWhileItIsOn() {
         missionControl.canArm = false   // keys and two fingers
         XCTAssertEqual(exposer.zoneOnly, false, "the system's own, as without the app")
