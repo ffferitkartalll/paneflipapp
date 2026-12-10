@@ -119,6 +119,8 @@ final class LayoutMissionControl: LayoutGridLeading {
         placeBar(at: now)
         offsets = now
         missionControl.show(layout: shown())
+        // Refused (no window in any zone, or a scroll under way): nothing would ever take the search bar away again.
+        guard missionControl.isShown else { return offsets = nil }
         watchDrags()
         onOpen?()
     }

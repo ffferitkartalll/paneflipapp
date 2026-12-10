@@ -56,7 +56,7 @@ final class LayoutSearch {
         barPoint = CGPoint(x: bar.screen.axVisible.midX, y: bar.screen.axVisible.minY + bar.top + LayoutGridSearch.barHeight / 2)
         shown.show(search, on: bar.screen, top: bar.screen.axVisible.minY - screens.flip(bar.screen.cocoaFrame).minY + bar.top)
         follow()
-        // shortcut: with no window in any zone there is no card to go by; the bar comes in by itself and leaves once Mission Control has closed.
+        // shortcut: with no card low enough to go by, the bar comes in by itself and leaves once Mission Control has closed.
         if leads.isEmpty { shown.arrive() }
     }
 
