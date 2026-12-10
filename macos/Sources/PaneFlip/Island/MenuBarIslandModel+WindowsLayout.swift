@@ -35,22 +35,26 @@ extension MenuBarIslandModel {
         return ceil(NSString(string: pickingNote).boundingRect(with: box, options: .usesLineFragmentOrigin, attributes: [.font: Self.pickingNoteFont]).height)
     }
 
-    /// The buttons of the open island, in the row above the picture: a symbol and the words, two at its left edge and two at its right one.
+    /// The buttons of the open island, in the row above the picture: a symbol and the words (the symbols alone, all of them, when the row with the words is wider than the picture's), two at its left edge and two at its right one.
     static let cornerHeight: CGFloat = 28, cornerPadding: CGFloat = 14, cornerSymbol: CGFloat = 17, cornerSymbolGap: CGFloat = 6
     var cornerGap: CGFloat { sideRoom }
     var cornerButtonsOpacity: CGFloat { expanded && showsButtons ? contentOpacity : 0 }
-    func cornerButtonWidth(_ action: IslandCornerAction) -> CGFloat {
-        ceil(NSString(string: action.title).size(withAttributes: [.font: Self.noticeFont]).width) + Self.cornerSymbol + Self.cornerSymbolGap + 2 * Self.cornerPadding
+    var cornerShowsTitles: Bool { cornerRowWidth(titled: true) <= windowsSpan }
+    func cornerButtonWidth(_ action: IslandCornerAction) -> CGFloat { cornerButtonWidth(action, titled: cornerShowsTitles) }
+    private func cornerButtonWidth(_ action: IslandCornerAction, titled: Bool) -> CGFloat {
+        let words = titled ? Self.cornerSymbolGap + ceil(NSString(string: action.title).size(withAttributes: [.font: Self.noticeFont]).width) : 0
+        return words + Self.cornerSymbol + 2 * Self.cornerPadding
     }
     /// The width of the buttons on one side of the row, with the gaps between them.
-    private func cornerGroupWidth(onLeft: Bool) -> CGFloat {
+    private func cornerGroupWidth(onLeft: Bool, titled: Bool) -> CGFloat {
         let group = IslandCornerAction.allCases.filter { $0.isOnLeft == onLeft }
-        return group.reduce(0) { $0 + cornerButtonWidth($1) } + CGFloat(group.count - 1) * cornerGap
+        return group.reduce(0) { $0 + cornerButtonWidth($1, titled: titled) } + CGFloat(group.count - 1) * cornerGap
     }
     /// The width the row of buttons needs, with the room at its sides: without a notch the two groups are one gap apart, as the buttons of a group are. With a notch the notch lies between the two groups, the room from it to each as large as that round
     /// the island, and the groups are as wide on both sides of the middle (the notch is in the middle of the island).
-    var cornerRowWidth: CGFloat {
-        let left = cornerGroupWidth(onLeft: true), right = cornerGroupWidth(onLeft: false)
+    var cornerRowWidth: CGFloat { cornerRowWidth(titled: cornerShowsTitles) }
+    private func cornerRowWidth(titled: Bool) -> CGFloat {
+        let left = cornerGroupWidth(onLeft: true, titled: titled), right = cornerGroupWidth(onLeft: false, titled: titled)
         let inside = notchWidth > 0 ? 2 * max(left, right) + notchWidth + 2 * sideRoom : left + right + cornerGap
         return inside + 2 * sideRoom
     }

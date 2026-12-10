@@ -486,7 +486,12 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         }
         for entry in entries.values {
             let button = buttonHover(at: point, in: entry)
-            if button != entry.model.hoveredButton { entry.model.hoveredButton = button }
+            if button != entry.model.hoveredButton {
+                entry.model.hoveredButton = button
+                // The shield takes the mouse, so the name of a button that shows only its symbol is its tooltip.
+                if case .corner(let action) = button, !entry.model.cornerShowsTitles { entry.shield.contentView?.toolTip = action.title }
+                else { entry.shield.contentView?.toolTip = nil }
+            }
         }
     }
 
@@ -858,6 +863,7 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         shield.acceptsMouseMovedEvents = true
         shield.collectionBehavior = [.canJoinAllSpaces, .stationary]
         // Not quite clear: the window server lets the mouse through the pixels of a window that are fully clear. A hundredth of black cannot be seen.
+        shield.allowsToolTipsWhenApplicationIsInactive = true
         let cover = IslandShieldView(frame: .zero)
         cover.onPress = { [weak self] point in self?.press(at: point) }
         // A right click on the button that edits the layout turns the editing of the zones' edges on.
