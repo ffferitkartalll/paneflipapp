@@ -118,6 +118,20 @@ final class ZoneMissionControlTests: XCTestCase {
         XCTAssertEqual(exposer.closes, 2)
     }
 
+    func testTheLayoutsStayClosedWhileNoZoneHasAWindow() {
+        let drags = FakeCardDrags()
+        let layout = LayoutMissionControl(missionControl: missionControl, coordinator: coordinator, screens: screens,
+                                          planner: ZonePlanner(layouts: LayoutRepository(store: MemoryDocumentStore()),
+                                                               settings: AppSettings(storage: StubSettingsStorage()), viewport: StripViewport()),
+                                          refresher: LayoutAppsServiceTests.Refresher(),
+                                          windows: FakeWindowSystem(), cards: FakeZoneCards(), drags: drags)
+        var opened = 0
+        layout.onOpen = { opened += 1 }   // the search bar comes in with it, and only a held zone's end takes it away
+        layout.toggle()
+        XCTAssertEqual(opened, 0)
+        XCTAssertNil(drags.down)
+    }
+
     func testTheFingersAreTheGesturesOnlyWhileItIsOn() {
         XCTAssertFalse(missionControl.armLead(), "without the gesture the fingers lead the grid")
         missionControl.canArm = true
