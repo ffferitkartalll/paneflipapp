@@ -98,12 +98,23 @@ final class StripScrollingTests: XCTestCase {
 
     func testAZoneBeyondTheEdgeWaitsWithOnePixelOnTheScreen() {
         let plan = planner.plan(on: screens.infos)
-        XCTAssertEqual(plan[screenZone], PlannedZone(rect: CGRect(x: 0, y: 0, width: 1000, height: 500), waitingLeft: CGRect(x: -999, y: 0, width: 1000, height: 500),
+        XCTAssertEqual(plan[screenZone], PlannedZone(rect: CGRect(x: 0, y: 0, width: 1000, height: 500), waitingLeft: CGRect(x: 999, y: 0, width: 1000, height: 500),
                                                      waitingRight: CGRect(x: 999, y: 0, width: 1000, height: 500), number: 1))
         XCTAssertEqual(plan[areaZone]?.rect, CGRect(x: 1000, y: 0, width: 250, height: 500))
         XCTAssertEqual(plan[areaZone]?.frame, CGRect(x: 999, y: 4, width: 250, height: 500), "each zone waits a little lower than the one before it")
         XCTAssertEqual(plan[areaZone]?.isParked, true)
         XCTAssertEqual(plan[areaZone]?.number, 1, "numbered from the screen outwards, as the zone is shown")
+    }
+
+    func testEachZonesWindowsWaitAtTheNearestSideOrElseTheFreeOne() {
+        let layout = repository.activeLayout(for: key)!
+        repository.setStrip(StripLayout(root: LayoutPreset.custom(rows: 1, columns: 2).root), ofLayout: layout.id, key: key)
+        func places() -> [[CGFloat?]] {
+            planner.plan(on: screens.infos).values.sorted { $0.rect.minX < $1.rect.minX }.map { [$0.waitingLeft?.minX, $0.waitingRight?.minX] }
+        }
+        XCTAssertEqual(places(), [[-499, -499], [999, 999]])
+        screens.infos.append(screen("other", x: -1000))   // beside the left edge
+        XCTAssertEqual(places(), [[999, 999], [999, 999]])
     }
 
     /// The payload takes a window whose zone's number changed out of Mission Control and back, and its card with it.
@@ -649,7 +660,7 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(Set(stage.begun.first?.map(\.ref.id) ?? []), [3, 2], "the front window of each zone, the one waiting beyond the edge too, not the one behind")
         XCTAssertEqual(stage.begun.first?.first { $0.ref.id == 2 }?.rect, CGRect(x: 1000, y: 0, width: 250, height: 500), "moved with its zone from where it stands")
         XCTAssertTrue(coordinator.isScrolling)
-        XCTAssertEqual(windows.frames[1]?.minX, -999, "the window behind waits at the left edge (it lies left of the front one), as it always does")
+        XCTAssertEqual(windows.frames[1]?.minX, 999, "the window behind waits at the side nearest to its zone (a centred one: the right), as it always does")
         run(1)
         let first = stage.shifts.last ?? 0
         XCTAssertLessThan(first, 0, "the pictures set off on the very next frame")

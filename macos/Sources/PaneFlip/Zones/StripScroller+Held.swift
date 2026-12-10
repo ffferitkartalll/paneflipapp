@@ -10,7 +10,7 @@ extension StripScroller {
         let rect: CGRect
         let isFront: Bool
         let isParked: Bool
-        /// Behind the front one, left of it in the zone's order: it waits at the left edge.
+        /// Behind the front one, left of it in the zone's order.
         let liesLeft: Bool
         /// It leaves the front of its zone while the layout scrolls, and another comes: where each of the two slides from or to.
         var slidesFrom: CGRect? = nil
