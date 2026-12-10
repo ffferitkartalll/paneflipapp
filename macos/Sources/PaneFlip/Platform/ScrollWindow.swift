@@ -4,4 +4,8 @@ import CoreGraphics
 struct ScrollWindow {
     let ref: WindowRef
     let rect: CGRect
+    /// It comes to the front of its zone while the layout scrolls: it slides in from here.
+    var from: CGRect? = nil
+    /// It leaves the front meanwhile: it slides here, out of the layout.
+    var to: CGRect? = nil
 }

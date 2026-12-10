@@ -598,6 +598,32 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(asked, [screenZone, areaZone, screenZone, areaZone], "going back to it asks again")
     }
 
+    func testAWindowBroughtToTheFrontIsTheZonesFrontOneWhenTheScrollIsAskedFor() {
+        var fronts: [CGWindowID?] = []
+        coordinator.onFocusBeyondTheEdge = { [unowned self] in fronts.append(coordinator.stacks[$0]?.activeID) }
+
+        windows.focused = .fake(1)   // behind 3 in its zone
+        coordinator.followFocus()
+
+        XCTAssertEqual(fronts, [1], "the scroll takes the windows with the new one in front")
+    }
+
+    func testAScrollThatBringsAZoneInSlidesTheNewWindowInAndTheOldOneOut() {
+        let scroller = scroller()
+        var leaving: [CGWindowID?] = []
+        coordinator.onReachBeyondTheEdge = { [unowned self] _, _ in
+            leaving.append(coordinator.leaving)
+            return scroller.scroll(toward: .right, on: screens.infos[0])
+        }
+        windows.focused = .fake(1)   // behind 3 in its zone
+        coordinator.followFocus()
+
+        XCTAssertEqual(leaving, [3])
+        XCTAssertNil(coordinator.leaving)
+        XCTAssertEqual(stage.begun.last?.first { $0.ref.id == 3 }?.to, coordinator.stacks[screenZone]?.waitingRight)
+        XCTAssertEqual(stage.begun.last?.first { $0.ref.id == 1 }?.from, coordinator.stacks[screenZone]?.waitingLeft)
+    }
+
     func testTheFocusGoingToAZoneOfTheScreenScrollsBackSoNoZoneBeyondTheEdgeIsInView() {
         let scroller = scroller()
         XCTAssertTrue(scroller.reveal(zone: areaZone))

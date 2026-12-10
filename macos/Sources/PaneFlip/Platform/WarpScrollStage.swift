@@ -14,6 +14,10 @@ final class WarpScrollStage: NSObject, ScrollStaging {
     private var display = CGRect.zero
     private var side = Parking.Sides(left: false, right: true)
     private var curve: ((TimeInterval) -> CGFloat)?
+    private var began: TimeInterval = 0
+    /// How long a window takes to slide into or out of the front: less than a glide, so it has arrived when the layout lands.
+    private static let slide: TimeInterval = 0.22
+    private let now: () -> TimeInterval
     /// What each window was last drawn as: after the finish a window keeps its warp until it really stands there, so none shows where it stood before.
     private var drawn: [CGWindowID: WindowWarp] = [:]
     private var settleUntil: TimeInterval?
@@ -23,8 +27,9 @@ final class WarpScrollStage: NSObject, ScrollStaging {
     private var loop: CFRunLoop?
     private var link: CADisplayLink?
 
-    init(warps: WindowWarping) {
+    init(warps: WindowWarping, now: @escaping () -> TimeInterval = { CFAbsoluteTimeGetCurrent() }) {
         self.warps = warps
+        self.now = now
         super.init()
         let ready = DispatchSemaphore(value: 0)
         let thread = Thread { [weak self] in
@@ -49,6 +54,7 @@ final class WarpScrollStage: NSObject, ScrollStaging {
         self.side = side
         curve = nil
         settleUntil = nil
+        began = now()
         send(0)
         lock.unlock()
         let link = refreshed?.displayLink(target: self, selector: #selector(refresh(_:)))
@@ -122,10 +128,15 @@ final class WarpScrollStage: NSObject, ScrollStaging {
     /// Hands the payload where every window is drawn; called with the lock held. Sent at every refresh even when nothing moved: the landing moves the windows
     /// themselves under their warps, and a warp is drawn from where its window stood when it was sent.
     private func send(_ shift: CGFloat) {
+        let progress = min(max((now() - began) / Self.slide, 0), 1)
+        let eased = 1 - pow(1 - progress, 3)
         let next = scrolled.map { window in
             // A window that has gone out of view keeps a point on the display, as it does for real: a warp with nothing to show would be dropped, and the window
             // drawn where it really stands.
-            let target = Parking.frame(for: window.rect, shiftedBy: shift.rounded(), on: display, sides: side)
+            var target = window.to ?? Parking.frame(for: window.rect, shiftedBy: shift.rounded(), on: display, sides: side)
+            if let from = window.from ?? (window.to == nil ? nil : window.rect) {
+                target.origin = CGPoint(x: from.minX + (target.minX - from.minX) * eased, y: from.minY + (target.minY - from.minY) * eased)
+            }
             return WindowWarp(window: window.ref.id, size: window.rect.size,
                               target: CGRect(x: target.minX.rounded(), y: target.minY.rounded(), width: target.width, height: target.height), clip: clip)
         }

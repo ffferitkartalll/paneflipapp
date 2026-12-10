@@ -119,7 +119,7 @@ final class StripScroller {
         current.origin = offset
         // The fingers cannot take the layout past its first and its last rest: nothing of the ends gives way, and going back is followed at once.
         if led { current.gesture.limit(to: offset - geometry.range.upperBound ... offset - geometry.range.lowerBound) }
-        let fronts = current.held.filter(\.isFront)
+        let fronts = current.held.filter { $0.isFront || $0.slidesTo != nil }
         guard !reduceMotion() else {
             guard !led else { return false }   // nothing to show the fingers' work with: the caller steps instead
             scrolling = current
@@ -135,7 +135,7 @@ final class StripScroller {
         current.phase = .covering
         scrolling = current
         let id = current.id
-        stage.begin(windows: fronts.map { ScrollWindow(ref: $0.ref, rect: $0.rect) }, on: screen, side: side) { [weak self] in self?.covered(id) }
+        stage.begin(windows: fronts.map { ScrollWindow(ref: $0.ref, rect: $0.rect, from: $0.slidesFrom, to: $0.slidesTo) }, on: screen, side: side) { [weak self] in self?.covered(id) }
         return true
     }
 
@@ -254,9 +254,13 @@ final class StripScroller {
     private func held(of geometry: StripGeometry, at offset: CGFloat) -> [Held] {
         geometry.zones(offset: offset).flatMap { placed -> [Held] in
             guard let stack = coordinator.stacks[placed.id] else { return [] }
+            // The one that leaves waits left of the new front one: that one waited at the right, and the other way round.
+            let leaving = coordinator.leaving.flatMap { stack.refs[$0] != nil && $0 != stack.activeID ? $0 : nil }
+            let (to, from) = leaving.map { stack.liesLeftOfFront($0) ? (stack.waitingLeft, stack.waitingRight) : (stack.waitingRight, stack.waitingLeft) } ?? (nil, nil)
             return stack.refs.values.map {
                 Held(ref: $0, zone: placed.id, rect: stack.rect, isFront: $0.id == stack.activeID, isParked: stack.isParked,
-                     liesLeft: stack.liesLeftOfFront($0.id))
+                     liesLeft: stack.liesLeftOfFront($0.id), slidesFrom: to != nil && $0.id == stack.activeID ? from : nil,
+                     slidesTo: $0.id == leaving ? to : nil)
             }
         }
     }
@@ -492,7 +496,7 @@ final class StripScroller {
         let plan = planner.plan(on: screens.screens())
         coordinator.showFocusFrame(in: plan)   // the zone shows at once, while the pictures still cover the screen
         let placed = current.phase == .gliding && stage.land()   // the stage put the windows in front where it drew them
-        for held in current.held where !(placed && held.isFront) {
+        for held in current.held where !(placed && (held.isFront || held.slidesTo != nil)) {
             if let zone = plan[held.zone] { mover.move(held.ref, to: (held.isFront ? zone.frame : zone.waiting(left: held.liesLeft) ?? zone.frame).origin) }
         }
         mover.flush { [weak self] in self?.landed(current) }
