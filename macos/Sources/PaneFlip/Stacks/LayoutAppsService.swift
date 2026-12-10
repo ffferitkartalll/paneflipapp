@@ -4,7 +4,7 @@ import Foundation
 import Observation
 import PaneFlipCore
 
-/// The apps of a layout: their icons, starting them, and changing their zones and order (a window whose slot changed is let go and the restorer places it again).
+/// The apps of a layout: their icons, starting one, and changing their zones and order (a window whose slot changed is let go and the restorer places it again).
 @Observable
 final class LayoutAppsService: LayoutAppsEditing {
     /// Which scene is in use and the memory of another one (set where the scenes exist): without them every scene is the one in use.
@@ -52,7 +52,17 @@ final class LayoutAppsService: LayoutAppsEditing {
 
     func launch(app bundleID: String, into zone: UUID) {
         add(app: bundleID, to: zone)
-        open(apps: [bundleID])
+        open(app: bundleID)
+    }
+
+    /// An app that is not running is started; one that is running but shows no window (closed with Cmd+W) is asked to open one.
+    private func open(app bundleID: String) {
+        guard !settings.values.ignoredApps.contains(bundleID) else { return }
+        if let pid = apps.regularApps().first(where: { $0.bundleID == bundleID })?.pid, windows.isShowingWindow(ofApp: pid) { return }
+        apps.launch(bundleID: bundleID)
+        coordinator.noteOpened(app: bundleID)
+        // The windows take a moment to appear, and an app that was not brought to the front is not looked at otherwise.
+        for delay in [0.7, 2.0, 4.0] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [refresher] in refresher.restoreWindows() } }
     }
 
     func add(app bundleID: String, to zone: UUID) {
@@ -72,30 +82,6 @@ final class LayoutAppsService: LayoutAppsEditing {
         let image = glyphImages.image(bundleID: bundleID, appName: name, icon: icon, size: 18)
         image.isTemplate = true
         return image
-    }
-
-    func startApps(of layout: NamedLayout) -> [String] {
-        memory.startApps(inZones: layout.strip.zoneIDs).sorted()
-    }
-
-    func setStart(_ chosen: Bool, app bundleID: String, inZones zones: [UUID]) {
-        memory.setStart(chosen, app: bundleID, inZones: zones)
-        revision += 1
-    }
-
-    /// An app that is not running is started; one that is running but shows no window (closed with Cmd+W) is asked to open one.
-    func open(apps bundleIDs: [String]) {
-        let running = Dictionary(apps.regularApps().map { ($0.bundleID, $0.pid) }, uniquingKeysWith: { first, _ in first })
-        var started = false
-        for bundleID in Set(bundleIDs) where !settings.values.ignoredApps.contains(bundleID) {
-            if let pid = running[bundleID], windows.isShowingWindow(ofApp: pid) { continue }
-            apps.launch(bundleID: bundleID)
-            coordinator.noteOpened(app: bundleID)
-            started = true
-        }
-        // The windows take a moment to appear, and an app that was not brought to the front is not looked at otherwise.
-        guard started else { return }
-        for delay in [0.7, 2.0, 4.0] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [refresher] in refresher.restoreWindows() } }
     }
 
     func move(app bundleID: String, from zone: UUID, to target: UUID, inZones zones: [UUID]) {

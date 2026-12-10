@@ -19,8 +19,6 @@ public struct NamedLayout: Codable, Identifiable, Equatable {
     public var zoneAspects: [UUID: ZoneAspect] = [:]
     /// The zones that show a launcher of apps while no window is in them (see the layout editor's button); a zone not in it shows nothing.
     public var launcherZones: Set<UUID> = []
-    /// Where the ticks of apps to be started were kept before they belonged to the slots of a scene (`StackRecord.start`); read once at the start (`LayoutRepository.takeStartApps`).
-    public var startApps: Set<String> = []
 
     public init(id: UUID = UUID(), name: String, root: LayoutNode, defaultZoneID: UUID? = nil,
                 leading: [Overflow] = [], trailing: [Overflow] = []) {
@@ -52,7 +50,7 @@ public struct NamedLayout: Codable, Identifiable, Equatable {
         return try c.decodeIfPresent(Overflow.self, forKey: key).map { [$0] } ?? []
     }
 
-    enum CodingKeys: String, CodingKey { case id, name, root, defaultZoneID, leading, trailing, gap, edgeMargin, minZoneSize, startApps, zoneNames, zoneAspects, launcherZones }
+    enum CodingKeys: String, CodingKey { case id, name, root, defaultZoneID, leading, trailing, gap, edgeMargin, minZoneSize, zoneNames, zoneAspects, launcherZones }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -67,7 +65,6 @@ public struct NamedLayout: Codable, Identifiable, Equatable {
         gap = try c.decodeIfPresent(Double.self, forKey: .gap)
         edgeMargin = try c.decodeIfPresent(Double.self, forKey: .edgeMargin)
         minZoneSize = try c.decodeIfPresent(Double.self, forKey: .minZoneSize)
-        startApps = try c.decodeIfPresent(Set<String>.self, forKey: .startApps) ?? []
         zoneNames = try c.decodeIfPresent([UUID: String].self, forKey: .zoneNames) ?? [:]
         zoneAspects = try c.decodeIfPresent([UUID: ZoneAspect].self, forKey: .zoneAspects) ?? [:]
         launcherZones = try c.decodeIfPresent(Set<UUID>.self, forKey: .launcherZones) ?? []

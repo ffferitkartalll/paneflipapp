@@ -39,12 +39,6 @@ final class AppContainer {
         let repository = LayoutRepository(store: documents)
         let scenes = SceneRepository(store: documents)
         let memory = StackMemory(store: documents, scene: scenes.activeScene.id)
-        // The ticks of apps to be started were kept by the layouts; they belong to the slots of each scene now.
-        for tick in repository.takeStartApps() {
-            memory.markStart(tick.apps, inZones: tick.zones)
-            for scene in scenes.scenes where scene.id != scenes.activeScene.id { StackMemory(store: documents, scene: scene.id).markStart(tick.apps, inZones: tick.zones) }
-        }
-
         let screens = CGSScreenProvider()
         let windows = AXWindowSystem(screens: screens)
         let apps = WorkspaceAppCatalog()
@@ -145,7 +139,7 @@ final class AppContainer {
         let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings)
         self.editor = editor
         island.isSuppressed = { [unowned editor] in editor.isShown }
-        let menuContent = MenuContent(repository: repository, scenes: scenes, sceneManager: sceneService, screens: screens, settings: settings, apps: layoutApps, editor: editor,
+        let menuContent = MenuContent(scenes: scenes, sceneManager: sceneService, settings: settings, editor: editor,
                                                        openSettings: SettingsWindowOpener.open)
         // A menu does not take the app's language by itself: the one the app started with, as the scenes have it.
         let menu = NSHostingMenu(rootView: menuContent.environment(\.locale, Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")))
@@ -164,11 +158,10 @@ final class AppContainer {
         island.onFinishEditing = { [weak resizer] in resizer?.finish() }
         island.onEditEdges = { [weak resizer] in resizer?.toggle() }
         island.onUndoEdit = { [weak resizer] in resizer?.undo() }
-        island.onCornerAction = { [editor, layoutApps, repository, screens, layoutMissionControl] action in
+        island.onCornerAction = { [editor, layoutMissionControl] action in
             switch action {
             case .editLayout: editor.toggleAtPointer()
             case .gridView: layoutMissionControl.show()
-            case .openApps: layoutApps.open(apps: layoutApps.startApps(on: screens, in: repository))
             case .settings: SettingsWindowOpener.open()
             case .quit: NSApp.terminate(nil)
             }

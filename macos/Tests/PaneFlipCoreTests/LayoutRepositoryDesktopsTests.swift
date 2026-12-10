@@ -116,21 +116,6 @@ final class LayoutRepositoryDesktopsTests: XCTestCase {
         XCTAssertEqual(repository.layout(id: other.id, key: "A|d1")!.gap(in: settings), settings.gap, "another layout is not touched")
     }
 
-    func testTheTicksTheLayoutsKeptAreHandedOverOnceAndForgotten() {
-        let store = MemoryStore()
-        let repository = LayoutRepository(store: store)
-        var layout = NamedLayout(name: "old", root: .leaf(UUID()))
-        layout.startApps = ["com.example.one"]
-        repository.importLayout(layout, key: "A|d1")
-
-        let taken = repository.takeStartApps()
-
-        XCTAssertEqual(taken.map(\.apps), [["com.example.one"]])
-        XCTAssertEqual(taken.first?.zones, layout.strip.zoneIDs)
-        XCTAssertTrue(repository.takeStartApps().isEmpty, "handed over once")
-        XCTAssertTrue(LayoutRepository(store: store).layouts(for: "A|d1").allSatisfy { $0.startApps.isEmpty }, "and forgotten across a restart")
-    }
-
     func testAZoneKeepsItsNameUntilItIsClearedOrGoneAndACopyKeepsTheNames() {
         let repository = LayoutRepository(store: MemoryStore())
         var layout = repository.addLayout(for: "A|d1")
