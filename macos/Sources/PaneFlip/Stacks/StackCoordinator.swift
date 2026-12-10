@@ -736,6 +736,9 @@ final class StackCoordinator {
         }
     }
 
+    /// The window that leaves the front of its zone, while the scroll that is to slide it out is asked for.
+    @ObservationIgnored private(set) var leaving: CGWindowID?
+
     private func follow(_ focused: WindowRef?) {
         // A zone a shortcut brings into view counts as focused from the moment the layout starts to scroll to it.
         if let chosen = chosenFocus, chosen.until < Date() || focused?.id == chosen.window { chosenFocus = nil }
@@ -746,11 +749,22 @@ final class StackCoordinator {
         lastFocusedID = focused?.id
         lastFocused = focused
         guard let focused, let stack = stack(containing: focused.id) else { return }
-        if moved, !isScrolling { onFocusBeyondTheEdge?(stack.id) }
-        guard stack.activeID != focused.id, !focusIsStale(focused.id, in: stack) else { return }
-        stack.activeID = focused.id
+        let switches = stack.activeID != focused.id && !focusIsStale(focused.id, in: stack)
+        let old = stack.activeID
+        if switches { stack.activeID = focused.id }
+        // A zone in view that a scroll brings in whole: the scroll slides the two windows while it glides. Otherwise the zone's own slide does.
+        var scrolls = false
+        if moved, !isScrolling {
+            if switches, !stack.isParked {
+                leaving = old
+                scrolls = onReachBeyondTheEdge?(stack.id, { _ in }) == true
+                leaving = nil
+            }
+            if !scrolls { onFocusBeyondTheEdge?(stack.id) }
+        }
+        guard switches else { return }
         // A window that came forward by itself (the app was brought to the front, the Dock was clicked) was waiting at the display's edge: it comes to its zone.
-        arrange(stack)
+        if !scrolls { arrange(stack) }
         onActivity?(stack.id)
     }
 }

@@ -30,4 +30,23 @@ final class WarpScrollStageTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.05))
         XCTAssertTrue(covered)
     }
+
+    func testAWindowComingToTheFrontSlidesWhileTheLayoutMovesAndTheOneLeavingGoesOut() {
+        let warps = FakeWindowWarps()
+        var time: TimeInterval = 0
+        let stage = WarpScrollStage(warps: warps, now: { time })
+        let zone = CGRect(x: 100, y: 30, width: 400, height: 770)
+        let left = zone.offsetBy(dx: -499, dy: 0), right = zone.offsetBy(dx: 899, dy: 0)
+        stage.begin(windows: [ScrollWindow(ref: .fake(1, pid: 10), rect: zone, from: left),
+                              ScrollWindow(ref: .fake(2, pid: 20), rect: zone, to: right)],
+                    on: screen, side: Parking.Sides(left: true, right: true)) {}
+        XCTAssertEqual(warps.last?.map(\.target.minX), [-399, 100])
+        time = 0.11
+        stage.follow(shift: 100)   // each is part of the way, and the incoming one goes with the layout
+        XCTAssertEqual(warps.last?.map(\.target.minX), [125, 887])
+        time = 1
+        stage.follow(shift: 100)
+        XCTAssertEqual(warps.last?.map(\.target.minX), [200, 999])
+        stage.finish {}
+    }
 }
