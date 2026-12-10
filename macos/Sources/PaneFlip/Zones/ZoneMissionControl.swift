@@ -42,6 +42,11 @@ final class ZoneMissionControl: ZoneWindowsLeading {
     /// The zone under the pointer, when it has the focus.
     var pointedZone: UUID? { coordinator.zoneID(at: screens.pointerAX).flatMap { $0 == coordinator.focusedZoneID ? $0 : nil } }
 
+    /// The pointer is on a display with a full screen app: no Mission Control opens then, on any display.
+    private var pointerOnFullScreen: Bool {
+        screens.screens().first { $0.cocoaFrame.insetBy(dx: -1, dy: -1).contains(screens.pointerCocoa) }.map { $0.desktopNumber == nil } ?? false
+    }
+
     private var isRequested: Bool { ProcessInfo.processInfo.systemUptime - requestedAt < Self.requestTime }
 
     /// The zone's stack while the zone is on a desktop on a screen: a display with a full screen app keeps its stacks, but gets no Mission Control.
@@ -67,7 +72,7 @@ final class ZoneMissionControl: ZoneWindowsLeading {
     }
 
     private func request(_ shown: [CGWindowID], expose: ([CGWindowID]) -> Void) {
-        guard !isShown, !coordinator.isScrolling, !shown.isEmpty else { return }
+        guard !isShown, !coordinator.isScrolling, !shown.isEmpty, !pointerOnFullScreen else { return }
         requestedAt = ProcessInfo.processInfo.systemUptime
         coordinator.exposesZone = true
         windows = shown
@@ -86,7 +91,7 @@ final class ZoneMissionControl: ZoneWindowsLeading {
 
     func ready(layout zones: [(rect: CGRect, windows: [CGWindowID])]) {
         let held = zones.filter { !$0.windows.isEmpty }
-        guard canArm, isAllowed(), !isShown, !held.isEmpty else { return }
+        guard canArm, isAllowed(), !isShown, !held.isEmpty, !pointerOnFullScreen else { return }
         isLayoutReadied = true
         windows = held.flatMap(\.windows)
         exposer.prepare(zones: held)
@@ -98,7 +103,7 @@ final class ZoneMissionControl: ZoneWindowsLeading {
     /// focus moves, a zone's windows change and a finger touches the trackpad, so it is ready before the fingers move.
     func prepare() {
         guard !isLayoutReadied else { return }
-        let stack = canArm && isAllowed() ? coordinator.focusedZoneID.flatMap(stackInView).flatMap { $0.refs.isEmpty ? nil : $0 } : nil
+        let stack = canArm && isAllowed() && !pointerOnFullScreen ? coordinator.focusedZoneID.flatMap(stackInView).flatMap { $0.refs.isEmpty ? nil : $0 } : nil
         if let stack, !isShown { windows = Array(stack.refs.keys) }
         exposer.prepare(rect: stack?.rect, windows: stack.map { Array($0.refs.keys) } ?? [])
     }

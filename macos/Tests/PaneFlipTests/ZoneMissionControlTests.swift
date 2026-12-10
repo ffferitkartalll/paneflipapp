@@ -106,6 +106,13 @@ final class ZoneMissionControlTests: XCTestCase {
                              refresher: LayoutAppsServiceTests.Refresher(), windows: FakeWindowSystem(), cards: FakeZoneCards(), drags: FakeCardDrags()).show()
         XCTAssertEqual(exposer.layout.map(\.windows), [[2]])
         XCTAssertTrue(exposer.layout.allSatisfy { $0.rect.maxX <= 1000 })
+        // With the pointer on the full screen display nothing opens, on either display.
+        let requests = exposer.requests
+        screens.pointerCocoa = CGPoint(x: 1500, y: 400)
+        exposer.onHeldChanged?()
+        missionControl.show(layout: [(rect: CGRect(x: 0, y: 0, width: 10, height: 10), windows: [2])])
+        missionControl.show(zone: coordinator.visibleZoneIDs.first!)
+        XCTAssertEqual(exposer.requests, requests)
     }
 
     func testTheSystemsGestureIsZoneOnlyJustWhileItIsOn() {

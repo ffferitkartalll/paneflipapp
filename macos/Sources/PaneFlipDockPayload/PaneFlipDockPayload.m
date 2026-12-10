@@ -212,8 +212,8 @@ static void landWarps(void) {
 
 // MARK: Zone Mission Control
 
-/// The page WindowManager reads the area from (`PaneFlipWindowManagerLoader`), mapped into this Dock: on, the zone's display (the only one Mission
-/// Control knows of; 0 for all), the zone's frame (top-left origin), the desktop on the zone's display (the only one it is made for; 0 for all), then at
+/// The page WindowManager reads the area from (`PaneFlipWindowManagerLoader`), mapped into this Dock: on, the zone's frame (top-left origin), at +0x1100 the displays left out of Mission Control and at +0x1180 their desktops on
+/// the screens (0 ends the list), then at
 /// +0x100 the windows of the other displays, which keep their alpha. At +0x30 the colour WindowManager made for the frame of the card under the
 /// pointer, at +0x38 its red, green, blue and alpha (sRGB): the app's colour, from the zone's third line. The loader's gate (`gestureCode`) keeps at
 /// +0x58 whether the gesture going on is let through and at +0x60 the time of its last call, and calls `notify_post` (its address at +0x68) with the
@@ -222,9 +222,9 @@ static void landWarps(void) {
 /// (`readZoneOnly`: the app's three and four fingers method); at 0 every gesture is the system's own. At +0x2000 the zones of the layout's Mission
 /// Control (how many, then each one's x, y, width, height), which the loader's `ZoneLayoutCode.c` lays the windows out in; none for a single zone's.
 /// At +0x2808 that code counts the windows it told by their frames; at +0x280c how many are listed, then where each stands and its zone.
-enum { untouchedCapacity = 1000, zoneCapacity = 64, windowCapacity = 128 };
+enum { untouchedCapacity = 1000, zoneCapacity = 64, windowCapacity = 128, leftOutLimit = 16 };
 typedef struct {
-    uint32_t on; uint32_t display; double x, y, width, height; uint64_t space;
+    uint32_t on; uint32_t unusedAt4; double x, y, width, height; uint64_t unusedAt0x28;
     uint64_t color; double red, green, blue, alpha;
     uint32_t gesture;
     uint32_t unused0;
@@ -232,7 +232,11 @@ typedef struct {
     uint64_t gesturePost; uint32_t zoneOnly, unused; char gestureName[0x28];   // (written by the loader)
     uint64_t cardContext[4]; char unusedToList[0x40];
     uint32_t untouchedCount; uint32_t untouched[untouchedCapacity];
-    char unusedToZones[0x2000 - 0x104 - untouchedCapacity * 4];
+    char unusedToLeftOut[0x1100 - 0x104 - untouchedCapacity * 4];
+    uint32_t leftOutCount, leftOut[leftOutLimit];
+    char unusedToSpaces[0x1180 - 0x1104 - leftOutLimit * 4];
+    uint64_t leftOutSpaces[leftOutLimit + 1];   // their desktops on the screens, 0 ends
+    char unusedToZones[0x2000 - 0x1180 - (leftOutLimit + 1) * 8];
     uint32_t zoneCount, unused2; double zones[zoneCapacity][4];
     uint32_t matched, windowCount; struct { float x, y, w, h; uint32_t zone; } windows[windowCapacity];
 } ZoneArea;
@@ -426,17 +430,28 @@ static CGPoint zoneCentre(NSArray<NSString *> *frame) {
     return CGPointMake(frame[0].doubleValue + frame[2].doubleValue / 2, frame[1].doubleValue + frame[3].doubleValue / 2);
 }
 
-/// The windows on the desktops of the other displays (a window beyond the edges stays on the desktop of its zone's display, so it is not one of them).
-static NSSet<NSNumber *> *windowsOnOtherDisplays(CGDirectDisplayID display, NSArray<NSNumber *> *windows) {
-    NSMutableSet<NSNumber *> *ids = [NSMutableSet set];
-    CFUUIDRef uuid = display ? CGDisplayCreateUUIDFromDisplayID(display) : NULL;
-    if (!uuid || !managedDisplaySpaces || !spacesForWindows) { if (uuid) CFRelease(uuid); return ids; }
-    NSString *zoneDisplay = CFBridgingRelease(CFUUIDCreateString(NULL, uuid));
+/// The name the window server's lists give the display.
+static NSString *displayName(CGDirectDisplayID display) {
+    CFUUIDRef uuid = CGDisplayCreateUUIDFromDisplayID(display);
+    if (!uuid) return nil;
+    NSString *name = CFBridgingRelease(CFUUIDCreateString(NULL, uuid));
     CFRelease(uuid);
+    return name;
+}
+
+/// The windows on the desktops of the displays left out (a window beyond the edges stays on the desktop of its zone's display, so it is not one of them).
+static NSSet<NSNumber *> *windowsOnDisplays(NSArray<NSNumber *> *leftOut, NSArray<NSNumber *> *windows) {
+    NSMutableSet<NSNumber *> *ids = [NSMutableSet set];
+    if (!leftOut.count || !managedDisplaySpaces || !spacesForWindows) return ids;
+    NSMutableSet<NSString *> *names = [NSMutableSet set];
+    for (NSNumber *display in leftOut) {
+        NSString *name = displayName(display.unsignedIntValue);
+        if (name) [names addObject:name];
+    }
     int connection = mainConnectionID();
     NSMutableSet<NSNumber *> *otherSpaces = [NSMutableSet set];
     for (NSDictionary *managed in CFBridgingRelease(managedDisplaySpaces(connection))) {
-        if ([managed[@"Display Identifier"] isEqual:zoneDisplay]) continue;
+        if (![names containsObject:managed[@"Display Identifier"]]) continue;
         for (NSDictionary *space in managed[@"Spaces"]) if (space[@"id64"]) [otherSpaces addObject:space[@"id64"]];
     }
     for (NSNumber *wid in windows) {
@@ -446,15 +461,15 @@ static NSSet<NSNumber *> *windowsOnOtherDisplays(CGDirectDisplayID display, NSAr
     return ids;
 }
 
-/// Every window on the screens (the wallpaper and the desktop too) whose centre lies on a display other than this one, front to back.
-static NSArray<NSNumber *> *allWindowsOnOtherDisplays(CGDirectDisplayID display) {
+/// Every window on the screens (the wallpaper and the desktop too) whose centre lies on a display left out, front to back.
+static NSArray<NSNumber *> *allWindowsAt(NSArray<NSNumber *> *leftOut) {
     NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
     NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
     for (NSDictionary *window in list) {
         CGRect frame;
         if (!CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)window[(id)kCGWindowBounds], &frame)) continue;
         CGDirectDisplayID under = displayAt(CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)));
-        if (under && under != display) [ids addObject:window[(id)kCGWindowNumber]];
+        if (under && [leftOut containsObject:@(under)]) [ids addObject:window[(id)kCGWindowNumber]];
     }
     return ids;
 }
@@ -653,29 +668,24 @@ static void dimAsked(void) {
     dimWindows(wanted);
 }
 
-/// The display a layout's Mission Control is to be made on alone: the only one not showing a full screen app, when another does (its windows would be
-/// kept out of the model, which empties and leaves its desktop); else 0, every display.
-// shortcut: with two or more such displays beside a full screen one, all are taken; the loader's codes keep one display only.
-static CGDirectDisplayID onlyDisplayBesideFullScreen(void) {
-    if (!managedDisplaySpaces) return 0;
-    NSMutableArray<NSString *> *plain = [NSMutableArray array];
-    BOOL fullScreen = NO;
-    for (NSDictionary *managed in CFBridgingRelease(managedDisplaySpaces(mainConnectionID()))) {
-        if ([managed[@"Current Space"][@"type"] intValue] == 4) fullScreen = YES;
-        else if (managed[@"Display Identifier"]) [plain addObject:managed[@"Display Identifier"]];
+/// The displays the Mission Control held is not made on: every display but the zone's; for a layout (`zoneDisplay` 0) those showing a full screen
+/// app, whose windows would be kept out of the model, which empties and leaves its desktop.
+static NSArray<NSNumber *> *displaysLeftOut(BOOL layout, CGDirectDisplayID zoneDisplay) {
+    NSMutableArray<NSNumber *> *leftOut = [NSMutableArray array];
+    CGDirectDisplayID displays[leftOutLimit];
+    uint32_t count = 0;
+    if ((!layout && !zoneDisplay) || CGGetActiveDisplayList(leftOutLimit, displays, &count) != kCGErrorSuccess) return leftOut;
+    NSMutableSet<NSString *> *fullScreen = [NSMutableSet set];
+    if (layout && managedDisplaySpaces) {
+        for (NSDictionary *managed in CFBridgingRelease(managedDisplaySpaces(mainConnectionID()))) {
+            if ([managed[@"Current Space"][@"type"] intValue] == 4 && managed[@"Display Identifier"]) [fullScreen addObject:managed[@"Display Identifier"]];
+        }
     }
-    if (!fullScreen) return 0;
-    CGDirectDisplayID displays[16], found = 0;
-    uint32_t count = 0, matches = 0;
-    if (CGGetActiveDisplayList(16, displays, &count) != kCGErrorSuccess) return 0;
     for (uint32_t i = 0; i < count; i++) {
-        CFUUIDRef uuid = CGDisplayCreateUUIDFromDisplayID(displays[i]);
-        if (!uuid) continue;
-        NSString *text = CFBridgingRelease(CFUUIDCreateString(NULL, uuid));
-        CFRelease(uuid);
-        if ([plain containsObject:text]) { found = displays[i]; matches++; }
+        BOOL out = layout ? [fullScreen containsObject:displayName(displays[i]) ?: @""] : displays[i] != zoneDisplay;
+        if (out) [leftOut addObject:@(displays[i])];
     }
-    return matches == 1 ? found : 0;
+    return leftOut;
 }
 
 /// The zones of a layout's request (its first line: "layout", then x y width height for each), or none for a single zone's.
@@ -689,7 +699,7 @@ static NSArray<NSString *> *layoutZones(NSString *content) {
 /// is kept out of Mission Control where it stands, those of the other displays are left as they are (only put back into the screens' list), and the
 /// area is turned on once WindowManager has heard it all; `awake` opens Mission Control. A zone held already makes way for it in the same step, the
 /// area on: only the windows that change sides are ordered again. Gives whether the zone is held. A layout's request holds every zone of it at once,
-/// on every display: no display or desktop is left out.
+/// on every display but those showing a full screen app.
 static BOOL holdZone(NSString *content, BOOL awake) {
     volatile ZoneArea *area = areaPage;
     volatile KeptWindows *page = keptPage;
@@ -704,8 +714,9 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     NSArray<NSNumber *> *order = [all subarrayWithRange:NSMakeRange(0, MIN(all.count, (NSUInteger)keptCapacity))];
     // The windows of the other displays are left alone: one taken out of WindowManager's model would empty its desktop (a full screen app's is
     // then hidden and left), and Mission Control is not made there anyway.
-    CGDirectDisplayID zoneDisplay = layout.count ? onlyDisplayBesideFullScreen() : displayAt(zoneCentre(frame));
-    NSSet<NSNumber *> *elsewhere = windowsOnOtherDisplays(zoneDisplay, order);
+    CGDirectDisplayID zoneDisplay = layout.count ? 0 : displayAt(zoneCentre(frame));
+    NSArray<NSNumber *> *leftOut = displaysLeftOut(layout.count > 0, zoneDisplay);
+    NSSet<NSNumber *> *elsewhere = windowsOnDisplays(leftOut, order);
     NSMutableSet<NSNumber *> *out = [NSMutableSet setWithArray:order];
     [out minusSet:shown];
     [out minusSet:elsewhere];
@@ -717,7 +728,7 @@ static BOOL holdZone(NSString *content, BOOL awake) {
         for (NSNumber *cover in wallpaperCovers) orderWindow(mainConnectionID(), cover.unsignedIntValue, 0, 0);
         coversShown = NO;
     }
-    NSArray<NSNumber *> *otherDisplays = !zoneDisplay ? @[] : [showCovers(zoneDisplay) arrayByAddingObjectsFromArray:allWindowsOnOtherDisplays(zoneDisplay)];
+    NSArray<NSNumber *> *otherDisplays = !zoneDisplay ? allWindowsAt(leftOut) : [showCovers(zoneDisplay) arrayByAddingObjectsFromArray:allWindowsAt(leftOut)];
     NSMutableArray<NSNumber *> *listed = [order mutableCopy];
     for (NSNumber *wid in otherDisplays) if (![listed containsObject:wid] && listed.count < keptCapacity) [listed addObject:wid];
     NSMutableSet<NSNumber *> *untouched = [NSMutableSet setWithArray:otherDisplays];
@@ -818,8 +829,14 @@ static BOOL holdZone(NSString *content, BOOL awake) {
         if (red != area->red || green != area->green || blue != area->blue || alpha != area->alpha) area->color = 0;
         area->red = red; area->green = green; area->blue = blue; area->alpha = alpha;
     }
-    area->display = zoneDisplay;
-    area->space = spaceOn(zoneDisplay);   // 0 for a layout: every desktop on the screens
+    for (NSUInteger i = 0; i < leftOut.count; i++) area->leftOut[i] = leftOut[i].unsignedIntValue;
+    area->leftOutCount = (uint32_t)leftOut.count;
+    NSUInteger spaces = 0;
+    for (NSNumber *display in leftOut) {
+        uint64_t space = spaceOn(display.unsignedIntValue);
+        if (space) area->leftOutSpaces[spaces++] = space;
+    }
+    area->leftOutSpaces[spaces] = 0;
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     area->on = 1;
     BOOL replaced = heldZone != nil;

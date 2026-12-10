@@ -76,6 +76,23 @@ INLINE void layoutBegins(void) {
     for (int i = 0; i < cardLimit; i++) if (c->cards[i].state) { c->instant = 1; return; }
 }
 
+/// Takes the displays the page names out of WindowManager's list of them (a native array of objects, each with its display's number at +0x20), the
+/// others kept in their order; with none to keep the list stays as it was. Gives the list.
+ZONES void *zoneLeaveOutDisplays(void *list) {
+    ZoneLayoutPage *p = page();
+    uint32_t count = p->leftOutCount;
+    if (!p->on || !count || count > leftOutLimit || ((uintptr_t)list & 0xc000000000000001u)) return list;
+    long total = *(long *)((char *)list + 0x10), kept = 0;
+    void **displays = (void **)((char *)list + 0x20);
+    for (long i = 0; i < total; i++) {
+        uint32_t display = *(uint32_t *)((char *)displays[i] + 0x20), k = 0;
+        while (k < count && p->leftOut[k] != display) k++;
+        if (k == count) displays[kept++] = displays[i];
+    }
+    if (kept) *(long *)((char *)list + 0x10) = kept;
+    return list;
+}
+
 /// In place of the call of the layout of grouped windows: it groups by application whatever zone a window is in, so a window's key carries its zone
 /// (the zone's number plus one in the empty upper byte of its serial number's empty low half, `zoneTagItemKey`), and each key's zone is noted.
 ZONES Layout zoneGroupLayout(char *items, double d0, double d1, double d2, double d3, double d4, double d5) {
