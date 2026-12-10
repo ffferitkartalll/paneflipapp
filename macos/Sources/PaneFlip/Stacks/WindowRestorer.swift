@@ -14,6 +14,8 @@ final class WindowRestorer {
     private let settings: AppSettings
     /// Called when every app has been looked at: what has no zone to go to is known then.
     var onRestored: (() -> Void)?
+    /// Called at every check of the front app.
+    var onCheck: (() -> Void)?
 
     init(windows: WindowSystem, apps: AppCatalog, screens: ScreenProviding, memory: StackMemory, coordinator: StackCoordinator,
          availability: WindowAvailability, settings: AppSettings) {
@@ -31,6 +33,7 @@ final class WindowRestorer {
 
     /// Cheap check for the app in front, run on every tick: a new window of an app that has a zone goes there.
     func restoreFrontmost() {
+        onCheck?()
         guard windows.isTrusted, settings.values.placementEnabled, !coordinator.placementOnly(), let pid = apps.frontmostPID,
               let app = apps.app(pid: pid), !settings.values.ignoredApps.contains(app.bundleID),
               memory.records.contains(where: { $0.bundleID == app.bundleID && coordinator.visibleZoneIDs.contains($0.zoneID) })

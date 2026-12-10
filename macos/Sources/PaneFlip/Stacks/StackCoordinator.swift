@@ -64,6 +64,10 @@ final class StackCoordinator {
     }
     /// While set, `apply(plan:)` glides the windows in front to their zones instead of putting them there at once.
     var glidesPlacement = false
+    /// New windows held at their zone's waiting place (`ArrivalHolds`): each slides in as its zone takes it.
+    var arriving: Set<CGWindowID> = []
+    /// A held window that was not slid in: it is let go.
+    var onArrivalMissed: (CGWindowID) -> Void = { _ in }
     /// With Stage Manager on, the window server decides which windows are shown, and the app does one thing: a dropped
     /// window is sized and placed by its zone. Nothing is held, remembered, stacked or followed, and nothing that was
     /// remembered before is changed.
@@ -278,6 +282,12 @@ final class StackCoordinator {
         stack.tabs.insert(.init(id: ref.id, title: title, appName: appName, bundleID: bundleID, icon: apps.icon(pid: ref.pid)), at: position)
         stack.refreshNames()
         if stack.activeID == nil { stack.activeID = ref.id }
+        if arriving.remove(ref.id) != nil {
+            stack.activeID = ref.id
+            slideIn(ref, to: stack)
+            onActivity?(stack.id)
+            return
+        }
         if glide, raise, !stack.isParked, let mover = self.glide {
             stack.activeID = ref.id
             windows.raise(ref)
@@ -288,6 +298,30 @@ final class StackCoordinator {
         }
         placeLater(ref, at: frame(of: ref.id, in: stack))
         if raise { select(ref.id, in: stack) } else { onActivity?(stack.id) }
+    }
+
+    /// A held window takes the zone's frame first, still drawn at the waiting place, then slides in while the one it covers slides out.
+    private func slideIn(_ ref: WindowRef, to stack: ZoneStack) {
+        let frame = stack.frame
+        let finish = { [weak self] in
+            guard let self else { return }
+            let others = stack.refs.keys.filter { $0 != ref.id && $0 != self.enlarged?.window.id }
+            var slid: Set<CGWindowID> = []
+            if let slide, !stack.isParked, stack.activeID == ref.id, let place = stack.waitingRight ?? stack.waitingLeft {
+                slid = slide.slide(ref.id, to: frame, left: stack.waitingLeft, right: stack.waitingRight,
+                                   others: Dictionary(uniqueKeysWithValues: others.map { ($0, self.frame(of: $0, in: stack)) }), arrivingFrom: place.origin)
+            }
+            if slid.isEmpty { onArrivalMissed(ref.id) }
+            arrange(stack, except: slid.union([ref.id]))
+        }
+        guard let placeQueue else {
+            place(ref, at: frame)
+            return finish()
+        }
+        placeQueue(ref.pid) { [weak self] in
+            self?.place(ref, at: frame)
+            DispatchQueue.main.async(execute: finish)
+        }
     }
 
     /// A click on a card of the island: the window comes to the front of its zone at once. A zone without the focus takes it (one beyond the

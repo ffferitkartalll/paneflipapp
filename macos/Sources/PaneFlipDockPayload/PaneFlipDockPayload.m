@@ -40,6 +40,8 @@ static dispatch_source_t timer;
 /// The windows that carry a warp now (`applyWarps`): all of them are cleared when the owner ends.
 static NSMutableSet<NSNumber *> *warped;
 static pid_t owner;
+/// New windows held at their waiting place until the app slides them in (`holdArrival`): all go when the owner ends.
+static NSMutableSet<NSNumber *> *held;
 
 static NSString *supportDirectory(void) {
     return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock"];
@@ -111,7 +113,14 @@ static void clearWarp(int connection, uint32_t wid) {
     setWarp(connection, wid, 0, 0, NULL);
 }
 
+static void releaseHeld(uint32_t wid) {
+    if (![held containsObject:@(wid)]) return;
+    [held removeObject:@(wid)];
+    setWarp(mainConnectionID(), wid, 0, 0, NULL);
+}
+
 static void clearAllWarps(void) {
+    for (NSNumber *wid in held.allObjects) releaseHeld(wid.unsignedIntValue);
     if (warped.count == 0) return;
     int connection = mainConnectionID();
     for (NSNumber *wid in warped) clearWarp(connection, wid.unsignedIntValue);
@@ -166,7 +175,8 @@ static void applyWarps(void) {
         for (uint32_t i = 0; i < head.count; i++) {
             WarpEntry entry;
             memcpy(&entry, (const char *)data.bytes + sizeof(WarpHeader) + i * sizeof entry, sizeof entry);
-            if (moveWindowThere(connection, &entry)) continue;   // a warp it had is cleared below
+            [held removeObject:@(entry.wid)];   // the app's warps have it now
+            if (moveWindowThere(connection, &entry)) { if (![warped containsObject:@(entry.wid)]) clearWarp(connection, entry.wid); continue; }   // a warp it had is cleared below
             if (warpWindow(connection, &entry)) [now addObject:@(entry.wid)];
             else clearWarp(connection, entry.wid);
         }
@@ -209,6 +219,92 @@ static void landWarps(void) {
     }
 }
 
+// MARK: Arrivals
+
+typedef void (*NotifyProc)(uint32_t, void *, size_t, void *, int);
+static CGError (*getWindowBounds)(int, uint32_t, CGRect *);
+static CGError (*getWindowOwner)(int, uint32_t, int *);
+static CGError (*getConnectionPID)(int, pid_t *);
+static CGError (*getWindowLevel)(int, uint32_t, int *);
+/// The app's word on whose new windows wait where (the arrivals file: bundle identifier, x, y per line).
+static NSDictionary<NSString *, NSValue *> *arrivals;
+/// Window numbers only grow: one at or below this was there before (the event also comes when a window changes desktop).
+static uint32_t newestWindow;
+static int arrivedToken, releaseToken;
+
+static NSString *arrivalsFile(void) {
+    return [supportDirectory() stringByAppendingPathComponent:@"arrivals"];
+}
+
+static void readArrivals(void) {
+    NSMutableDictionary *now = [NSMutableDictionary dictionary];
+    NSString *text = [NSString stringWithContentsOfFile:arrivalsFile() encoding:NSUTF8StringEncoding error:nil];
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSArray<NSString *> *words = [line componentsSeparatedByString:@" "];
+        if (words.count == 3) now[words[0]] = [NSValue valueWithPoint:NSMakePoint(words[1].doubleValue, words[2].doubleValue)];
+    }
+    arrivals = now;
+}
+
+/// A window was just made, or the app says one its app had closed is coming back; before it is on the screen: one of an app the app listed is drawn with one point of it at the waiting place, so its first
+/// frame is not where its app puts it. The app hears of it and slides it in; one it does not take is let go.
+static void holdArrival(uint32_t wid) {
+    if (!owner || !arrivals.count) return;
+    int connection = mainConnectionID(), of = 0, level = -1;
+    pid_t pid = 0;
+    CGRect frame = CGRectZero;
+    if (getWindowOwner(connection, wid, &of) || getConnectionPID(of, &pid) || pid == owner) return;
+    if (getWindowLevel(connection, wid, &level) || level != 0 || getWindowBounds(connection, wid, &frame)) return;
+    if (frame.size.width < 200 || frame.size.height < 200) return;   // palettes and the like
+    NSString *bundle = [NSRunningApplication runningApplicationWithProcessIdentifier:pid].bundleIdentifier;
+    NSValue *place = bundle ? arrivals[bundle] : nil;
+    if (!place) return;
+    float x = place.pointValue.x, y = place.pointValue.y, h = frame.size.height;
+    const float mesh[4][4] = { { 0, 0, x, y }, { 1, 0, x + 1, y }, { 0, h, x, y + h }, { 1, h, x + 1, y + h } };
+    if (setWindowWarp(connection, wid, 2, 2, &mesh[0][0]) != kCGErrorSuccess) return;
+    [held addObject:@(wid)];
+    notify_set_state(arrivedToken, (uint64_t)wid << 32 | (uint32_t)pid);
+    notify_post("dev.paneflip.dockPayload.arrived");
+    // The app's answer comes well within this; without one the window shows where its app put it.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), queue, ^{ releaseHeld(wid); });
+}
+
+static void windowMade(uint32_t event, void *data, size_t length, void *context, int connection) {
+    if (length < 12) return;
+    uint32_t wid;
+    memcpy(&wid, (const char *)data + 8, sizeof wid);
+    dispatch_async(queue, ^{   // nothing is asked on the Dock's main thread
+        if (wid <= newestWindow) return;
+        newestWindow = wid;
+        holdArrival(wid);
+    });
+}
+
+static void watchArrivals(void *skyLight) {
+    getWindowBounds = dlsym(skyLight, "SLSGetWindowBounds");
+    getWindowOwner = dlsym(skyLight, "SLSGetWindowOwner");
+    getConnectionPID = dlsym(skyLight, "SLSConnectionGetPID");
+    getWindowLevel = dlsym(skyLight, "SLSGetWindowLevel");
+    CGError (*registerProc)(NotifyProc, uint32_t, void *) = dlsym(skyLight, "SLSRegisterNotifyProc");
+    if (!getWindowBounds || !getWindowOwner || !getConnectionPID || !getWindowLevel || !registerProc) return;
+    for (NSDictionary *window in CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID))) {
+        newestWindow = MAX(newestWindow, [window[(id)kCGWindowNumber] unsignedIntValue]);
+    }
+    static int arrivalsToken;
+    notify_register_dispatch("dev.paneflip.dockPayload.arrivals", &arrivalsToken, queue, ^(int token) { readArrivals(); });
+    notify_register_check("dev.paneflip.dockPayload.arrived", &arrivedToken);
+    notify_register_dispatch("dev.paneflip.dockPayload.release", &releaseToken, queue, ^(int token) {
+        uint64_t state = 0;
+        if (notify_get_state(token, &state) == NOTIFY_STATUS_OK) releaseHeld((uint32_t)state);
+    });
+    static int holdToken;
+    notify_register_dispatch("dev.paneflip.dockPayload.hold", &holdToken, queue, ^(int token) {
+        uint64_t state = 0;
+        if (notify_get_state(token, &state) == NOTIFY_STATUS_OK) holdArrival((uint32_t)state);
+    });
+    readArrivals();
+    dispatch_async(dispatch_get_main_queue(), ^{ registerProc(windowMade, 1325, NULL); });   // 1325: a window was made
+}
 
 // MARK: Zone Mission Control
 
@@ -1009,8 +1105,10 @@ __attribute__((constructor)) static void start(void) {
         writeLoaded();
         dispatch_async(queue, ^{
             warped = [NSMutableSet set];
+            held = [NSMutableSet set];
             wallpaperCovers = [NSMutableArray array];
             readOwner();
+            watchArrivals(skyLight);
             // The owner is looked at twice a second: when it ends, its warps go, and its zone (the pictures too, once they are out).
             timer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
             dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), tickNanoseconds, NSEC_PER_SEC / 10);
@@ -1018,6 +1116,7 @@ __attribute__((constructor)) static void start(void) {
                 BOOL alive = readOwner();
                 readZoneOnly();
                 if (alive) return;
+                arrivals = nil;
                 clearAllWarps();
                 preparedZone = nil;
                 if (heldZone) releaseZone("no app");

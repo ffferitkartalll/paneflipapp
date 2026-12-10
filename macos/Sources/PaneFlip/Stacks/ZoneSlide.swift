@@ -39,8 +39,9 @@ final class ZoneSlide {
 
     /// Slides `incoming` from its waiting place (`left` or `right`) to `front`, and those of `others` that stand there to their targets. Returns the windows it
     /// moves; empty when there is nothing to slide (the caller then places the windows at once).
+    /// `arrivingFrom` is where a held new window is drawn (`ArrivalHolds`): it slides from there, at the size it has by now.
     func slide(_ incoming: CGWindowID, to front: CGRect, left: CGRect?, right: CGRect?,
-               others: [CGWindowID: CGRect]) -> Set<CGWindowID> {
+               others: [CGWindowID: CGRect], arrivingFrom: CGPoint? = nil) -> Set<CGWindowID> {
         guard isAllowed(), !isTakenOver(), !isHeld(), let screen = screen(front) else { return [] }
         let standing = frames([incoming] + Array(others.keys))
         let time = now()
@@ -49,8 +50,17 @@ final class ZoneSlide {
             guard let real = standing[id], near(real.width, target.width), near(real.height, target.height) else { return nil }
             return moves[id].map { position($0, at: time) } ?? real.origin
         }
-        guard let from = start(incoming, to: front),
-              moves[incoming] != nil || [left, right].contains(where: { $0.map { $0 != front && near($0.minX, from.x) } ?? false }) else { return [] }
+        var front = front
+        let from: CGPoint
+        if let arrivingFrom {
+            guard let real = standing[incoming] else { return [] }
+            front.size = real.size   // an app may keep a size of its own
+            from = arrivingFrom
+        } else {
+            guard let standingAt = start(incoming, to: front),
+                  moves[incoming] != nil || [left, right].contains(where: { $0.map { $0 != front && near($0.minX, standingAt.x) } ?? false }) else { return [] }
+            from = standingAt
+        }
         let clip = CGRect(x: screen.cocoaFrame.minX, y: screen.axVisible.minY, width: screen.cocoaFrame.width, height: screen.axVisible.height)
         func add(_ id: CGWindowID, from: CGPoint, to target: CGRect) {
             moves[id] = Move(size: target.size, from: from, to: target.origin, began: time, clip: clip)

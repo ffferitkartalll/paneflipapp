@@ -158,6 +158,8 @@ targets:
         compilerFlags: "-O2 -fno-builtin -fno-stack-check -fno-stack-protector -fno-jump-tables -fno-vectorize -fno-slp-vectorize -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-profile-instr-generate -fno-coverage-mapping -fno-sanitize=all"
       - path: Tests/PaneFlipTests
       - path: Sources/PaneFlip/Stacks
+      - path: Sources/PaneFlip/Platform/ArrivalHolding.swift
+      - path: Sources/PaneFlip/Platform/WindowReopenWatching.swift
       - path: Sources/PaneFlip/Platform/WindowSystem.swift
       - path: Sources/PaneFlip/Platform/WindowRef.swift
       - path: Sources/PaneFlip/Platform/CardDragWatching.swift
