@@ -163,21 +163,6 @@ public final class LayoutRepository {
         screens[Self.split(key).display] = s
     }
 
-    /// The ticks that layouts kept before they belonged to the slots of the scenes: handed over once, then forgotten here.
-    public func takeStartApps() -> [(zones: [UUID], apps: Set<String>)] {
-        var taken: [(zones: [UUID], apps: Set<String>)] = []
-        for (display, var layouts) in screens {
-            var changed = false
-            for i in layouts.layouts.indices where !layouts.layouts[i].startApps.isEmpty {
-                taken.append((layouts.layouts[i].strip.zoneIDs, layouts.layouts[i].startApps))
-                layouts.layouts[i].startApps = []
-                changed = true
-            }
-            if changed { screens[display] = layouts }
-        }
-        return taken
-    }
-
     public func setDefaultZone(_ zone: UUID?, ofLayout id: UUID, key: String) {
         guard var s = screens[Self.split(key).display], let i = s.layouts.firstIndex(where: { $0.id == id }) else { return }
         s.layouts[i].defaultZoneID = zone

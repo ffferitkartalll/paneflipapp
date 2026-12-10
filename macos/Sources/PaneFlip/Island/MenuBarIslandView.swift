@@ -61,7 +61,7 @@ struct MenuBarIslandView: View {
                                 .animation(.easeOut(duration: 0.1), value: model.hoveredButton)
                                 .padding(.leading, IslandCornerAction.allCases.first { $0.isOnLeft == action.isOnLeft } == action ? 0 : model.cornerGap)
                                 // The two groups are one gap apart at least; with a notch, the notch and the room round it.
-                                if action == .openApps { Spacer(minLength: model.notchWidth > 0 ? model.notchWidth + 2 * model.sideRoom : model.cornerGap) }
+                                if action == .gridView { Spacer(minLength: model.notchWidth > 0 ? model.notchWidth + 2 * model.sideRoom : model.cornerGap) }
                             }
                         }
                         .padding(.top, (model.topHeight - MenuBarIslandModel.cornerHeight) / 2)

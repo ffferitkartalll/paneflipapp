@@ -69,9 +69,9 @@ show them. Your layouts and settings stay on your Mac, and the app is free and o
   <kbd>K</kbd> / <kbd>L</kbd>, on to the next display too.
 - Enlarge the focused window to the whole screen for fifteen seconds with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd>;
   it goes back to its zone when the time is up.
-- Point at the island in the menu bar and it opens: your zones drawn small, and buttons to edit the layout, open the selected
-  apps, Settings and Quit. Click a zone for its windows as cards: quit, close, hide, minimize or take a window out of its zone,
-  tick the apps to open with the layout, see the Dock's notification badges, drag a card to another zone.
+- Point at the island in the menu bar and it opens: your zones drawn small, and buttons to edit the layout, Settings and
+  Quit. Click a zone for its windows as cards: quit, close, hide, minimize or take a window out of its zone,
+  see the Dock's notification badges, drag a card to another zone.
 
 **Screens beyond the screen**
 - Any number of screens beyond each edge, one after the other, reached with the shortcuts, with the wheel or two fingers over

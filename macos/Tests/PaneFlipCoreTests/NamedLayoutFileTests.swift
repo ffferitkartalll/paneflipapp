@@ -5,14 +5,12 @@ final class NamedLayoutFileTests: XCTestCase {
     func testAnImportedLayoutHasTheShapeAndNamesOfTheFileAndZonesOfItsOwn() throws {
         var layout = NamedLayout(name: "Work", root: LayoutPreset.all[1].root)
         layout.zoneNames[layout.root.leafIDs[0]] = "Mail"
-        layout.startApps = ["com.example.app"]
 
         let data = try layout.exported()
         let first = try NamedLayout.imported(from: data)
         let second = try NamedLayout.imported(from: data)
 
         XCTAssertEqual(first.name, "Work")
-        XCTAssertTrue(first.startApps.isEmpty, "the ticks belong to the windows of a scene, not to the file")
         XCTAssertEqual(first.root.leafIDs.count, 3)
         XCTAssertEqual(first.zoneNames.values.sorted(), ["Mail"])
         XCTAssertNotEqual(first.id, layout.id)

@@ -33,20 +33,9 @@ final class LayoutAppsServiceTests: XCTestCase {
                                        glyphImages: GlyphImages(brands: NoBrands()), settings: settings, windows: windows)
         settings.values.ignoredApps = ["com.example.three"]
 
-        opener.open(apps: ["com.example.one", "com.example.two", "com.example.two", "com.example.three", "com.example.four"])
+        for app in ["com.example.one", "com.example.two", "com.example.three", "com.example.four"] { opener.launch(app: app, into: zone) }
 
         XCTAssertEqual(Set(apps.launched), ["com.example.two", "com.example.four"], "not the one with a window, not the ignored one")
-        XCTAssertEqual(apps.launched.count, 2, "each once")
-    }
-
-    func testOnlyTickedAppsThatStillHaveAZoneAreStarted() {
-        let layout = NamedLayout(name: "x", root: .leaf(zone))
-        memory.remember(zoneID: zone, bundleID: "com.example.one", title: "")
-        memory.remember(zoneID: zone, bundleID: "com.example.two", title: "")
-        service.setStart(true, app: "com.example.one", inZones: layout.strip.zoneIDs)
-        service.setStart(true, app: "com.example.gone", inZones: layout.strip.zoneIDs)
-
-        XCTAssertEqual(service.startApps(of: layout), ["com.example.one"])
     }
 
     func testTakingAnAppOutOfAZoneForgetsItAndTriggersAPlacement() {
