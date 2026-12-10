@@ -87,7 +87,7 @@
  "more.edgesC": "L'îlot annule un déplacement avec son bouton Annuler ; Terminé ou <kbd>esc</kbd> y met fin.",
  "more.undoH": "Annuler",
  "more.undoA": "Une fenêtre mise dans une zone ou retirée par erreur ? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> l'annule.",
- "more.undoB": "L'îlot dit ce qui s'est passé en une ligne, avec un bouton Annuler, pendant dix secondes ; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> le ferme.",
+ "more.undoB": "L'îlot dit ce qui s'est passé en une ligne, avec un bouton Annuler, pendant trois secondes ; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> le ferme.",
  "more.padH": "Trackpad et souris",
  "more.padA": "Deux doigts avec les touches maintenues, ou, sans touches, trois doigts pour les fenêtres d'une zone et quatre pour les écrans au-delà des bords.",
  "more.padB": "Sur l'îlot ouvert et sur une encoche, la molette et deux doigts fonctionnent sans touches.",

@@ -87,7 +87,7 @@
  "more.edgesC": "Wyspa cofa przesunięcie swoim przyciskiem Cofnij; Gotowe lub <kbd>esc</kbd> kończy edycję.",
  "more.undoH": "Cofnij",
  "more.undoA": "Umieściłeś okno w strefie lub je wyjąłeś przez pomyłkę? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> to cofa.",
- "more.undoB": "Wyspa przez dziesięć sekund mówi w jednym wierszu, co się stało, z przyciskiem Cofnij; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> zamyka komunikat.",
+ "more.undoB": "Wyspa przez trzy sekundy mówi w jednym wierszu, co się stało, z przyciskiem Cofnij; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> zamyka komunikat.",
  "more.padH": "Gładzik i mysz",
  "more.padA": "Dwa palce z wciśniętymi klawiszami albo, bez klawiszy, trzy palce dla okien strefy i cztery dla ekranów poza krawędziami.",
  "more.padB": "Nad otwartą wyspą i nad wcięciem kółko i dwa palce działają bez klawiszy.",

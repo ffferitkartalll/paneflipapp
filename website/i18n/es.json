@@ -87,7 +87,7 @@
  "more.edgesC": "La isla deshace un movimiento con su botón Deshacer; Hecho o <kbd>esc</kbd> lo termina.",
  "more.undoH": "Deshacer",
  "more.undoA": "¿Has puesto una ventana en una zona o la has sacado por error? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> lo deshace.",
- "more.undoB": "La isla dice lo que pasó en una línea, con un botón Deshacer, durante diez segundos; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> la cierra.",
+ "more.undoB": "La isla dice lo que pasó en una línea, con un botón Deshacer, durante tres segundos; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> la cierra.",
  "more.padH": "Trackpad y ratón",
  "more.padA": "Dos dedos con las teclas pulsadas o, sin teclas, tres dedos para las ventanas de una zona y cuatro para las pantallas más allá de los bordes.",
  "more.padB": "Sobre la isla abierta y sobre una muesca, la rueda y dos dedos funcionan sin teclas.",

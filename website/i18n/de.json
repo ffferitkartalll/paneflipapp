@@ -87,7 +87,7 @@
  "more.edgesC": "Die Insel nimmt mit ihrer Taste Widerrufen eine Bewegung zurück; Fertig oder <kbd>esc</kbd> beendet es.",
  "more.undoH": "Widerrufen",
  "more.undoA": "Ein Fenster aus Versehen in eine Zone gelegt oder herausgenommen? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> macht es rückgängig.",
- "more.undoB": "Die Insel sagt zehn Sekunden lang in einer Zeile, was passiert ist, mit einer Taste Widerrufen; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> schließt sie.",
+ "more.undoB": "Die Insel sagt drei Sekunden lang in einer Zeile, was passiert ist, mit einer Taste Widerrufen; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> schließt sie.",
  "more.padH": "Trackpad und Maus",
  "more.padA": "Zwei Finger mit gehaltenen Tasten, oder ohne Tasten drei Finger für die Fenster einer Zone und vier für die Bildschirme jenseits der Ränder.",
  "more.padB": "Über der geöffneten Insel und über einer Notch funktionieren Mausrad und zwei Finger ohne Tasten.",

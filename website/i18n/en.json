@@ -87,7 +87,7 @@
  "more.edgesC": "The island takes a move back with its Undo button; Done or <kbd>esc</kbd> ends it.",
  "more.undoH": "Undo",
  "more.undoA": "Put a window in a zone or take it out by mistake? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> undoes it.",
- "more.undoB": "The island says what happened in one line, with an Undo button, for ten seconds; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes it.",
+ "more.undoB": "The island says what happened in one line, with an Undo button, for three seconds; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes it.",
  "more.padH": "Trackpad and mouse",
  "more.padA": "Two fingers with the keys held, or, with no keys, three fingers for a zone's windows and four for the screens beyond the edges.",
  "more.padB": "Over the open island and over a notch, the wheel and two fingers work with no keys.",

@@ -87,7 +87,7 @@
  "more.edgesC": "A sziget a Visszavonás gombjával vissza tud vonni egy mozgatást; a Kész vagy az <kbd>esc</kbd> befejezi.",
  "more.undoH": "Visszavonás",
  "more.undoA": "Véletlenül tettél egy ablakot egy zónába vagy vetted ki? A <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> visszavonja.",
- "more.undoB": "A sziget tíz másodpercig egy sorban elmondja, mi történt, egy Visszavonás gombbal; a <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> bezárja.",
+ "more.undoB": "A sziget három másodpercig egy sorban elmondja, mi történt, egy Visszavonás gombbal; a <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> bezárja.",
  "more.padH": "Trackpad és egér",
  "more.padA": "Két ujj lenyomott billentyűkkel, vagy billentyű nélkül három ujj egy zóna ablakaihoz és négy a széleken túli képernyőkhöz.",
  "more.padB": "A nyitott sziget és egy bevágás fölött a görgő és a két ujj billentyű nélkül működik.",

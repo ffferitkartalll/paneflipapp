@@ -87,7 +87,7 @@
  "more.edgesC": "L'isola annulla uno spostamento con il pulsante Annulla; Fine o <kbd>esc</kbd> lo termina.",
  "more.undoH": "Annulla",
  "more.undoA": "Hai messo una finestra in una zona o l'hai tolta per errore? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> annulla.",
- "more.undoB": "L'isola dice cosa è successo in una riga, con un pulsante Annulla, per dieci secondi; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> la chiude.",
+ "more.undoB": "L'isola dice cosa è successo in una riga, con un pulsante Annulla, per tre secondi; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> la chiude.",
  "more.padH": "Trackpad e mouse",
  "more.padA": "Due dita con i tasti premuti oppure, senza tasti, tre dita per le finestre di una zona e quattro per gli schermi oltre i bordi.",
  "more.padB": "Sull'isola aperta e su una tacca, la rotella e due dita funzionano senza tasti.",

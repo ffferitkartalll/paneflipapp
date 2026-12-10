@@ -59,7 +59,7 @@ show them. Your layouts and settings stay on your Mac, and the app is free and o
   island, <kbd>↩</kbd> places, <kbd>⌫</kbd> takes it out of its zone, <kbd>esc</kbd> cancels.
 - A window dragged out of its zone glides back to the size it had before.
 - Undo the last action on a window with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd>: the island says what happened, with an Undo
-  button, for ten seconds. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes the message.
+  button, for three seconds. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes the message.
 - Apps you never want in a zone go on the list of ignored apps.
 
 **Stacks and the island**

@@ -87,7 +87,7 @@
  "more.edgesC": "Het eiland draait een verplaatsing terug met zijn knop Herstel; Gereed of <kbd>esc</kbd> beëindigt het.",
  "more.undoH": "Herstel",
  "more.undoA": "Per ongeluk een venster in een zone gezet of eruit gehaald? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> draait het terug.",
- "more.undoB": "Het eiland zegt tien seconden lang in één regel wat er gebeurde, met een knop Herstel; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> sluit het.",
+ "more.undoB": "Het eiland zegt drie seconden lang in één regel wat er gebeurde, met een knop Herstel; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> sluit het.",
  "more.padH": "Trackpad en muis",
  "more.padA": "Twee vingers met de toetsen ingedrukt, of zonder toetsen drie vingers voor de vensters van een zone en vier voor de schermen voorbij de randen.",
  "more.padB": "Boven het geopende eiland en boven een inkeping werken het wiel en twee vingers zonder toetsen.",

@@ -87,7 +87,7 @@
  "more.edgesC": "Otok razveljavi premik z gumbom Razveljavi; Končano ali <kbd>esc</kbd> urejanje konča.",
  "more.undoH": "Razveljavi",
  "more.undoA": "Ste okno pomotoma postavili v območje ali ga vzeli ven? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> to razveljavi.",
- "more.undoB": "Otok deset sekund v eni vrstici pove, kaj se je zgodilo, z gumbom Razveljavi; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> sporočilo zapre.",
+ "more.undoB": "Otok tri sekunde v eni vrstici pove, kaj se je zgodilo, z gumbom Razveljavi; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> sporočilo zapre.",
  "more.padH": "Sledilna ploščica in miška",
  "more.padA": "Dva prsta s pritisnjenimi tipkami ali, brez tipk, trije prsti za okna območja in štirje za zaslone čez robove.",
  "more.padB": "Nad odprtim otokom in nad zarezo kolesce in dva prsta delujejo brez tipk.",

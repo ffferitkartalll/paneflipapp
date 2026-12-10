@@ -87,7 +87,7 @@
  "more.edgesC": "Insula anulează o mutare cu butonul Anulează; Gata sau <kbd>esc</kbd> încheie.",
  "more.undoH": "Anulează",
  "more.undoA": "Ai pus o fereastră într-o zonă sau ai scos-o din greșeală? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> anulează.",
- "more.undoB": "Insula spune ce s-a întâmplat într-un rând, cu un buton Anulează, timp de zece secunde; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> îl închide.",
+ "more.undoB": "Insula spune ce s-a întâmplat într-un rând, cu un buton Anulează, timp de trei secunde; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> îl închide.",
  "more.padH": "Trackpad și mouse",
  "more.padA": "Două degete cu tastele ținute sau, fără taste, trei degete pentru ferestrele unei zone și patru pentru ecranele de dincolo de margini.",
  "more.padB": "Deasupra insulei deschise și deasupra unei crestături, rotița și două degete merg fără taste.",

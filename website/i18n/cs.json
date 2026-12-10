@@ -87,7 +87,7 @@
  "more.edgesC": "Ostrůvek vrátí posun svým tlačítkem Zpět; Hotovo nebo <kbd>esc</kbd> úpravy ukončí.",
  "more.undoH": "Zpět",
  "more.undoA": "Vložili jste okno do zóny nebo ho vyjmuli omylem? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> to vrátí.",
- "more.undoB": "Ostrůvek po dobu deseti sekund jedním řádkem řekne, co se stalo, s tlačítkem Zpět; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> zprávu zavře.",
+ "more.undoB": "Ostrůvek po dobu tří sekund jedním řádkem řekne, co se stalo, s tlačítkem Zpět; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> zprávu zavře.",
  "more.padH": "Trackpad a myš",
  "more.padA": "Dva prsty s podrženými klávesami, nebo bez kláves tři prsty pro okna zóny a čtyři pro obrazovky za okraji.",
  "more.padB": "Nad otevřeným ostrůvkem a nad výřezem fungují kolečko a dva prsty bez kláves.",

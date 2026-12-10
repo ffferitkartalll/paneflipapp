@@ -87,7 +87,7 @@
  "more.edgesC": "岛的“撤销”按钮可以撤回一次移动；“完成”或 <kbd>esc</kbd> 结束编辑。",
  "more.undoH": "撤销",
  "more.undoA": "不小心把窗口放进或移出了区域？<kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> 即可撤销。",
- "more.undoB": "岛会用一行文字说明发生了什么，并附“撤销”按钮，持续十秒；<kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> 可将其关闭。",
+ "more.undoB": "岛会用一行文字说明发生了什么，并附“撤销”按钮，持续三秒；<kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> 可将其关闭。",
  "more.padH": "触控板和鼠标",
  "more.padA": "按住按键用两指，或不按键时，用三指切换区域的窗口，用四指前往边缘之外的屏幕。",
  "more.padB": "在展开的岛和刘海上方，滚轮和两指无需按键即可使用。",

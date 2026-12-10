@@ -87,7 +87,7 @@
  "more.edgesC": "Hòn đảo hoàn tác một lần di chuyển bằng nút Hoàn tác; Xong hoặc <kbd>esc</kbd> kết thúc.",
  "more.undoH": "Hoàn tác",
  "more.undoA": "Lỡ đặt một cửa sổ vào vùng hoặc lấy nó ra? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> sẽ hoàn tác.",
- "more.undoB": "Hòn đảo cho biết điều gì đã xảy ra trong một dòng, kèm nút Hoàn tác, trong mười giây; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> đóng nó.",
+ "more.undoB": "Hòn đảo cho biết điều gì đã xảy ra trong một dòng, kèm nút Hoàn tác, trong ba giây; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> đóng nó.",
  "more.padH": "Bàn di chuột và chuột",
  "more.padA": "Hai ngón tay khi giữ phím, hoặc không cần phím, ba ngón tay cho cửa sổ của vùng và bốn ngón tay cho các màn hình ngoài cạnh.",
  "more.padB": "Trên hòn đảo đang mở và trên phần khuyết, bánh xe và hai ngón tay hoạt động không cần phím.",
