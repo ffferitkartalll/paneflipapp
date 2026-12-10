@@ -87,7 +87,7 @@
  "more.edgesC": "Pulau mengurungkan satu pergeseran dengan tombol Urungkan; Selesai atau <kbd>esc</kbd> mengakhirinya.",
  "more.undoH": "Urungkan",
  "more.undoA": "Tidak sengaja menaruh jendela di zona atau mengeluarkannya? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> mengurungkannya.",
- "more.undoB": "Pulau menyampaikan apa yang terjadi dalam satu baris, dengan tombol Urungkan, selama sepuluh detik; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> menutupnya.",
+ "more.undoB": "Pulau menyampaikan apa yang terjadi dalam satu baris, dengan tombol Urungkan, selama tiga detik; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> menutupnya.",
  "more.padH": "Trackpad dan tetikus",
  "more.padA": "Dua jari sambil menahan tombol, atau tanpa tombol, tiga jari untuk jendela zona dan empat untuk layar di luar tepi.",
  "more.padB": "Di atas pulau yang terbuka dan di atas takik, roda dan dua jari bekerja tanpa tombol.",

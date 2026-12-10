@@ -87,7 +87,7 @@
  "more.edgesC": "Ada, Geri al düğmesiyle bir hareketi geri alır; Bitti ya da <kbd>esc</kbd> bitirir.",
  "more.undoH": "Geri al",
  "more.undoA": "Bir pencereyi yanlışlıkla bir bölgeye mi koydunuz ya da çıkardınız? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> geri alır.",
- "more.undoB": "Ada ne olduğunu on saniye boyunca bir satırda, bir Geri al düğmesiyle söyler; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> onu kapatır.",
+ "more.undoB": "Ada ne olduğunu üç saniye boyunca bir satırda, bir Geri al düğmesiyle söyler; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> onu kapatır.",
  "more.padH": "İzleme dörtgeni ve fare",
  "more.padA": "Tuşlar basılıyken iki parmak ya da tuşsuz olarak bir bölgenin pencereleri için üç parmak, kenarların ötesindeki ekranlar için dört parmak.",
  "more.padB": "Açık adanın ve bir çentiğin üzerinde tekerlek ve iki parmak tuşsuz çalışır.",

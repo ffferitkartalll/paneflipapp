@@ -87,7 +87,7 @@
  "more.edgesC": "Øen tager en flytning tilbage med sin Fortryd-knap; Færdig eller <kbd>esc</kbd> afslutter.",
  "more.undoH": "Fortryd",
  "more.undoA": "Kom du til at lægge et vindue i en zone eller tage det ud? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> fortryder det.",
- "more.undoB": "Øen fortæller på én linje, hvad der skete, med en Fortryd-knap, i ti sekunder; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> lukker den.",
+ "more.undoB": "Øen fortæller på én linje, hvad der skete, med en Fortryd-knap, i tre sekunder; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> lukker den.",
  "more.padH": "Pegefelt og mus",
  "more.padA": "To fingre med tasterne holdt nede, eller uden taster tre fingre til en zones vinduer og fire til skærmene ud over kanterne.",
  "more.padB": "Over den åbne ø og over et hak virker hjulet og to fingre uden taster.",

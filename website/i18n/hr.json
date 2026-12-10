@@ -87,7 +87,7 @@
  "more.edgesC": "Otok poništava pomak svojom tipkom Poništi; Gotovo ili <kbd>esc</kbd> završava.",
  "more.undoH": "Poništi",
  "more.undoA": "Greškom ste stavili prozor u zonu ili ga izvadili? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> to poništava.",
- "more.undoB": "Otok deset sekundi u jednom retku kaže što se dogodilo, s tipkom Poništi; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> ga zatvara.",
+ "more.undoB": "Otok tri sekunde u jednom retku kaže što se dogodilo, s tipkom Poništi; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> ga zatvara.",
  "more.padH": "Dodirna pločica i miš",
  "more.padA": "Dva prsta s pritisnutim tipkama ili, bez tipki, tri prsta za prozore zone i četiri za zaslone preko rubova.",
  "more.padB": "Iznad otvorenog otoka i iznad ureza kotačić i dva prsta rade bez tipki.",

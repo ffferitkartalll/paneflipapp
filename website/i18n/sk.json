@@ -87,7 +87,7 @@
  "more.edgesC": "Ostrov vráti posun svojím tlačidlom Späť; Hotovo alebo <kbd>esc</kbd> úpravy ukončí.",
  "more.undoH": "Späť",
  "more.undoA": "Vložili ste okno do zóny alebo ste ho vybrali omylom? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> to vráti.",
- "more.undoB": "Ostrov počas desiatich sekúnd jedným riadkom povie, čo sa stalo, s tlačidlom Späť; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> správu zatvorí.",
+ "more.undoB": "Ostrov počas troch sekúnd jedným riadkom povie, čo sa stalo, s tlačidlom Späť; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> správu zatvorí.",
  "more.padH": "Trackpad a myš",
  "more.padA": "Dva prsty s podržanými klávesmi, alebo bez klávesov tri prsty pre okná zóny a štyri pre obrazovky za okrajmi.",
  "more.padB": "Nad otvoreným ostrovom a nad výrezom fungujú koliesko a dva prsty bez klávesov.",

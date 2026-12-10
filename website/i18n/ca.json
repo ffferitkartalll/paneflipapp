@@ -87,7 +87,7 @@
  "more.edgesC": "L'illa desfà un moviment amb el botó Desfés; Fet o <kbd>esc</kbd> l'acaba.",
  "more.undoH": "Desfés",
  "more.undoA": "Has posat una finestra en una zona o l'has treta per error? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> ho desfà.",
- "more.undoB": "L'illa diu què ha passat en una línia, amb un botó Desfés, durant deu segons; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> la tanca.",
+ "more.undoB": "L'illa diu què ha passat en una línia, amb un botó Desfés, durant tres segons; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> la tanca.",
  "more.padH": "Trackpad i ratolí",
  "more.padA": "Dos dits amb les tecles premudes o, sense tecles, tres dits per a les finestres d'una zona i quatre per a les pantalles més enllà de les vores.",
  "more.padB": "Sobre l'illa oberta i sobre una osca, la roda i dos dits funcionen sense tecles.",

@@ -87,7 +87,7 @@
  "more.edgesC": "Sala atšaukia perkėlimą savo mygtuku Atšaukti; Atlikta arba <kbd>esc</kbd> baigia.",
  "more.undoH": "Atšaukti",
  "more.undoA": "Netyčia įdėjote langą į zoną ar jį išėmėte? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> tai atšaukia.",
- "more.undoB": "Sala dešimt sekundžių viena eilute praneša, kas nutiko, su mygtuku Atšaukti; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> pranešimą uždaro.",
+ "more.undoB": "Sala tris sekundes viena eilute praneša, kas nutiko, su mygtuku Atšaukti; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> pranešimą uždaro.",
  "more.padH": "Jutiklinis kilimėlis ir pelė",
  "more.padA": "Du pirštai laikant klavišus arba, be klavišų, trys pirštai zonos langams ir keturi ekranams už kraštų.",
  "more.padB": "Virš atidarytos salos ir virš įpjovos ratukas ir du pirštai veikia be klavišų.",

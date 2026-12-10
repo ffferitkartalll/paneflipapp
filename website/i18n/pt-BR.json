@@ -87,7 +87,7 @@
  "more.edgesC": "A ilha desfaz um movimento com o botão Desfazer; Concluído ou <kbd>esc</kbd> encerra.",
  "more.undoH": "Desfazer",
  "more.undoA": "Colocou uma janela numa zona ou a tirou sem querer? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> desfaz.",
- "more.undoB": "A ilha diz o que aconteceu numa linha, com um botão Desfazer, por dez segundos; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> a fecha.",
+ "more.undoB": "A ilha diz o que aconteceu numa linha, com um botão Desfazer, por três segundos; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> a fecha.",
  "more.padH": "Trackpad e mouse",
  "more.padA": "Dois dedos com as teclas pressionadas ou, sem teclas, três dedos para as janelas de uma zona e quatro para as telas além das bordas.",
  "more.padB": "Sobre a ilha aberta e sobre um entalhe, a roda e dois dedos funcionam sem teclas.",

@@ -87,7 +87,7 @@
  "more.edgesC": "Ön tar tillbaka en flytt med sin knapp Ångra; Klar eller <kbd>esc</kbd> avslutar.",
  "more.undoH": "Ångra",
  "more.undoA": "Lade du ett fönster i en zon eller tog ut det av misstag? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> ångrar det.",
- "more.undoB": "Ön berättar vad som hände på en rad, med en Ångra-knapp, i tio sekunder; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> stänger den.",
+ "more.undoB": "Ön berättar vad som hände på en rad, med en Ångra-knapp, i tre sekunder; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> stänger den.",
  "more.padH": "Styrplatta och mus",
  "more.padA": "Två fingrar med tangenterna nedhållna, eller utan tangenter tre fingrar för en zons fönster och fyra för skärmarna bortom kanterna.",
  "more.padB": "Över den öppna ön och över en skåra fungerar hjulet och två fingrar utan tangenter.",

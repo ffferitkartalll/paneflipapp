@@ -87,7 +87,7 @@
  "more.edgesC": "島的「還原」按鈕可以撤回一次移動；「完成」或 <kbd>esc</kbd> 結束編輯。",
  "more.undoH": "還原",
  "more.undoA": "不小心把視窗放進或移出了區域？<kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> 即可還原。",
- "more.undoB": "島會用一行文字說明發生了什麼，並附「還原」按鈕，持續十秒；<kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> 可將其關閉。",
+ "more.undoB": "島會用一行文字說明發生了什麼，並附「還原」按鈕，持續三秒；<kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> 可將其關閉。",
  "more.padH": "觸控式軌跡板和滑鼠",
  "more.padA": "按住按鍵用兩指，或不按鍵時，用三指切換區域的視窗，用四指前往邊緣之外的螢幕。",
  "more.padB": "在展開的島和瀏海上方，滾輪和兩指不必按鍵即可使用。",

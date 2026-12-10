@@ -28,7 +28,7 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     /// The one motion of the island and its cards: it eases out and stops, with no spring.
     private static let motion = Animation.easeOut(duration: 0.3)
     /// How long a notice stays.
-    private static let noticeTime: TimeInterval = 10
+    private static let noticeTime: TimeInterval = 3
     private var dragging = false
     /// The button of the notice that tells the editing of the zones' edges is on was pressed.
     var onFinishEditing: (() -> Void)?

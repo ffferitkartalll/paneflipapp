@@ -87,7 +87,7 @@
  "more.edgesC": "Saari peruu siirron Kumoa-painikkeellaan; Valmis tai <kbd>esc</kbd> lopettaa.",
  "more.undoH": "Kumoa",
  "more.undoA": "Laitoitko ikkunan alueelle tai poistitko sen vahingossa? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> kumoaa sen.",
- "more.undoB": "Saari kertoo tapahtuneen yhdellä rivillä Kumoa-painikkeen kanssa kymmenen sekunnin ajan; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> sulkee sen.",
+ "more.undoB": "Saari kertoo tapahtuneen yhdellä rivillä Kumoa-painikkeen kanssa kolmen sekunnin ajan; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> sulkee sen.",
  "more.padH": "Ohjauslevy ja hiiri",
  "more.padA": "Kaksi sormea näppäimet painettuina, tai ilman näppäimiä kolme sormea alueen ikkunoille ja neljä reunojen takana oleville näytöille.",
  "more.padB": "Avoimen saaren ja loven päällä rulla ja kaksi sormea toimivat ilman näppäimiä.",

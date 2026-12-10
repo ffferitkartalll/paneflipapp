@@ -87,7 +87,7 @@
  "more.edgesC": "A ilha anula um movimento com o botão Anular; Concluído ou <kbd>esc</kbd> termina.",
  "more.undoH": "Anular",
  "more.undoA": "Pôs uma janela numa zona ou tirou-a por engano? <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> anula.",
- "more.undoB": "A ilha diz o que aconteceu numa linha, com um botão Anular, durante dez segundos; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> fecha-a.",
+ "more.undoB": "A ilha diz o que aconteceu numa linha, com um botão Anular, durante três segundos; <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> fecha-a.",
  "more.padH": "Trackpad e rato",
  "more.padA": "Dois dedos com as teclas premidas ou, sem teclas, três dedos para as janelas de uma zona e quatro para os ecrãs para lá dos rebordos.",
  "more.padB": "Sobre a ilha aberta e sobre um entalhe, a roda e dois dedos funcionam sem teclas.",
