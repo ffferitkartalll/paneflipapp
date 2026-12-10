@@ -53,12 +53,14 @@ struct MenuBarIslandView: View {
                                 HStack(spacing: MenuBarIslandModel.cornerSymbolGap) {
                                     Image(systemName: action.symbol).font(.system(size: 13))
                                         .frame(width: MenuBarIslandModel.cornerSymbol, height: MenuBarIslandModel.cornerSymbol)
-                                    Text(verbatim: action.title).font(Font(MenuBarIslandModel.noticeFont)).lineLimit(1)
+                                    if model.cornerShowsTitles { Text(verbatim: action.title).font(Font(MenuBarIslandModel.noticeFont)).lineLimit(1) }
                                 }
                                 .foregroundStyle(ink.color())
                                 .frame(width: model.cornerButtonWidth(action), height: MenuBarIslandModel.cornerHeight)
                                 .background(Capsule().fill(ink.color(model.hoveredButton == .corner(action) ? 0.32 : 0.18)))
                                 .animation(.easeOut(duration: 0.1), value: model.hoveredButton)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(Text(verbatim: action.title))
                                 .padding(.leading, IslandCornerAction.allCases.first { $0.isOnLeft == action.isOnLeft } == action ? 0 : model.cornerGap)
                                 // The two groups are one gap apart at least; with a notch, the notch and the room round it.
                                 if action == .gridView { Spacer(minLength: model.notchWidth > 0 ? model.notchWidth + 2 * model.sideRoom : model.cornerGap) }

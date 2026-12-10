@@ -48,6 +48,18 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertEqual(model.cornerRowWidth, 2 * groups + 200 + 2 * model.sideRoom + 2 * model.sideRoom, accuracy: 0.001)
     }
 
+    func testTheButtonsShowTheirWordsOnlyWhileTheRowWithThemFitsThePictures() {
+        let model = model()
+        XCTAssertFalse(model.cornerShowsTitles)
+        let symbol = MenuBarIslandModel.cornerSymbol + 2 * MenuBarIslandModel.cornerPadding
+        for action in IslandCornerAction.allCases { XCTAssertEqual(model.cornerButtonWidth(action), symbol) }
+        XCTAssertEqual(model.cornerRowWidth, 4 * symbol + 3 * model.cornerGap + 2 * model.sideRoom)
+        model.openZoom = 100
+        XCTAssertTrue(model.cornerShowsTitles)
+        XCTAssertTrue(IslandCornerAction.allCases.allSatisfy { model.cornerButtonWidth($0) > symbol })
+        XCTAssertLessThanOrEqual(model.cornerRowWidth, model.windowsSpan)
+    }
+
     func testTheEditingNoticeGrowsByALineWhenAZoneEdgeWasMoved() {
         let model = model()
         model.notice = AttributedString("Zone edge editing is on.")
