@@ -34,6 +34,17 @@ final class ZoneSlideTests: XCTestCase {
         XCTAssertEqual(warps.landings, 1)
     }
 
+    func testInTurnTheComingOneWaitsForTheLeavingOne() {
+        standing = [1: front, 2: right]
+        _ = slide.slide(2, to: front, left: left, right: right, others: [1: left], arrivingFrom: right.origin, inTurn: true)
+        time = 0.2
+        XCTAssertEqual(tick?(), true)
+        XCTAssertEqual(warps.last?.first { $0.window == 2 }?.target.minX, right.minX)
+        time = 0.45
+        XCTAssertEqual(tick?(), false)
+        XCTAssertEqual(warps.last?.first { $0.window == 2 }?.target, front)
+    }
+
     func testAClosedWindowLeavesOnlyTheIncomingOne() {
         standing = [2: left]
         XCTAssertEqual(slide.slide(2, to: front, left: left, right: right, others: [:]), [2])

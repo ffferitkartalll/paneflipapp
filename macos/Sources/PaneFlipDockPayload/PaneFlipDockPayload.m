@@ -1,6 +1,8 @@
 // Runs inside the Dock. Draws the windows the app lists in the warp file moved and cut off (`SLSSetWindowWarp`), or moves them there, while the layout scrolls, all of them in one go, so they
 // move together at the display's refresh; a warped window stays where it is until the app puts it in its new place. Every warp is cleared when the
 // owner file no longer names a running process. It also shows one zone in Mission Control: the other windows leave the screens while it is open.
+#import <objc/message.h>
+#import <objc/runtime.h>
 #import <AppKit/AppKit.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import <dlfcn.h>
@@ -42,6 +44,7 @@ static NSMutableSet<NSNumber *> *warped;
 static pid_t owner;
 /// New windows held at their waiting place until the app slides them in (`holdArrival`): all go when the owner ends.
 static NSMutableSet<NSNumber *> *held;
+static NSSet<NSNumber *> *listed;   // the hidden file as last read
 
 static NSString *supportDirectory(void) {
     return [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock"];
@@ -120,6 +123,7 @@ static void releaseHeld(uint32_t wid) {
 }
 
 static void clearAllWarps(void) {
+    listed = nil;
     for (NSNumber *wid in held.allObjects) releaseHeld(wid.unsignedIntValue);
     if (warped.count == 0) return;
     int connection = mainConnectionID();
@@ -246,6 +250,82 @@ static void readArrivals(void) {
     arrivals = now;
 }
 
+static void drawAtPlace(int connection, uint32_t wid, NSPoint at, CGRect frame) {
+    float x = at.x, y = at.y, h = frame.size.height;
+    const float mesh[4][4] = { { 0, 0, x, y }, { 1, 0, x + 1, y }, { 0, h, x, y + h }, { 1, h, x + 1, y + h } };
+    if (setWindowWarp(connection, wid, 2, 2, &mesh[0][0]) == kCGErrorSuccess) [held addObject:@(wid)];
+}
+
+/// The windows of hidden apps the app wants drawn at their waiting places (the hidden file: window, x, y per line): held while they are out of sight, with
+/// no time limit, so that unhiding never shows one in its zone. Only a newly listed one is drawn (one the app's warps took stays theirs); one no longer listed is let go.
+static void readHidden(void) {
+    NSMutableSet<NSNumber *> *now = [NSMutableSet set];
+    NSString *text = [NSString stringWithContentsOfFile:[supportDirectory() stringByAppendingPathComponent:@"hidden"] encoding:NSUTF8StringEncoding error:nil];
+    int connection = mainConnectionID();
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSArray<NSString *> *words = [line componentsSeparatedByString:@" "];
+        if (words.count != 3) continue;
+        uint32_t wid = (uint32_t)words[0].longLongValue;
+        CGRect frame = CGRectZero;
+        [now addObject:@(wid)];
+        if (owner && ![listed containsObject:@(wid)] && !getWindowBounds(connection, wid, &frame))
+            drawAtPlace(connection, wid, NSMakePoint(30000, words[2].doubleValue), frame);   // off every display: unhiding moves a window waiting at an edge fully onto it, and the strip goes along
+    }
+    for (NSNumber *wid in listed) if (![now containsObject:wid]) releaseHeld(wid.unsignedIntValue);
+    listed = now;
+}
+
+// MARK: Restores from the Dock
+
+/// `-[DOCKWindowTile doAction:fromKeyboard:]`: a minimized window's tile is clicked. Held for the windows the app listed until it has parked the window of
+/// the zone this one returns to, or for `restorePatience` without an answer; then the click is carried out. It is held here, before the Dock asks anything of
+/// anyone: a restore already under way (the event the app's own asking sends) does not survive being put off. Everything here is on the Dock's main thread.
+typedef BOOL (*TileActionFunction)(id, SEL, uint64_t, BOOL);
+static TileActionFunction originalTileAction;
+static NSSet<NSNumber *> *minimized;
+static uint32_t pendingWindow;
+static void (^pendingRestore)(void);
+static int restoringToken;
+static const int64_t restorePatience = 600 * NSEC_PER_MSEC;
+
+static BOOL tileAction(id tile, SEL selector, uint64_t action, BOOL fromKeyboard) {
+    uint32_t wid = ((uint32_t (*)(id, SEL))objc_msgSend)(tile, sel_registerName("wid"));
+    if (!owner || ![minimized containsObject:@(wid)]) return originalTileAction(tile, selector, action, fromKeyboard);
+    if (pendingRestore) {
+        if (pendingWindow == wid) return YES;   // clicked again while held
+        pendingRestore();
+    }
+    __block BOOL done = NO;
+    void (^go)(void) = ^{
+        if (done) return;
+        done = YES;
+        pendingRestore = nil;
+        originalTileAction(tile, selector, action, fromKeyboard);
+    };
+    pendingRestore = go;
+    pendingWindow = wid;
+    notify_set_state(restoringToken, wid);
+    notify_post("dev.paneflip.dockPayload.restoring");
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, restorePatience), dispatch_get_main_queue(), go);
+    return YES;
+}
+
+static void watchRestores(void) {
+    Class tile = objc_getClass("DOCKWindowTile");
+    Method method = class_getInstanceMethod(tile, sel_registerName("doAction:fromKeyboard:"));
+    if (!method || !class_getInstanceMethod(tile, sel_registerName("wid")) || strcmp(method_getTypeEncoding(method), "B28@0:8Q16B24")) return;   // another Dock: not hooked
+    notify_register_check("dev.paneflip.dockPayload.restoring", &restoringToken);
+    static int listToken, goToken;
+    notify_register_dispatch("dev.paneflip.dockPayload.minimized", &listToken, dispatch_get_main_queue(), ^(int token) {
+        NSString *text = [NSString stringWithContentsOfFile:[supportDirectory() stringByAppendingPathComponent:@"minimized"] encoding:NSUTF8StringEncoding error:nil];
+        NSMutableSet<NSNumber *> *now = [NSMutableSet set];
+        for (NSString *line in [text componentsSeparatedByString:@"\n"]) if (line.longLongValue > 0) [now addObject:@((uint32_t)line.longLongValue)];
+        minimized = now;
+    });
+    notify_register_dispatch("dev.paneflip.dockPayload.restore", &goToken, dispatch_get_main_queue(), ^(int token) { if (pendingRestore) pendingRestore(); });
+    originalTileAction = (TileActionFunction)method_setImplementation(method, (IMP)tileAction);
+}
+
 /// A window was just made, or the app says one its app had closed is coming back; before it is on the screen: one of an app the app listed is drawn with one point of it at the waiting place, so its first
 /// frame is not where its app puts it. The app hears of it and slides it in; one it does not take is let go.
 static void holdArrival(uint32_t wid) {
@@ -259,10 +339,8 @@ static void holdArrival(uint32_t wid) {
     NSString *bundle = [NSRunningApplication runningApplicationWithProcessIdentifier:pid].bundleIdentifier;
     NSValue *place = bundle ? arrivals[bundle] : nil;
     if (!place) return;
-    float x = place.pointValue.x, y = place.pointValue.y, h = frame.size.height;
-    const float mesh[4][4] = { { 0, 0, x, y }, { 1, 0, x + 1, y }, { 0, h, x, y + h }, { 1, h, x + 1, y + h } };
-    if (setWindowWarp(connection, wid, 2, 2, &mesh[0][0]) != kCGErrorSuccess) return;
-    [held addObject:@(wid)];
+    drawAtPlace(connection, wid, place.pointValue, frame);
+    if (![held containsObject:@(wid)]) return;
     notify_set_state(arrivedToken, (uint64_t)wid << 32 | (uint32_t)pid);
     notify_post("dev.paneflip.dockPayload.arrived");
     // The app's answer comes well within this; without one the window shows where its app put it.
@@ -302,6 +380,8 @@ static void watchArrivals(void *skyLight) {
         uint64_t state = 0;
         if (notify_get_state(token, &state) == NOTIFY_STATUS_OK) holdArrival((uint32_t)state);
     });
+    static int hiddenToken;
+    notify_register_dispatch("dev.paneflip.dockPayload.hidden", &hiddenToken, queue, ^(int token) { readHidden(); });
     readArrivals();
     dispatch_async(dispatch_get_main_queue(), ^{ registerProc(windowMade, 1325, NULL); });   // 1325: a window was made
 }
@@ -1150,6 +1230,7 @@ __attribute__((constructor)) static void start(void) {
             giveBackLeftovers();
             prepareZone();
             setHeld(NO);
+            dispatch_async(dispatch_get_main_queue(), ^{ watchRestores(); });
             os_log_info(payloadLog(), "started in Dock (pid %d)", getpid());
         });
     }

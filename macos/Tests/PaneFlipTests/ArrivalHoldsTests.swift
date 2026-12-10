@@ -12,6 +12,7 @@ final class ArrivalHoldsTests: XCTestCase {
     private var coordinator: StackCoordinator!
     private var holds: ArrivalHolds!
     private var allowed = true
+    private var afterwards: [() -> Void] = []
 
     override func setUp() {
         coordinator = StackCoordinator(windows: windows, memory: memory, settings: settings, apps: apps)
@@ -23,7 +24,8 @@ final class ArrivalHoldsTests: XCTestCase {
         let restorer = WindowRestorer(windows: windows, apps: apps, screens: screens, memory: memory, coordinator: coordinator,
                                       availability: WindowAvailability(windows: windows, screens: screens), settings: settings)
         holds = ArrivalHolds(holder: holder, reopens: reopens, windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer,
-                             isAllowed: { [unowned self] in allowed }, background: { $0() }, main: { $0() }, pause: {})
+                             isAllowed: { [unowned self] in allowed }, isHidden: { $0 == 1 }, afterSlide: { $0() },
+                             later: { [unowned self] in afterwards.append($0) }, background: { $0() }, main: { $0() }, pause: {})
         memory.remember(zoneID: zone, bundleID: "app.a", title: "")
         apps.apps.append(AppInfo(pid: 1, bundleID: "app.a", name: "a"))
         windows.all = [10]
@@ -49,6 +51,41 @@ final class ArrivalHoldsTests: XCTestCase {
         XCTAssertEqual(warps.last?.map(\.window), [10])
         XCTAssertEqual(warps.last?.first?.target.minX, edge.minX)
         XCTAssertEqual(holder.released, [])
+    }
+
+    func testAHiddenWindowIsHeldAtTheWaitingPlaceAndSlidesInWhenItIsBack() {
+        windows.windowsByPID[1] = [.fake(10, pid: 1)]
+        holds.left(.fake(10, pid: 1), zone: zone)
+        XCTAssertEqual(holder.hidden, [10: edge.origin])
+        XCTAssertEqual(windows.frames[10]?.origin, edge.origin, "it stands at the edge while out of sight")
+        XCTAssertEqual(coordinator.windowHomes(frames: [zone: rect]).map(\.window), [10], "and is brought back if the app ends")
+
+        holds.unhidden(1)
+        coordinator.onArrivalMissed(10)   // one behind the app's front window is not slid, nor shown where it was
+        XCTAssertEqual(warps.last?.first?.target.minX, edge.minX, "it slides from the waiting place")
+        XCTAssertEqual(holder.hidden, [10: edge.origin], "held until the slide has it")
+        XCTAssertEqual(holder.released, [])
+
+        afterwards.forEach { $0() }
+        XCTAssertEqual(holder.hidden, [:])
+    }
+
+    func testAWindowGoneForAnotherReasonIsNotHeld() {
+        holds.left(.fake(10, pid: 2), zone: zone)
+        XCTAssertEqual(holder.hidden, [:])
+    }
+
+    func testAMinimizedWindowAskedBackWaitsForTheFrontOneToLeave() {
+        coordinator.snap(.fake(10, pid: 1), into: zone)
+        windows.setFrameDirectly(rect, of: 10)
+        windows.minimized.insert(11)
+        holds.left(.fake(11, pid: 2), zone: zone)
+        afterwards.forEach { $0() }
+        XCTAssertEqual(holder.minimized, [11])
+
+        holder.onRestoring?(11)
+        XCTAssertEqual(warps.last?.map(\.window), [10])
+        XCTAssertEqual(holder.restores, 1)
     }
 
     func testAClosedWindowComingBackIsHeld() {

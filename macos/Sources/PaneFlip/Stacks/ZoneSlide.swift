@@ -41,7 +41,7 @@ final class ZoneSlide {
     /// moves; empty when there is nothing to slide (the caller then places the windows at once).
     /// `arrivingFrom` is where a held new window is drawn (`ArrivalHolds`): it slides from there, at the size it has by now.
     func slide(_ incoming: CGWindowID, to front: CGRect, left: CGRect?, right: CGRect?,
-               others: [CGWindowID: CGRect], arrivingFrom: CGPoint? = nil) -> Set<CGWindowID> {
+               others: [CGWindowID: CGRect], arrivingFrom: CGPoint? = nil, inTurn: Bool = false) -> Set<CGWindowID> {
         guard isAllowed(), !isTakenOver(), !isHeld(), let screen = screen(front) else { return [] }
         let standing = frames([incoming] + Array(others.keys))
         let time = now()
@@ -73,12 +73,28 @@ final class ZoneSlide {
             add(id, from: from, to: target)
             slid.insert(id)
         }
+        // In turn: the ones leaving go first, the coming one stays where it waits until they have.
+        if inTurn, slid.count > 1 { moves[incoming] = Move(size: front.size, from: from, to: front.origin, began: time + Self.duration, clip: clip) }
         send(at: time)   // before the next refresh: nothing is seen jumping
         if !ticking {
             ticking = true
             metronome(screen) { [weak self] in self?.tick() ?? false }
         }
         return slid
+    }
+
+    /// Slides the window standing at `front` out to `place`. False when it does not stand there.
+    func slideOut(_ id: CGWindowID, from front: CGRect, to place: CGPoint) -> Bool {
+        guard isAllowed(), !isTakenOver(), !isHeld(), let screen = screen(front), let real = frames([id])[id], abs(real.minX - front.minX) < 1.5 else { return false }
+        let time = now()
+        let clip = CGRect(x: screen.cocoaFrame.minX, y: screen.axVisible.minY, width: screen.cocoaFrame.width, height: screen.axVisible.height)
+        moves[id] = Move(size: real.size, from: real.origin, to: place, began: time, clip: clip)
+        send(at: time)
+        if !ticking {
+            ticking = true
+            metronome(screen) { [weak self] in self?.tick() ?? false }
+        }
+        return true
     }
 
     /// The windows are no longer ours to move: their warps go, they stay where they are.

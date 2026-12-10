@@ -15,9 +15,20 @@ final class ArrivalHolds {
     private let background: (@escaping () -> Void) -> Void
     private let main: (@escaping () -> Void) -> Void
     private let pause: () -> Void
+    private let isHidden: (pid_t) -> Bool
+    private let isMinimized: (WindowRef) -> Bool
+    private let afterSlide: (@escaping () -> Void) -> Void
+    /// Minimized windows that left their zones, and the zone each returns to.
+    private var minimized: [CGWindowID: UUID] = [:]
+    private let later: (@escaping () -> Void) -> Void
+    /// Windows that left their zones because their app was hidden: held until they are back, so they slide in from the waiting place.
+    private var hidden: [CGWindowID: (pid: pid_t, zone: UUID)] = [:]
 
     init(holder: ArrivalHolding, reopens: WindowReopenWatching, windows: WindowSystem, memory: StackMemory, coordinator: StackCoordinator, settings: AppSettings, restorer: WindowRestorer,
          isAllowed: @escaping () -> Bool,
+         isHidden: @escaping (pid_t) -> Bool,
+         afterSlide: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.asyncAfter(deadline: .now() + 0.23, execute: $0) },
+         later: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: $0) },
          background: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.global(qos: .userInteractive).async(execute: $0) },
          main: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) },
          pause: @escaping () -> Void = { Thread.sleep(forTimeInterval: 0.05) }) {
@@ -29,12 +40,17 @@ final class ArrivalHolds {
         self.settings = settings
         self.restorer = restorer
         self.isAllowed = isAllowed
+        self.isHidden = isHidden
+        self.isMinimized = windows.isMinimized
+        self.afterSlide = afterSlide
+        self.later = later
         self.background = background
         self.main = main
         self.pause = pause
+        holder.onRestoring = { [weak self] in self?.restoring($0) }
         holder.onArrival = { [weak self] in self?.arrived($0, of: $1) }
         reopens.onReopen = { [weak holder] in holder?.take($0) }
-        coordinator.onArrivalMissed = { [weak holder] in holder?.release($0) }
+        coordinator.onArrivalMissed = { [weak self] in self?.letGo($0) }
     }
 
     /// The places as they are now; a zone out of sight, or with no waiting place at an edge, holds nothing.
@@ -51,11 +67,48 @@ final class ArrivalHolds {
             }
         }
         holder.hold(places)
+        holder.holdMinimized(minimized.filter { isAllowed() && coordinator.visibleZoneIDs.contains($0.value) && coordinator.stack(containing: $0.key) == nil }.map(\.key))
+        holder.holdHidden(hidden.compactMapValues { window in
+            guard isAllowed(), coordinator.visibleZoneIDs.contains(window.zone), let stack = coordinator.stacks[window.zone], !stack.isParked else { return nil }
+            return (stack.waitingRight ?? stack.waitingLeft)?.origin
+        })
+    }
+
+    /// A window left its zone; one of a hidden app is held, and slides in when it is back.
+    func left(_ window: WindowRef, zone: UUID) {
+        guard isAllowed() else { return }
+        if !isHidden(window.pid) {
+            guard isMinimized(window) else { return }
+            minimized[window.id] = zone
+            return later { [self] in update() }   // listed once it is out of its zone
+        }
+        hidden[window.id] = (window.pid, zone)
+        coordinator.arriving.insert(window.id)
+        coordinator.stow(window, zone: zone)
+        update()
+    }
+
+    /// The Dock holds a minimized window back: the one in its zone goes to the edge first.
+    private func restoring(_ id: CGWindowID) {
+        guard isAllowed(), let zone = minimized[id], coordinator.slideAway(zone: zone) else { return holder.restore() }
+        afterSlide { [self] in holder.restore() }
+    }
+
+    func unhidden(_ pid: pid_t) {
+        let ids = hidden.filter { $0.value.pid == pid }.map(\.key)
+        guard !ids.isEmpty else { return }
+        for id in ids { arrived(id, of: pid) }
+        // Held on until the slides have taken them: let go any earlier, one would show in its zone first.
+        later { [self] in
+            for id in ids { hidden[id] = nil }
+            for id in ids { coordinator.unseen[id] = nil }
+            update()
+        }
     }
 
     private func arrived(_ id: CGWindowID, of pid: pid_t) {
         // One still in its zone has no way to slide in.
-        guard isAllowed(), coordinator.stack(containing: id) == nil else { return holder.release(id) }
+        guard isAllowed(), coordinator.stack(containing: id) == nil else { return letGo(id) }
         coordinator.arriving.insert(id)
         background { [self] in
             // The app lists a window it has just made a moment later; one it never lists (a panel) is let go soon.
@@ -74,6 +127,11 @@ final class ArrivalHolds {
 
     private func giveUp(_ id: CGWindowID) {
         coordinator.arriving.remove(id)
-        holder.release(id)
+        letGo(id)
+    }
+
+    /// One of a hidden app is not let go here: not yet moved to the edge (one behind the app's front window), it would show in its zone. `unhidden` drops it.
+    private func letGo(_ id: CGWindowID) {
+        if hidden[id] == nil { holder.release(id) }
     }
 }
