@@ -64,6 +64,8 @@ final class StackCoordinator {
     }
     /// While set, `apply(plan:)` glides the windows in front to their zones instead of putting them there at once.
     var glidesPlacement = false
+    /// Windows of hidden apps, kept at the edge until they are back: no slide draws them from the zone, and nothing moves them into it.
+    var unseen: [CGWindowID: (pid: pid_t, zone: UUID)] = [:]
     /// New windows held at their zone's waiting place (`ArrivalHolds`): each slides in as its zone takes it.
     var arriving: Set<CGWindowID> = []
     /// A held window that was not slid in: it is let go.
@@ -164,6 +166,7 @@ final class StackCoordinator {
     }
 
     private func frame(of id: CGWindowID, in stack: ZoneStack) -> CGRect {
+        if unseen[id] != nil, let place = stack.waitingRight ?? stack.waitingLeft { return place }
         guard id != stack.activeID else { return stack.frame }
         return (stack.liesLeftOfFront(id) ? stack.waitingLeft : stack.waitingRight) ?? stack.frame
     }
@@ -192,9 +195,22 @@ final class StackCoordinator {
         }
     }
 
+    /// The zone's front window slides to the edge, to make way for one coming back. False when there is none to slide.
+    func slideAway(zone: UUID) -> Bool {
+        guard let slide, let stack = stacks[zone], !stack.isParked, let front = stack.activeID, front != enlarged?.window.id,
+              let place = stack.waitingRight ?? stack.waitingLeft else { return false }
+        return slide.slideOut(front, from: stack.frame, to: place.origin)
+    }
+
+    /// A window of a hidden app, about to leave its zone, goes to the zone's waiting place while it is out of sight.
+    func stow(_ ref: WindowRef, zone: UUID) {
+        unseen[ref.id] = (ref.pid, zone)
+        if let stack = stacks[zone], let place = stack.waitingRight ?? stack.waitingLeft { placeLater(ref, at: place) }
+    }
+
     private func slideToFront(of stack: ZoneStack) -> Set<CGWindowID> {
         guard let slide, !stack.isParked, !blocksClosedWindowCheck, let front = stack.activeID, stack.refs[front] != nil, front != enlarged?.window.id else { return [] }
-        let others = stack.refs.keys.filter { $0 != front && $0 != enlarged?.window.id }
+        let others = stack.refs.keys.filter { $0 != front && $0 != enlarged?.window.id && unseen[$0] == nil }
         return slide.slide(front, to: stack.frame, left: stack.waitingLeft, right: stack.waitingRight,
                            others: Dictionary(uniqueKeysWithValues: others.map { ($0, frame(of: $0, in: stack)) }))
     }
@@ -305,15 +321,17 @@ final class StackCoordinator {
         let frame = stack.frame
         let finish = { [weak self] in
             guard let self else { return }
-            let others = stack.refs.keys.filter { $0 != ref.id && $0 != self.enlarged?.window.id }
+            let others = stack.refs.keys.filter { $0 != ref.id && $0 != self.enlarged?.window.id && self.unseen[$0] == nil }
             var slid: Set<CGWindowID> = []
             if let slide, !stack.isParked, stack.activeID == ref.id, let place = stack.waitingRight ?? stack.waitingLeft {
                 slid = slide.slide(ref.id, to: frame, left: stack.waitingLeft, right: stack.waitingRight,
-                                   others: Dictionary(uniqueKeysWithValues: others.map { ($0, self.frame(of: $0, in: stack)) }), arrivingFrom: place.origin)
+                                   others: Dictionary(uniqueKeysWithValues: others.map { ($0, self.frame(of: $0, in: stack)) }), arrivingFrom: place.origin, inTurn: unseen[ref.id] != nil)
             }
             if slid.isEmpty { onArrivalMissed(ref.id) }
             arrange(stack, except: slid.union([ref.id]))
         }
+        // One kept at the edge is not moved into the zone: unhidden, it would show there. The slide takes it there.
+        guard unseen[ref.id] == nil else { return finish() }
         guard let placeQueue else {
             place(ref, at: frame)
             return finish()

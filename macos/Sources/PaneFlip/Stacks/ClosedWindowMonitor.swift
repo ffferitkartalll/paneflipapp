@@ -10,6 +10,8 @@ final class ClosedWindowMonitor {
     private let screens: ScreenProviding
     private let background: (@escaping () -> Void) -> Void
     private let onMain: (@escaping () -> Void) -> Void
+    /// A window is about to leave its zone because it is gone.
+    var onGone: ((WindowRef, UUID) -> Void)?
     private var lastSpaces: Set<UInt64> = []
     private var timer: Timer?
     private var isLooking = false
@@ -70,6 +72,8 @@ final class ClosedWindowMonitor {
         // Forget the desktops so the first look after it is the one that waits. (Asked only here: it costs a
         // window list, and nearly every look finds nothing gone.)
         if screens.isMissionControlActive { lastSpaces = []; return }
+        // All told before the first leaves: the slide one leaving starts must not take another that is gone too.
+        for window in gone { coordinator.stack(containing: window.id).map { onGone?(window, $0.id) } }
         gone.forEach { coordinator.release(window: $0.id) }
     }
 }

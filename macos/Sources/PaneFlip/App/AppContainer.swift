@@ -313,6 +313,12 @@ final class AppContainer {
         }
         let arrivals = ArrivalHolds(holder: DockPayloadArrivals(), reopens: SkyLightReopenWatcher(), windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer) {
             coordinator.slide != nil && settings.values.placementEnabled && !coordinator.placementOnly() && maySlide()
+        } isHidden: { NSRunningApplication(processIdentifier: $0)?.isHidden == true }
+        closedMonitor.onGone = { arrivals.left($0, zone: $1) }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didUnhideApplicationNotification, object: nil, queue: .main) { note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
+            let pid = app.processIdentifier
+            MainActor.assumeIsolated { arrivals.unhidden(pid) }
         }
         restorer.onCheck = { arrivals.update() }
         coordinator.edgeMarginOf = { [planner] rect in screenOf(rect).map { planner.spacing(for: $0.key).margin } ?? 0 }
