@@ -305,11 +305,16 @@ final class AppContainer {
             return best?.screen
         }
         coordinator.usableAreaOf = { screenOf($0)?.axVisible }
-        coordinator.slide = warps.map { warps in
-            ZoneSlide(warps: warps, frames: WarpScrollStage.frames(of:), screen: screenOf, metronome: { DisplayLinkMetronome.start(on: $0, $1) }) { [weak scroller] in
-                payload.isPayloadReady && scroller?.isAtRest == true && !editor.isShown && !missionControl() && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            }
+        let maySlide: () -> Bool = { [weak scroller] in
+            payload.isPayloadReady && scroller?.isAtRest == true && !editor.isShown && !missionControl() && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         }
+        coordinator.slide = warps.map { warps in
+            ZoneSlide(warps: warps, frames: WarpScrollStage.frames(of:), screen: screenOf, metronome: { DisplayLinkMetronome.start(on: $0, $1) }, isAllowed: maySlide)
+        }
+        let arrivals = ArrivalHolds(holder: DockPayloadArrivals(), reopens: SkyLightReopenWatcher(), windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer) {
+            coordinator.slide != nil && settings.values.placementEnabled && !coordinator.placementOnly() && maySlide()
+        }
+        restorer.onCheck = { arrivals.update() }
         coordinator.edgeMarginOf = { [planner] rect in screenOf(rect).map { planner.spacing(for: $0.key).margin } ?? 0 }
         coordinator.onFocusBeyondTheEdge = { [weak scroller] zone in scroller?.reveal(zone: zone) }
         coordinator.onReachBeyondTheEdge = { [weak scroller] zone, standsAt in scroller?.reveal(zone: zone, standsAt: standsAt) ?? false }
