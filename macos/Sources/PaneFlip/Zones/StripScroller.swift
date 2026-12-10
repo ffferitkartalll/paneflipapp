@@ -254,7 +254,6 @@ final class StripScroller {
     private func held(of geometry: StripGeometry, at offset: CGFloat) -> [Held] {
         geometry.zones(offset: offset).flatMap { placed -> [Held] in
             guard let stack = coordinator.stacks[placed.id] else { return [] }
-            // The one that leaves waits left of the new front one: that one waited at the right, and the other way round.
             let leaving = coordinator.leaving.flatMap { stack.refs[$0] != nil && $0 != stack.activeID ? $0 : nil }
             let (to, from) = leaving.map { stack.liesLeftOfFront($0) ? (stack.waitingLeft, stack.waitingRight) : (stack.waitingRight, stack.waitingLeft) } ?? (nil, nil)
             return stack.refs.values.map {

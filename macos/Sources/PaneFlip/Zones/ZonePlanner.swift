@@ -30,11 +30,12 @@ struct ZonePlanner {
                 let order = layout?.strip.zoneIDs.firstIndex(of: zone.id) ?? 0
                 // Zones side by side would wait at the very same place: each zone's is a little lower, so a window's frame tells its zone (the layout's Mission Control).
                 let lowered = zone.rect.offsetBy(dx: 0, dy: CGFloat(order * 4))
-                let waiting = { (side: Parking.Side) in sides.side(toward: side).map { Parking.frame(for: lowered, on: display, side: $0) } }
+                // The side nearest to the zone, or the other one when a display lies there.
+                let waiting = Parking.side(of: zone.rect, on: display, sides: sides).map { Parking.frame(for: lowered, on: display, side: $0) }
                 if zone.isOnScreen {
-                    zones[zone.id] = PlannedZone(rect: zone.rect, waitingLeft: waiting(.left), waitingRight: waiting(.right), number: number, order: order)
-                } else if let side = Parking.side(of: zone.rect, on: display, sides: sides) {
-                    zones[zone.id] = PlannedZone(rect: zone.rect, frame: Parking.frame(for: lowered, on: display, side: side), isParked: true, number: number, order: order)
+                    zones[zone.id] = PlannedZone(rect: zone.rect, waitingLeft: waiting, waitingRight: waiting, number: number, order: order)
+                } else if let waiting {
+                    zones[zone.id] = PlannedZone(rect: zone.rect, frame: waiting, isParked: true, number: number, order: order)
                 }
             }
         }

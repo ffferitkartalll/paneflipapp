@@ -7,8 +7,8 @@ struct PlannedZone: Equatable {
     /// Where its windows stand: the zone itself, or the place a window waits when the zone is out of sight.
     let frame: CGRect
     let isParked: Bool
-    /// Where the windows behind the one in front wait: at the display's edge, one point of them on it (`Parking`), those left of the front one in the zone's order at
-    /// the left edge, those right of it at the right one (the other edge when one has a display beside it). Nil: they stand with the front one (a zone out of sight,
+    /// Where the windows behind the one in front wait: at the display's edge, one point of them on it (`Parking`), both at the edge nearest
+    /// to the zone (the other edge when that one has a display beside it). Nil: they stand with the front one (a zone out of sight,
     /// or a screen with a display on each side).
     let waitingLeft: CGRect?
     let waitingRight: CGRect?

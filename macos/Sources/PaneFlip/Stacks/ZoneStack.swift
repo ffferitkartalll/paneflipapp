@@ -22,7 +22,7 @@ final class ZoneStack {
     /// out of sight.
     @ObservationIgnored var frame: CGRect = .zero
     @ObservationIgnored var isParked = false
-    /// Where the windows behind the front one wait, left and right of it in the zone's order (`PlannedZone.waiting(left:)`); nil: with the front one.
+    /// Where the windows behind the front one wait (`PlannedZone.waiting(left:)`, the same place for both sides); nil: with the front one.
     @ObservationIgnored var waitingLeft: CGRect?
     @ObservationIgnored var waitingRight: CGRect?
     /// The number the zone shows in its layout.
@@ -34,7 +34,7 @@ final class ZoneStack {
 
     var isEmpty: Bool { tabs.isEmpty }
 
-    /// Whether window `id` lies left of the front one in the zone's order (it waits at the left edge).
+    /// Whether window `id` lies left of the front one in the zone's order.
     func liesLeftOfFront(_ id: CGWindowID) -> Bool {
         guard let at = tabs.firstIndex(where: { $0.id == id }), let front = tabs.firstIndex(where: { $0.id == activeID }) else { return false }
         return at < front
