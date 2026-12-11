@@ -183,9 +183,9 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
 - (void)testSingleWindowsAreToldByTheirNumbersWhateverPlaceWindowManagerHoldsThemAt {
     ZoneCardPage *cards = (ZoneCardPage *)(code + 0x8000);
     page->taggedCount = 2;
-    page->tagged[0].window = 11, page->tagged[0].tag = 2;
-    page->tagged[1].window = 12, page->tagged[1].tag = 1;
-    cards->numbered = 2, cards->number[0] = 11, cards->number[1] = 12;
+    page->tagged[0].window = 11; page->tagged[0].tag = 2;
+    page->tagged[1].window = 12; page->tagged[1].tag = 1;
+    cards->numbered = 2; cards->number[0] = 11; cards->number[1] = 12;
     static char items[0x20 + 2 * 0x48];
     Box stale[2] = {{-5000, 0, 500, 900}, {-5000, 0, 500, 900}}, rects[2] = {0};   // both held where they stood long ago
     for (int i = 0; i < 2; i++) memcpy(items + 0x48 + i * 0x48, &stale[i], sizeof(Box));
@@ -225,8 +225,8 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
 
 - (void)testAScrolledCardIsDrawnWhereTheAppLeftItUntilItIsLetGo {
     ZoneCardPage *cards = (ZoneCardPage *)(code + 0x8000);
-    cards->set = (uint64_t)setTransform, cards->create = (uint64_t)createTransaction, cards->commit = (uint64_t)commitTransaction;
-    cards->release = (uint64_t)releaseObject, cards->connection = (uint64_t)connectionID, cards->field = (uint64_t)eventField;
+    cards->set = (uint64_t)setTransform; cards->create = (uint64_t)createTransaction; cards->commit = (uint64_t)commitTransaction;
+    cards->release = (uint64_t)releaseObject; cards->connection = (uint64_t)connectionID; cards->field = (uint64_t)eventField;
     void (*draw)(void *, uint32_t, const double *) = (void *)(code + 0x1000 + ((const uint8_t *)zoneCardTransform - section));
     void (*command)(void *) = (void *)(code + 0x1000 + ((const uint8_t *)zoneCardCommand - section));
     void (^send)(uint32_t, int32_t) = ^(uint32_t kind, int32_t value) {
@@ -272,21 +272,21 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     XCTAssertEqual(drawn, -420, "another size (Mission Control closes): let go at once");
     send(cardTake, 7);
     send(cardMove, 16);
-    matrix[0] = matrix[5] = 2, matrix[12] = -200, matrix[13] = -2000;   // low on the screen, at y 1000
+    matrix[0] = matrix[5] = 2; matrix[12] = -200; matrix[13] = -2000;   // low on the screen, at y 1000
     draw(NULL, 7, matrix);
     send(cardTake, 7);
     send(cardMove, 16);
     send(cardLand, 0);
-    matrix[0] = matrix[5] = 1.9, matrix[12] = -240, matrix[13] = -1873;   // 5% larger, 14 points higher
+    matrix[0] = matrix[5] = 1.9; matrix[12] = -240; matrix[13] = -1873;   // 5% larger, 14 points higher
     draw(NULL, 7, matrix);
     XCTAssertEqual(drawn, -202, "the relayout's own swelling: held");
     send(cardTake, 7);
     send(cardMove, 16);
-    matrix[0] = matrix[5] = 2, matrix[12] = -500, matrix[13] = -1600;
+    matrix[0] = matrix[5] = 2; matrix[12] = -500; matrix[13] = -1600;
     draw(NULL, 7, matrix);
     XCTAssertEqual(drawn, -500, "another height (a full size card on its way home): let go at once");
     send(cardDrop, 0);
-    matrix[0] = matrix[5] = 2, matrix[12] = -200, matrix[13] = 0;   // the system's frame, at x 100
+    matrix[0] = matrix[5] = 2; matrix[12] = -200; matrix[13] = 0;   // the system's frame, at x 100
     draw(NULL, 9, matrix);
     send(cardTake, 7);
     send(cardTakeFrame, 9);
@@ -303,7 +303,7 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     ((typeof(&zonePackWindows))[self copied:zonePackWindows])(laid, 1, items, 0, 0, 1000, 900, 0, 0, 1000, 900, 8, 0, 0, 0, 0);
     send(cardLand, 90 * 16);
     cards->instant = 0;   // the animator's frame
-    matrix[0] = matrix[5] = 1, matrix[12] = -500;   // and framed another, smaller card where it will come to rest
+    matrix[0] = matrix[5] = 1; matrix[12] = -500;   // and framed another, smaller card where it will come to rest
     draw(NULL, 9, matrix);
     XCTAssertEqual(drawn, -460, "40 points short of it, as that card still is");
     send(cardMove, 50 * 16);
@@ -313,7 +313,7 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     send(cardFrom, 0);
     send(cardTo, 1000 << 16 | 1000);
     send(cardMove, 10 * 16);
-    matrix[0] = matrix[5] = 1, matrix[12] = -300, matrix[13] = -100;
+    matrix[0] = matrix[5] = 1; matrix[12] = -300; matrix[13] = -100;
     draw(NULL, 11, matrix);
     XCTAssertEqual(drawn, -310, "a frame made during the scroll goes with the cards from its first draw");
     send(cardDrop, 0);
