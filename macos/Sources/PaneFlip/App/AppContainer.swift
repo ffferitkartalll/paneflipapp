@@ -332,6 +332,7 @@ final class AppContainer {
         homes = { [coordinator, planner, unowned engine] in
             coordinator.windowHomes(frames: planner.homes(on: engine.lastScreens))
         }
+        let focusWatcher = AXFocusWatcher()
         // Nothing of the system is changed or listened to before the gate opens (`Permission`): all of it starts here.
         let launcher = AppLauncher(permissions: SystemPermissions(integrity: CSRSystemIntegrity()), screen: PermissionsWindowController(activation: activation)) { [homes, gesture] in
             let watcher: RestoreWatching = RestoreWatcherLink()   // before anything of the system is changed
@@ -344,6 +345,7 @@ final class AppContainer {
             layouts.prune()   // drop remembered apps whose zone no longer exists in any layout
             settings.onCapsLockChanged = { [settings] in capsLock.remap(settings.values.capsLockAsModifier) }
             engine.start()
+            focusWatcher.start { [coordinator] in if !coordinator.isScrolling { coordinator.followFocus() } }
             closedMonitor.start()
             settingsContent.start()
             island.start()

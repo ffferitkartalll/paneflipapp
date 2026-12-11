@@ -177,4 +177,25 @@ final class ZoneMissionControlTests: XCTestCase {
         XCTAssertTrue(missionControl.armLead())
         XCTAssertEqual(exposer.requests, 0, "the gesture opens it: nothing is asked")
     }
+
+    /// Another window of the app in front, chosen while the zone is still held (`FocusWatching` tells of it): it is in the zone before Mission Control has closed.
+    func testAWindowChosenWhileTheZoneIsHeldTakesItAtOnceAndTheGiveBackMovesNothing() {
+        let windows = FakeWindowSystem()
+        let coordinator = StackCoordinator(windows: windows, memory: StackMemory(store: MemoryDocumentStore()),
+                                           settings: AppSettings(storage: StubSettingsStorage()), apps: FakeApps())
+        let front = CGRect(x: 0, y: 0, width: 100, height: 100), edge = CGRect(x: -99, y: 0, width: 100, height: 100)
+        coordinator.apply(plan: [zone: PlannedZone(rect: front, waitingLeft: edge, waitingRight: edge)])
+        coordinator.snap(.fake(1), into: zone)
+        coordinator.snap(.fake(2), into: zone)
+        coordinator.exposesZone = true
+        windows.focused = .fake(1)
+        coordinator.followFocus()
+        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1)
+        XCTAssertEqual(windows.frames[1], front)
+        XCTAssertEqual(windows.frames[2], edge)
+        let writes = windows.setCalls + windows.positionCalls
+        windows.frontToBack = [1, 2]
+        coordinator.exposesZone = false
+        XCTAssertEqual(windows.setCalls + windows.positionCalls, writes)
+    }
 }
