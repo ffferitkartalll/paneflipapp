@@ -239,7 +239,7 @@ public final class StackMemory {
     /// one (an app's windows stay together), else at the end.
     @discardableResult
     public func remember(zoneID: UUID, bundleID: String, title: String) -> Int {
-        var record = StackRecord(zoneID: zoneID, bundleID: bundleID, title: title)
+        let record = StackRecord(zoneID: zoneID, bundleID: bundleID, title: title)
         let after = bundleID.isEmpty ? nil : records.lastIndex { $0.zoneID == zoneID && $0.bundleID == bundleID }
         let index = after.map { $0 + 1 } ?? records.count
         records.insert(record, at: index)
