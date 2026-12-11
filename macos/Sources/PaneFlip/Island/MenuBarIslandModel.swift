@@ -30,16 +30,6 @@ final class MenuBarIslandModel {
     /// The zone that was lit before, and how far the change to the new one has come (0 to 1): the colour fades over, as the lit zone of the focus does.
     private(set) var previousPickedID: UUID?
     var pickBlend: CGFloat = 1
-    /// What was just done to a zone, told in one line under the bar with a button to undo it, the island otherwise at rest (see `MenuBarIsland.showNotice`).
-    var notice: AttributedString?
-    /// How much of the time of the notice is left (1 to 0): the ring round its close button.
-    var noticeLeft: CGFloat = 1
-    /// The notice can be closed (it has a close button, and the ring runs round that); else the ring runs round the Undo button.
-    var noticeCloses = true
-    /// The notice is the one that tells the editing of the zones' edges is on: it stays until that is over, and its button (Done) ends that.
-    var noticeEditing = false
-    /// Under the editing notice a second line says that a zone edge was moved, with a button that undoes it.
-    var noticeUndo = false
     /// The width of the display, at most the width of the island.
     var displayWidth: CGFloat = 0
     /// The button the pointer is over: it is drawn lighter.
@@ -47,9 +37,9 @@ final class MenuBarIslandModel {
     var barHeight: CGFloat = 24
     /// 0 on a display without a notch.
     var notchWidth: CGFloat = 0
-    /// The island is not used as one: at rest it is out of sight (it shows when it is open or holds a notice).
+    /// The island is not used as one: at rest it is out of sight (it shows when it is open).
     var restsHidden = false
-    var isHidden: Bool { restsHidden && !expanded && notice == nil && !picturing }
+    var isHidden: Bool { restsHidden && !expanded && !picturing }
     /// Drawn as a popover under the menu bar, on the system's ground, not as the island at the notch (set a moment after `restsHidden`, once the island has faded out).
     var popover = false
     /// Drawn on the system's ground: as a popover, or at the top of a display with no notch to look like.
@@ -66,11 +56,9 @@ final class MenuBarIslandModel {
     var arrowBand: CGFloat { popover && arrowX != nil ? Self.arrowSize.height : 0 }
     /// The layout scrolls while the app is not used as an island: the popover shows the small picture of the zones, as the island has it at rest.
     var picturing = false
-    var pictureOnly: Bool { popover && !expanded && notice == nil && picturing }
-    /// A popover that holds a notice and is not open: the notice alone, with no picture of the zones above it.
-    var noticeOnly: Bool { popover && !expanded && notice != nil }
-    /// Whether the island is laid out open: with the pointer on it; and, as a popover, at rest too (it is scaled in and out, not grown), unless it holds a notice only.
-    var isLaidOpen: Bool { expanded || (popover && notice == nil && !picturing) }
+    var pictureOnly: Bool { popover && !expanded && picturing }
+    /// Whether the island is laid out open: with the pointer on it; and, as a popover, at rest too (it is scaled in and out, not grown).
+    var isLaidOpen: Bool { expanded || (popover && !picturing) }
     /// How large the picture of the zones is: as large as the open island has it when it is laid out open, else as at rest.
     var restingZoom: CGFloat { isLaidOpen ? openZoom : 1 }
     /// How large the popover is: it grows from the icon and shrinks back into it, so closed it is a speck there.

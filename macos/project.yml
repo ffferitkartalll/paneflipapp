@@ -186,6 +186,7 @@ targets:
       - path: Sources/PaneFlip/Settings/UpdatesModel+State.swift
       - path: Sources/PaneFlip/Platform/AppCatalog.swift
       - path: Sources/PaneFlip/Platform/DockArea.swift
+      - path: Sources/PaneFlip/Platform/MissionControlShield.swift
       - path: Sources/PaneFlip/Zones/LayoutService.swift
       - path: Sources/PaneFlip/Zones/LayoutManaging.swift
       - path: Sources/PaneFlip/Zones/DisplayChangeHandling.swift

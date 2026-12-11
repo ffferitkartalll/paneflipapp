@@ -16,7 +16,7 @@ struct MenuBarIslandView: View {
     /// One island that is always fixed to the top of the screen. With the pointer on it, the same black shape reaches down below the menu bar and the
     /// picture grows inside it. Every part is placed by hand, from the centre of the screen, so that all of them move with the same spring.
     var body: some View {
-        let m = Self.margin, open = model.isLaidOpen, lined = model.notice != nil && !open, bar = model.barHeight, size = model.openSize
+        let m = Self.margin, open = model.isLaidOpen, bar = model.barHeight, size = model.openSize
         let split = model.notchWidth > 0 && !open   // at a notch the closed island lies in two halves, one each side of it
         let gw = model.glyph.size.width * (open ? model.openZoom : 1), gh = model.glyph.size.height * (open ? model.openZoom : 1)
         // The shape: its left and right edge and its height. The picture: where it begins, and how far from the top.
@@ -25,10 +25,6 @@ struct MenuBarIslandView: View {
             // The height of the menu bar again as room right, left and below.
             left = -size.width / 2; right = size.width / 2
             glyphLeft = -gw / 2; glyphTop = model.topHeight; height = size.height   // in the middle: the island is wider than it when no zone waits beyond the edges
-        } else if lined {
-            // A notice: the picture stays as it is at rest, and the island holds its line under it.
-            left = -size.width / 2; right = size.width / 2
-            glyphLeft = -gw / 2; glyphTop = m; height = size.height
         } else if split {
             left = -(gw / 2 + model.notchWidth / 2 + m); right = -left
             glyphLeft = -gw / 2; glyphTop = m; height = bar
@@ -53,7 +49,7 @@ struct MenuBarIslandView: View {
                                 HStack(spacing: MenuBarIslandModel.cornerSymbolGap) {
                                     Image(systemName: action.symbol).font(.system(size: 13))
                                         .frame(width: MenuBarIslandModel.cornerSymbol, height: MenuBarIslandModel.cornerSymbol)
-                                    if model.cornerShowsTitles { Text(verbatim: action.title).font(Font(MenuBarIslandModel.noticeFont)).lineLimit(1) }
+                                    if model.cornerShowsTitles { Text(verbatim: action.title).font(Font(MenuBarIslandModel.buttonFont)).lineLimit(1) }
                                 }
                                 .foregroundStyle(ink.color())
                                 .frame(width: model.cornerButtonWidth(action), height: MenuBarIslandModel.cornerHeight)
@@ -77,60 +73,14 @@ struct MenuBarIslandView: View {
                 .clipShape(outline)
                 .shadow(color: .black.opacity(0.4), radius: 8, y: 3)
                 .offset(x: (left + right) / 2)
-            if model.noticeOnly {
-                // A popover that holds a notice shows the line alone.
-            } else if model.notchWidth > 0 {
+            if model.notchWidth > 0 {
                 // At a notch the picture is cut in the middle, the halves apart by the notch's width while the island is closed (the left half ends at the
                 // notch's left edge, the right half begins at its right edge, and the notch hides what is between); together once it is open.
                 IslandGlyph(model: model, gap: open ? 0 : model.notchWidth).offset(x: 0, y: glyphTop)
             } else {
                 IslandGlyph(model: model, gap: 0).offset(x: glyphLeft + px(model.glyph.size.width * model.zoom) / 2, y: glyphTop)
             }
-            if open || lined {
-                if let text = model.notice {
-                    let radius = MenuBarIslandModel.noticeRadius, height = MenuBarIslandModel.noticeButtonHeight
-                    HStack(spacing: MenuBarIslandModel.noticeGap) {
-                        Text(text).font(Font(MenuBarIslandModel.noticeFont)).foregroundStyle(ink.color()).lineLimit(1).truncationMode(.tail)
-                            .frame(width: model.noticeTextWidth, alignment: .leading)
-                        Text(verbatim: model.noticeButtonTitle).font(Font(MenuBarIslandModel.noticeFont)).foregroundStyle(ink.accentInk)
-                            .frame(width: model.noticeButtonWidth, height: height)
-                            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(ink.accent).brightness(model.hoveredButton == .noticeUndo ? 0.15 : 0))
-                            .animation(.easeOut(duration: 0.1), value: model.hoveredButton)
-                            .overlay {
-                                // The notice that cannot be closed: the ring runs round the button that undoes it.
-                                if !model.noticeCloses && !model.noticeEditing {
-                                    ClockwiseRing(radius: radius - 1.5).inset(by: 1.5).trim(from: 1 - model.noticeLeft, to: 1)
-                                        .stroke(ink.accentInk, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                                }
-                            }
-                        if model.noticeCloses {
-                            Image(systemName: "xmark").font(.system(size: 13)).foregroundStyle(ink.color())
-                                .frame(width: height, height: height)
-                                .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(ink.color(model.hoveredButton == .noticeClose ? 0.32 : 0.18)))
-                                .animation(.easeOut(duration: 0.1), value: model.hoveredButton)
-                                .overlay {
-                                    // From twelve o'clock, clockwise; the time that has passed is taken from the start, so the ring runs down clockwise.
-                                    Circle().inset(by: 1).trim(from: 1 - model.noticeLeft, to: 1).rotation(.degrees(-90))
-                                        .stroke(ink.accent, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                                }
-                        }
-                    }
-                    .offset(x: 0, y: model.noticeTop)
-                    .opacity(model.contentOpacity)
-                }
-                if model.hasEditUndo {
-                    let radius = MenuBarIslandModel.noticeRadius, height = MenuBarIslandModel.noticeButtonHeight
-                    HStack(spacing: MenuBarIslandModel.noticeGap) {
-                        Text(verbatim: MenuBarIslandModel.editUndoText).font(Font(MenuBarIslandModel.noticeFont)).foregroundStyle(ink.color()).lineLimit(1)
-                            .frame(width: model.editUndoTextWidth, alignment: .leading)
-                        Text("Undo").font(Font(MenuBarIslandModel.noticeFont)).foregroundStyle(ink.accentInk)
-                            .frame(width: MenuBarIslandModel.editUndoButtonWidth, height: height)
-                            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(ink.accent).brightness(model.hoveredButton == .noticeRevert ? 0.15 : 0))
-                            .animation(.easeOut(duration: 0.1), value: model.hoveredButton)
-                    }
-                    .offset(x: 0, y: model.noticeEditUndoTop)
-                    .opacity(model.contentOpacity)
-                }
+            if open {
                 if model.pickedID != nil {
                     Text(verbatim: model.pickingNote)
                         .font(Font(MenuBarIslandModel.pickingNoteFont))
