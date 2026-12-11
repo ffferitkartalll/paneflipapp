@@ -129,13 +129,7 @@ final class CGSScreenProvider: ScreenProviding {
     private func lookForMissionControl() -> Bool {
         guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] else { return false }
         let displays = NSScreen.screens.map(\.frame.size)
-        return list.contains {
-            guard ($0[kCGWindowOwnerName as String] as? String) == "WindowManager",
-                  ($0[kCGWindowLayer as String] as? Int) == 19,
-                  let bounds = $0[kCGWindowBounds as String] as? [String: CGFloat],
-                  let w = bounds["Width"], let h = bounds["Height"] else { return false }
-            return displays.contains { $0.width == w && $0.height == h }
-        }
+        return list.contains { MissionControlShield.matches($0, displays: displays) }
     }
 
     /// The Dock itself says it stands on a connected display (or it hides). The system's usable area is no sign: it stays unchanged while the Dock

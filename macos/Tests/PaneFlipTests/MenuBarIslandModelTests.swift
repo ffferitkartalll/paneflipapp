@@ -60,28 +60,6 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertLessThanOrEqual(model.cornerRowWidth, model.windowsSpan)
     }
 
-    func testTheEditingNoticeGrowsByALineWhenAZoneEdgeWasMoved() {
-        let model = model()
-        model.notice = AttributedString("Zone edge editing is on.")
-        model.noticeEditing = true
-        let one = model.openSize.height
-        model.noticeUndo = true
-        XCTAssertEqual(model.openSize.height, one + MenuBarIslandModel.noticeButtonHeight + model.windowsGap)
-        model.noticeEditing = false
-        XCTAssertEqual(model.openSize.height, one, "only the editing notice has the second line")
-    }
-
-    func testANoticeIsOneLineUnderTheBarAndAtTheFootOfTheIslandOnceThePointerOpensIt() {
-        let model = model()
-        model.notice = AttributedString("Done")
-        let line = model.noticeRowWidth + 2 * model.windowsGap
-        XCTAssertEqual(model.openSize.width, max(line, 32 + 48), "no wider than the closed island unless the line needs more")
-        XCTAssertEqual(model.openSize.height, 20 + 12 + 28 + 12, "the picture, a gap, the line and a gap")
-        model.expanded = true
-        XCTAssertEqual(model.noticeTop, 52 + 16 * 5 + 12, "under the picture")
-        XCTAssertEqual(model.openSize.height, model.noticeTop + 28 + 12)
-    }
-
     func testTheIslandForChoosingAZoneHasNoRowOfButtonsWhereThereIsNoNotch() {
         let model = model()
         model.expanded = true
@@ -104,16 +82,13 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertEqual(model.topHeight, 52)
     }
 
-    func testAnIslandThatIsNotUsedAsOneIsOutOfSightUnlessOpenOrHoldingANotice() {
+    func testAnIslandThatIsNotUsedAsOneIsOutOfSightUnlessOpen() {
         let model = model()
         XCTAssertFalse(model.isHidden, "used as an island: always in sight")
         model.restsHidden = true
         XCTAssertTrue(model.isHidden)
         model.expanded = true
         XCTAssertFalse(model.isHidden, "open")
-        model.expanded = false
-        model.notice = AttributedString("Done")
-        XCTAssertFalse(model.isHidden, "a notice")
     }
 
     func testAnIslandThatIsNotUsedAsOneIsAPopoverUnderTheMenuBarWithTheInkOfTheSystemsAppearance() {
@@ -164,30 +139,13 @@ final class MenuBarIslandModelTests: XCTestCase {
         XCTAssertEqual(model.popoverScale, 1)
     }
 
-    func testThePictureIsAsLargeAsWhenOpenForAPopoverAtRestButNotWhileItHoldsOnlyANotice() {
+    func testThePictureIsAsLargeAsWhenOpenForAPopoverAtRest() {
         let model = model()
         XCTAssertEqual(model.restingZoom, 1, "the island at the notch is small at rest")
         model.popover = true
         XCTAssertEqual(model.restingZoom, 5, "a popover is laid out open, and scaled in and out")
-        model.notice = AttributedString("Done")
-        XCTAssertEqual(model.restingZoom, 1, "a notice only: the picture is as at rest, or the line would lie over it")
         model.expanded = true
         XCTAssertEqual(model.restingZoom, 5)
-    }
-
-    func testAPopoverThatHoldsANoticeIsTheLineAloneWithNoPictureAboveIt() {
-        let model = model()
-        model.notice = AttributedString("Done")
-        let island = model.openSize, islandTop = model.noticeTop
-        XCTAssertFalse(model.noticeOnly, "the island at the notch keeps its picture")
-        model.popover = true
-        XCTAssertTrue(model.noticeOnly)
-        XCTAssertEqual(model.noticeTop, model.windowsGap, "the line stands right under the room at the top")
-        XCTAssertLessThan(model.noticeTop, islandTop)
-        XCTAssertLessThan(model.openSize.height, island.height, "no room for the picture")
-        XCTAssertEqual(model.openSize.height, model.noticeTop + MenuBarIslandModel.noticeButtonHeight + model.windowsGap)
-        model.expanded = true
-        XCTAssertFalse(model.noticeOnly, "open: the picture and the line under it")
     }
 
     func testWhileTheLayoutScrollsAPopoverShowsTheSmallPictureAlone() {

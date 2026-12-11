@@ -26,6 +26,8 @@ final class AppContainer {
     let activation: ActivationPolicyControlling
     let settingsNavigation: SettingsNavigation
     let menuBar: MenuBarController
+    let notices: WindowNotices
+    private let missionControlWatcher: MissionControlWatching
 
     private let launcher: AppLauncher
     /// Where the windows held go, for the watcher that restores macOS when the app is gone.
@@ -84,6 +86,14 @@ final class AppContainer {
         let island = MenuBarIsland(coordinator: coordinator, repository: repository, settings: settings, screens: screens, screensNow: { [unowned engine] in engine.lastScreens }, planner: planner, viewport: viewport,
                                    memory: memory, apps: apps)
         engine.add(presenter: island)
+        let notices = WindowNotices(coordinator: coordinator, repository: repository, settings: settings, screensNow: { [unowned engine] in engine.lastScreens })
+        notices.isBlocked = { [weak island] in island?.keepsNoticesAway ?? false }
+        self.notices = notices
+        // A Mission Control of any kind takes the notice out of sight the moment it opens, and gives it back the moment it is gone.
+        let missionControlWatcher: MissionControlWatching = SkyLightMissionControlWatcher()
+        missionControlWatcher.onChange = { [weak notices] in notices?.setCovered($0) }
+        notices.setCovered(missionControlWatcher.isOpen)
+        self.missionControlWatcher = missionControlWatcher
         let zoneExposer = DockZoneExposer(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent())
         let zoneWindows = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: zoneExposer)
         let zoneCards = PostedZoneCards()   // one: a newer hover of any of its users ends the one before
@@ -154,10 +164,10 @@ final class AppContainer {
         let resizer = DividerResizer(layouts: layouts, repository: repository, planner: planner, screens: screens, settings: settings, viewport: viewport, keys: keys, capsLock: capsLockState, screensNow: { [unowned engine] in engine.lastScreens },
                                      isBlocked: { [editor] in editor.isShown })
         engine.add(presenter: resizer)
-        resizer.onChange = { [weak island] in island?.setEditingNotice($0) }
-        island.onFinishEditing = { [weak resizer] in resizer?.finish() }
+        resizer.onChange = { [weak notices] in notices?.setEditing($0) }
+        notices.onFinishEditing = { [weak resizer] in resizer?.finish() }
         island.onEditEdges = { [weak resizer] in resizer?.toggle() }
-        island.onUndoEdit = { [weak resizer] in resizer?.undo() }
+        notices.onUndoEdit = { [weak resizer] in resizer?.undo() }
         island.onCornerAction = { [editor, layoutMissionControl] action in
             switch action {
             case .editLayout: editor.toggleAtPointer()
@@ -166,11 +176,11 @@ final class AppContainer {
             case .quit: NSApp.terminate(nil)
             }
         }
-        resizer.onUndoChange = { [weak island] in island?.setEditUndo($0) }
+        resizer.onUndoChange = { [weak notices] in notices?.setEditUndo($0) }
         let shortcut: KeyShortcutListening = EventTapKeyShortcut(capsLock: capsLockState) { [settings] in
             let v = settings.values
             var all: [(KeyShortcut, SnapTrigger)] = [(.scroll(.right), v.scrollRightShortcut), (.scroll(.left), v.scrollLeftShortcut), (.undoWindow, v.undoWindowShortcut), (.enlargeWindow, v.enlargeWindowShortcut), (.zoneWindows, v.zoneWindowsShortcut), (.layoutGrid, v.layoutGridShortcut)]
-            if island.hasClosableNotice { all.append((.closeWindowUndoNotice, v.closeWindowUndoNoticeShortcut)) }
+            if notices.hasClosableNotice { all.append((.closeWindowUndoNotice, v.closeWindowUndoNoticeShortcut)) }
             if v.zoneNavigationEnabled {
                 all += [(.focusZone(.up), v.zoneUpShortcut), (.focusZone(.left), v.zoneLeftShortcut),
                         (.focusZone(.down), v.zoneDownShortcut), (.focusZone(.right), v.zoneRightShortcut)]
@@ -292,8 +302,8 @@ final class AppContainer {
         let zoneFlash = ZoneFlash(screens: screens, reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
         coordinator.flashZone = { zoneFlash.flash($0) }
         coordinator.flashZoneAhead = { zoneFlash.expect($0) }
-        coordinator.onWindowChange = { [weak island] in island?.showNotice($0) }
-        coordinator.onEnlargementEnd = { [weak island] in island?.dismissWindowNotice() }
+        coordinator.onWindowChange = { [weak notices] in notices?.show($0) }
+        coordinator.onEnlargementEnd = { [weak notices] in notices?.dismissWindowNotice() }
         // The screen that holds most of a zone.
         let screenOf: (CGRect) -> ScreenInfo? = { [screens] rect in
             var best: (screen: ScreenInfo, overlap: CGFloat)?
@@ -370,8 +380,8 @@ final class AppContainer {
                 switch press {
                 case .scroll(let edge): scroller.scroll(toward: edge)
                 case .focusZone(let direction): coordinator.focusZone(toward: direction)
-                case .undoWindow: coordinator.undoLast(); island.dismissWindowNotice()
-                case .closeWindowUndoNotice: island.closeNotice()
+                case .undoWindow: coordinator.undoLast(); notices.dismissWindowNotice()
+                case .closeWindowUndoNotice: notices.closeNotice()
                 case .enlargeWindow: coordinator.enlargeFocused()
                 case .layoutGrid: layoutMissionControl.toggle()
                 case .zoneWindows:

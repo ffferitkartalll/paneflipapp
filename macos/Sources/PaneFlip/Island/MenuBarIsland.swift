@@ -27,17 +27,11 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     private static let shrinkAfter: TimeInterval = 0.7
     /// The one motion of the island and its cards: it eases out and stops, with no spring.
     private static let motion = Animation.easeOut(duration: 0.3)
-    /// How long a notice stays.
-    private static let noticeTime: TimeInterval = 3
     private var dragging = false
-    /// The button of the notice that tells the editing of the zones' edges is on was pressed.
-    var onFinishEditing: (() -> Void)?
     /// The button at the corner of the open island's picture was pressed.
     var onEditEdges: (() -> Void)?
     /// A button in the top right corner of the open island was pressed.
     var onCornerAction: ((IslandCornerAction) -> Void)?
-    /// The Undo button under the editing notice was pressed.
-    var onUndoEdit: (() -> Void)?
     /// The frame of the screen in the open island's picture is dragged to the side: the layout scrolls with it, as it does under fingers (`ScrollSwitchHandler`).
     var onFrameSwipe: ((ScrollSwitchEvent) -> Void)?
     /// The mouse went down on that frame: where, the last place it was seen at, whether it has moved (a click on a zone in it when it comes up in the same place), and how many
@@ -51,6 +45,8 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     private var coversOthers = false
     /// Told when the islands go out of sight for that, and when they are back: the launchers go with them. Set by `AppContainer`.
     var onCover: ((Bool) -> Void)?
+    /// A window is dragged, a zone is being chosen, or the islands are out of sight (the layout editor): notices stay away.
+    var keepsNoticesAway: Bool { covered || dragging || picking != nil }
     /// True while something else owns the screen (the layout editor); set by `AppContainer`.
     var isSuppressed: () -> Bool = { false }
     /// True while the pointer does not open the island (the grid of a zone's windows shows); set by `AppContainer`.
@@ -134,7 +130,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         covered = covering
         for entry in entries.values {
             if covering {
-                hideNotice(entry)
                 if entry.hovered { setOpen(false, for: entry) }
                 entry.shield.orderOut(nil)
                 slideAway(entry) { [weak self, weak entry] in if self?.covered == true { entry?.panel.orderOut(nil) } }
@@ -303,75 +298,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     /// The focus was moved by a shortcut: the lit zone follows at once, not at the next look.
     func focusDidMove() { followFocus() }
 
-    // MARK: The notice
-
-    /// A window was added to a zone or taken out of one: the island of that zone's display opens to one line that says so, with a button that undoes it,
-    /// and goes back after a few seconds. Not while the pointer is on the island, a window is dragged or a zone is being chosen.
-    func showNotice(_ change: WindowChange) {
-        DispatchQueue.main.async { [self] in   // after a drop has closed the island
-            guard !covered, !dragging, let entry = entries.values.first(where: { $0.zones.contains(change.zone) }), picking !== entry,
-                  !entries.values.contains(where: { $0.model.noticeEditing && $0.model.notice != nil }) else { return }
-            for other in entries.values where other !== entry { hideNotice(other) }
-            let number = entry.numbers[change.zone] ?? ""
-            // The name as the card of the window carries it (a window added is in its zone by now).
-            let name = change.kind == .removed ? change.title : coordinator.shownName(of: change.window.id) ?? change.title
-            let seconds = change.kind == .enlarged ? StackCoordinator.enlargedTime : Self.noticeTime
-            lay(out: entry) {
-                let format: String
-                switch change.kind {
-                case .added: format = String(localized: "The window %@ was placed in zone %@.")
-                case .removed: format = String(localized: "The window %@ was removed from zone %@.")
-                case .enlarged: format = String(localized: "The window %@ in zone %@ was enlarged to fill the screen.")
-                }
-                entry.model.noticeEditing = false
-                entry.model.noticeCloses = change.kind != .enlarged
-                entry.model.notice = MenuBarIslandModel.notice(format, name: name, number: number)
-                entry.model.contentOpacity = 1
-            }
-            withTransaction(Transaction(animation: nil)) { entry.model.noticeLeft = 1 }
-            DispatchQueue.main.async { withAnimation(.linear(duration: seconds)) { entry.model.noticeLeft = 0 } }
-            entry.noticeEnd?.cancel()
-            let work = DispatchWorkItem { [weak self, weak entry] in if let self, let entry { hideNotice(entry) } }
-            entry.noticeEnd = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
-        }
-    }
-
-    /// The editing of the zones' edges is turned on or off: while it is on, the island of the display the pointer is on holds a line that says so, with a button
-    /// that ends it, and keeps it (no time runs out).
-    func setEditingNotice(_ on: Bool) {
-        DispatchQueue.main.async { [self] in
-            guard on else {
-                for entry in entries.values where entry.model.noticeEditing {
-                    hideNotice(entry)
-                    // The button keeps its name while the island shrinks; then the notice is no longer the editing one.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak entry] in if entry?.model.notice == nil { entry?.model.noticeEditing = false; entry?.model.noticeUndo = false } }
-                }
-                return
-            }
-            guard !covered, let entry = entries.values.first(where: { $0.display.contains(NSEvent.mouseLocation) }) ?? entries.values.first else { return }
-            for other in entries.values where other !== entry { hideNotice(other) }
-            entry.noticeEnd?.cancel()
-            entry.noticeEnd = nil
-            lay(out: entry) {
-                entry.model.noticeEditing = true
-                entry.model.noticeCloses = false
-                entry.model.notice = AttributedString(String(localized: "Zone edge editing is on."))
-                entry.model.contentOpacity = 1
-            }
-        }
-    }
-
-    /// A zone edge was moved (or the moves were all undone): the editing notice gets, or loses, the line that undoes it.
-    func setEditUndo(_ on: Bool) {
-        DispatchQueue.main.async { [self] in
-            for entry in entries.values where entry.model.noticeEditing && entry.model.notice != nil {
-                withAnimation(Self.motion) { entry.model.noticeUndo = on }
-                placeShield(of: entry)
-            }
-        }
-    }
-
     /// A popover shrinks back into the icon, and `clear` (what it showed goes) runs once it has gone, unless it was opened meanwhile.
     private func shrink(_ entry: Entry, then clear: @escaping () -> Void) {
         withAnimation(Self.motion) { entry.model.scaledDown = true }
@@ -399,57 +325,17 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     /// How long the picture stays after the last step of a scroll.
     private static let pictureTime: TimeInterval = 0.8
 
-    /// Lays a notice out on the island of `entry` (`change` puts it in the model). Under the menu bar and not open, the popover has it laid out first, as a speck, and then
-    /// grows out of the icon: a notice laid out as it grows would be animated too.
+    /// Lays a change out on the island of `entry` (`change` puts it in the model). Under the menu bar and not open, the popover has it laid out first, as a speck, and then
+    /// grows out of the icon: a change laid out as it grows would be animated too.
     private func lay(out entry: Entry, _ change: () -> Void) {
         let popover = entry.model.popover && !entry.hovered
         if popover { anchor(entry) }
         withAnimation(popover ? nil : Self.motion) {
             change()
-            entry.model.zoom = entry.model.restingZoom   // a notice only: the picture is as at rest
+            entry.model.zoom = entry.model.restingZoom
         }
         placeShield(of: entry)
         if popover { DispatchQueue.main.async { withAnimation(Self.motion) { entry.model.scaledDown = false } } }
-    }
-
-    private func hideNotice(_ entry: Entry) {
-        entry.noticeEnd?.cancel()
-        entry.noticeEnd = nil
-        guard entry.model.notice != nil else { return }
-        if entry.model.popover && !entry.hovered {
-            shrink(entry) { entry.model.notice = nil }   // the notice goes with the popover
-            return
-        }
-        // Not while the island is open: it goes on showing, and its own end fades it.
-        if !entry.hovered { withAnimation(.easeOut(duration: 0.08)) { entry.model.contentOpacity = 0 } }
-        // The text stays while the island shrinks, so that it does not change on the way.
-        withAnimation(Self.motion) { entry.model.notice = nil; entry.model.zoom = entry.model.restingZoom }
-        placeShield(of: entry)
-    }
-
-    /// Whether a notice that can be closed is on, on any display.
-    var hasClosableNotice: Bool { entries.values.contains { $0.model.notice != nil && $0.model.noticeCloses } }
-
-    /// Closes the notice of every display.
-    func dismissWindowNotice() { entries.values.filter { !$0.model.noticeEditing }.forEach(hideNotice) }
-
-    /// Closes the notices that can be closed (the one of an enlarged window cannot: the window goes back to its zone when its time is up).
-    func closeNotice() { entries.values.filter { $0.model.noticeCloses }.forEach(hideNotice) }
-
-    /// The button of the notice under the point, if any.
-    private func noticeButton(at point: CGPoint, in entry: Entry) -> NoticeButton? {
-        let model = entry.model
-        guard model.notice != nil else { return nil }
-        let frame = islandFrame(of: entry, open: true), fromTop = frame.maxY - point.y, top = model.noticeTop
-        if model.hasEditUndo, fromTop >= model.noticeEditUndoTop - 4, fromTop <= model.noticeEditUndoTop + MenuBarIslandModel.noticeButtonHeight + 4 {
-            let edge = frame.midX + model.noticeEditUndoWidth / 2
-            return point.x >= edge - MenuBarIslandModel.editUndoButtonWidth - 4 && point.x <= edge + 4 ? .revert : nil
-        }
-        let right = frame.midX + model.noticeRowWidth / 2, close = MenuBarIslandModel.noticeButtonHeight
-        guard fromTop >= top - 4, fromTop <= top + close + 4 else { return nil }
-        guard model.noticeCloses else { return point.x >= right - model.noticeButtonWidth - 4 && point.x <= right + 4 ? .undo : nil }
-        if point.x >= right - close - 4 && point.x <= right + 4 { return .close }
-        return point.x >= right - close - MenuBarIslandModel.noticeGap - model.noticeButtonWidth && point.x < right - close - 4 ? .undo : nil
     }
 
     // MARK: Hover
@@ -500,12 +386,7 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         if entry.hovered {
             if let action = cornerAction(at: point, in: entry) { return .corner(action) }
         }
-        switch noticeButton(at: point, in: entry) {
-        case .undo: return .noticeUndo
-        case .close: return .noticeClose
-        case .revert: return .noticeRevert
-        case nil: return nil
-        }
+        return nil
     }
 
     private func setOpen(_ open: Bool, for entry: Entry) {
@@ -517,11 +398,10 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         }
         entry.hovered = open
         if open { if picking === entry || dragging { entry.model.startChoosing() } else { entry.model.openedByPointer() } }
-        // A notice goes on showing when the island shrinks back to it: its line is drawn with the content's opacity, which stays.
-        if !open { if entry.model.notice == nil { withAnimation(.easeOut(duration: 0.08)) { entry.model.contentOpacity = 0 } }; entry.model.hoveredButton = nil }
+        if !open { withAnimation(.easeOut(duration: 0.08)) { entry.model.contentOpacity = 0 }; entry.model.hoveredButton = nil }
         withAnimation(Self.motion) {
             entry.model.expanded = open
-            entry.model.scaledDown = !open && entry.model.notice == nil
+            entry.model.scaledDown = !open
             if open { entry.model.contentOpacity = 1 }
             entry.model.zoom = entry.model.restingZoom
         }
@@ -632,7 +512,7 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         let model = entry.model, top = entry.panel.frame
         // Out of sight at rest: the shield is one pixel, so that it takes nothing of the menu bar.
         if model.isHidden && !open { return CGRect(x: top.midX, y: top.maxY - 1, width: 1, height: 1) }
-        let size = open || model.notice != nil ? model.openSize : CGSize(width: model.notchWidth + model.glyph.size.width + 2 * MenuBarIslandView.margin, height: model.barHeight)
+        let size = open ? model.openSize : CGSize(width: model.notchWidth + model.glyph.size.width + 2 * MenuBarIslandView.margin, height: model.barHeight)
         return CGRect(x: top.midX - size.width / 2, y: model.shapeTop(of: top) - size.height, width: size.width, height: size.height)
     }
 
@@ -666,12 +546,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
                 else if action == .gridView { entry.cooling = true; setOpen(false, for: entry) }
                 return
             }
-        }
-        if let entry = entries.values.first(where: { noticeButton(at: point, in: $0) != nil }) {
-            if noticeButton(at: point, in: entry) == .revert { onUndoEdit?(); return }
-            if noticeButton(at: point, in: entry) == .undo { if entry.model.noticeEditing { onFinishEditing?() } else { coordinator.undoLast() } }
-            hideNotice(entry)
-            return
         }
         // On the frame of the screen in the picture, a drag moves the layout.
         if let (id, entry) = entries.first(where: { isOnFrame(point, in: $0.value) }), let screen = screensNow().first(where: { $0.displayID == id }), screen.axVisible.width > 0 {

@@ -33,8 +33,6 @@ extension MenuBarIsland {
         #endif
         /// The last offset the fingers told, and whether it is being drawn already: told as often as events come, drawn once per turn of the run loop.
         var following: CGFloat?
-        /// Ends the notice (`showNotice`).
-        var noticeEnd: DispatchWorkItem?
         /// Ends the picture shown while the layout scrolls (`showPicture`).
         var pictureEnd: DispatchWorkItem?
 

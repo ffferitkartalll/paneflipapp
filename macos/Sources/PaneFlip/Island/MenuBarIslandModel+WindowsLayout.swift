@@ -15,8 +15,6 @@ extension MenuBarIslandModel {
     /// notch it has no row for them either, only the room above the picture; with a notch the row stays, empty.
     var showsButtons: Bool { !choosing }
     var hasButtonRow: Bool { !choosing || notchWidth > 0 }
-    /// Where the picture of the zones ends when the island is at rest, from the top.
-    var restBottom: CGFloat { barHeight - MenuBarIslandView.margin }
     /// The room under the picture: as wide as the picture.
     var cardsFit: CGFloat { glyph.size.width * openZoom }
 
@@ -42,7 +40,7 @@ extension MenuBarIslandModel {
     var cornerShowsTitles: Bool { cornerRowWidth(titled: true) <= windowsSpan }
     func cornerButtonWidth(_ action: IslandCornerAction) -> CGFloat { cornerButtonWidth(action, titled: cornerShowsTitles) }
     private func cornerButtonWidth(_ action: IslandCornerAction, titled: Bool) -> CGFloat {
-        let words = titled ? Self.cornerSymbolGap + ceil(NSString(string: action.title).size(withAttributes: [.font: Self.noticeFont]).width) : 0
+        let words = titled ? Self.cornerSymbolGap + ceil(NSString(string: action.title).size(withAttributes: [.font: Self.buttonFont]).width) : 0
         return words + Self.cornerSymbol + 2 * Self.cornerPadding
     }
     /// The width of the buttons on one side of the row, with the gaps between them.
@@ -69,59 +67,13 @@ extension MenuBarIslandModel {
         return CGPoint(x: action.isOnLeft ? -half + before + width / 2 : half - after - width / 2, y: topHeight / 2)
     }
 
-    /// The line of the notice: its text, the button that undoes it and the one that closes it (a square with only an icon).
-    static var noticeFont: NSFont { NSFont.menuBarFont(ofSize: 0) }
-    static let noticeGap: CGFloat = 8, noticeButtonPadding = cornerPadding, noticeButtonHeight = cornerHeight, noticeRadius = cornerHeight / 2
-    var noticeButtonTitle: String { noticeEditing ? String(localized: "Done") : String(localized: "Undo") }
-    var noticeButtonWidth: CGFloat { ceil(NSString(string: noticeButtonTitle).size(withAttributes: [.font: Self.noticeFont]).width) + 2 * Self.noticeButtonPadding }
-    /// The room the text has at most: the display less the side room and the two buttons.
-    private var noticeTextRoom: CGFloat { max(displayWidth - 2 * windowsGap - Self.noticeGap - noticeButtonWidth - noticeCloseWidth, 1) }
-    var noticeTextWidth: CGFloat {
-        guard let notice else { return 0 }
-        // The name is in bold: each run is measured in its own type.
-        let bold = NSFontManager.shared.convert(Self.noticeFont, toHaveTrait: .boldFontMask)
-        let width = notice.runs.reduce(CGFloat(0)) { sum, run in
-            let font = run.inlinePresentationIntent == .stronglyEmphasized ? bold : Self.noticeFont
-            return sum + NSString(string: String(notice[run.range].characters)).size(withAttributes: [.font: font]).width
-        }
-        return min(ceil(width), noticeTextRoom)
-    }
-    /// The line of a notice: `format` with the name of the window in bold and the zone's number.
-    static func notice(_ format: String, name: String, number: String) -> AttributedString {
-        let mark = "\u{1}", text = String(format: format, mark, number)
-        guard let at = text.range(of: mark) else { return AttributedString(text) }
-        let line = AttributedString(String(text[..<at.lowerBound]))
-        var bold = AttributedString(name)
-        bold.inlinePresentationIntent = .stronglyEmphasized
-        return line + bold + AttributedString(String(text[at.upperBound...]))
-    }
-    /// The room the close button takes, with the gap before it.
-    var noticeCloseWidth: CGFloat { noticeCloses ? Self.noticeButtonHeight + Self.noticeGap : 0 }
-    /// The second line, while the editing notice has one: the zone edge that was moved and the button that undoes it.
-    var hasEditUndo: Bool { notice != nil && noticeEditing && noticeUndo }
-    static var editUndoText: String { String(localized: "The zone edge was moved.") }
-    static var editUndoButtonWidth: CGFloat { ceil(NSString(string: String(localized: "Undo")).size(withAttributes: [.font: noticeFont]).width) + 2 * noticeButtonPadding }
-    var editUndoTextWidth: CGFloat { ceil(NSString(string: Self.editUndoText).size(withAttributes: [.font: Self.noticeFont]).width) }
-    var noticeEditUndoWidth: CGFloat { hasEditUndo ? editUndoTextWidth + Self.noticeGap + Self.editUndoButtonWidth : 0 }
-    /// Where the second line begins, from the top of the island.
-    var noticeEditUndoTop: CGFloat { noticeTop + Self.noticeButtonHeight + windowsGap }
-    /// The height of the lines of the notice together.
-    var noticeBlockHeight: CGFloat { hasEditUndo ? 2 * Self.noticeButtonHeight + windowsGap : Self.noticeButtonHeight }
-    var noticeRowWidth: CGFloat { noticeTextWidth + Self.noticeGap + noticeButtonWidth + noticeCloseWidth }
+    static var buttonFont: NSFont { NSFont.menuBarFont(ofSize: 0) }
 
     /// The open island: as wide as the picture and the room round it, as tall as the picture, the room round it.
     var openSize: CGSize {
         if pictureOnly { return CGSize(width: glyph.size.width + notchWidth + 2 * MenuBarIslandView.margin, height: barHeight) }
-        guard notice != nil else { return plainOpenSize }
-        // A notice: with the pointer away the picture stays as it is at rest and the island holds one line under it, no wider than the closed island unless the line needs
-        // more; with the pointer on the island it is the open island with the line at its foot.
-        let line = max(noticeRowWidth, noticeEditUndoWidth) + 2 * windowsGap, height = noticeTop + noticeBlockHeight + windowsGap
-        guard expanded else { return CGSize(width: noticeOnly ? line : max(line, glyph.size.width + notchWidth + 2 * MenuBarIslandView.margin), height: height) }
-        return CGSize(width: max(plainOpenSize.width, line), height: height + (pickingNoteHeight > 0 ? pickingNoteHeight + windowsGap : 0))
+        return plainOpenSize
     }
-
-    /// Where the line of the notice begins, from the top of the island: under the bar, or, with the island open, under the picture of the zones.
-    var noticeTop: CGFloat { expanded ? topHeight + glyph.size.height * openZoom + windowsGap : (noticeOnly ? windowsGap : restBottom + windowsGap) }
 
     private var plainOpenSize: CGSize {
         let width = windowsSpan
@@ -131,7 +83,6 @@ extension MenuBarIslandModel {
     /// The tallest the open island gets, with the largest zone chosen: the panel it grows in is as tall as that.
     var tallestOpenHeight: CGFloat {
         openHeight(picture: glyph.size.height * openZoom, windows: noteHeight)
-            + 2 * Self.noticeButtonHeight + 2 * windowsGap   // the lines of a notice at the foot
     }
 
     private func openHeight(picture: CGFloat, windows rowHeight: CGFloat) -> CGFloat { topHeight + picture + (rowHeight > 0 ? windowsGap + rowHeight + windowsGap : sideRoom) }
