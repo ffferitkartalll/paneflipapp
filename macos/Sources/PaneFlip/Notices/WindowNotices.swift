@@ -9,6 +9,7 @@ final class WindowNotices {
     private let repository: LayoutRepository
     private let settings: AppSettings
     private let screensNow: () -> [ScreenInfo]
+    private let reduceMotion: () -> Bool
     private let model = NoticeModel()
     private let panel: NSPanel
     private let hosting: NSHostingView<NoticeView>
@@ -28,11 +29,12 @@ final class WindowNotices {
     private var display: ScreenInfo?
     private var margin: CGFloat = 0
 
-    init(coordinator: StackCoordinator, repository: LayoutRepository, settings: AppSettings, screensNow: @escaping () -> [ScreenInfo]) {
+    init(coordinator: StackCoordinator, repository: LayoutRepository, settings: AppSettings, screensNow: @escaping () -> [ScreenInfo], reduceMotion: @escaping () -> Bool) {
         self.coordinator = coordinator
         self.repository = repository
         self.settings = settings
         self.screensNow = screensNow
+        self.reduceMotion = reduceMotion
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         panel.level = .statusBar
         panel.isOpaque = false
@@ -104,7 +106,7 @@ final class WindowNotices {
         DispatchQueue.main.async { [self] in
             guard model.editing, model.text != nil, let screen = display else { return }
             model.canRevert = on
-            fit(on: screen)
+            panel.setFrame(fit(on: screen), display: true)
         }
     }
 
@@ -123,10 +125,12 @@ final class WindowNotices {
         end = nil
         guard model.text != nil else { return }
         guard !covered else { return clear() }
-        NSAnimationContext.runAnimationGroup({ $0.duration = 0.15; panel.animator().alphaValue = 0 }, completionHandler: { [weak self] in
+        // Out through the foot of the display (only a fade with Reduce Motion on).
+        let gone = display.map { NoticePlacement.belowScreen(panel.frame, of: $0.cocoaFrame) } ?? panel.frame
+        move(to: reduceMotion() ? panel.frame : gone, alpha: 0, duration: 0.2) { [weak self] in
             guard let self, panel.alphaValue == 0 else { return }   // not one that came in the meantime
             clear()
-        })
+        }
     }
 
     private func clear() {
@@ -151,10 +155,25 @@ final class WindowNotices {
 
     private func place(on screen: ScreenInfo, layout: NamedLayout?, _ change: () -> Void) {
         margin = CGFloat(layout?.edgeMargin(in: settings.values) ?? settings.values.edgeMargin)
+        let entering = !panel.isVisible || model.text == nil
         change()
-        fit(on: screen)
-        panel.alphaValue = 1
+        let frame = fit(on: screen)
+        if entering {   // in from the foot of the display (only a fade with Reduce Motion on)
+            panel.setFrame(reduceMotion() ? frame : NoticePlacement.belowScreen(frame, of: screen.cocoaFrame), display: true)
+            panel.alphaValue = 0
+        }
         if !covered { panel.orderFrontRegardless() }
+        move(to: frame, alpha: 1, duration: entering ? 0.3 : 0)
+    }
+
+    /// Moves the panel and fades it; a zero duration puts it there at once and ends a move still running.
+    private func move(to frame: NSRect, alpha: CGFloat, duration: TimeInterval, done: (() -> Void)? = nil) {
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = duration
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().setFrame(frame, display: true)
+            panel.animator().alphaValue = alpha
+        }, completionHandler: done)
     }
 
     /// A Mission Control (any, a zone's own too) opened or closed.
@@ -163,8 +182,8 @@ final class WindowNotices {
         if on { panel.orderOut(nil) } else if model.text != nil { panel.alphaValue = 1; panel.orderFrontRegardless() }
     }
 
-    /// Sizes the panel to its line and puts it where `NoticePlacement` says on the display.
-    private func fit(on screen: ScreenInfo) {
+    /// Sizes the panel to its line and returns the frame where `NoticePlacement` says it stands on the display.
+    private func fit(on screen: ScreenInfo) -> NSRect {
         display = screen
         let area = screen.cocoaVisibleFrame
         model.maxWidth = max(area.width - 2 * margin, 1)
@@ -172,6 +191,6 @@ final class WindowNotices {
         // The panel holds the room for the shadow round the notice; the notice itself stands where `NoticePlacement` says.
         let room = NoticeView.shadowRoom, fitting = hosting.fittingSize
         let inner = NoticePlacement.frame(size: CGSize(width: fitting.width - 2 * room, height: fitting.height - 2 * room), in: area, margin: margin)
-        panel.setFrame(inner.insetBy(dx: -room, dy: -room), display: true)
+        return inner.insetBy(dx: -room, dy: -room)
     }
 }

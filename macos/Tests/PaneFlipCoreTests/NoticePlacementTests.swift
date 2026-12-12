@@ -23,4 +23,10 @@ final class NoticePlacementTests: XCTestCase {
         XCTAssertEqual(frame.minX, 0)
         XCTAssertEqual(frame.minY, 0)
     }
+
+    func testBelowScreenKeepsTheSizeAndTheSideAndEndsAtTheScreensFoot() {
+        let screen = CGRect(x: 0, y: 0, width: 1000, height: 800)
+        let frame = CGRect(x: 350, y: 120, width: 300, height: 28)
+        XCTAssertEqual(NoticePlacement.belowScreen(frame, of: screen), CGRect(x: 350, y: -28, width: 300, height: 28))
+    }
 }
