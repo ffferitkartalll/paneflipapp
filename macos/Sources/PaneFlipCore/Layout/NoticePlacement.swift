@@ -8,4 +8,9 @@ public enum NoticePlacement {
         let width = min(size.width, area.width)
         return CGRect(x: area.midX - width / 2, y: area.minY + 2 * margin, width: width, height: size.height)
     }
+
+    /// `frame` moved straight down until it is wholly below the foot of `screen`: where the notice comes from and goes to.
+    public static func belowScreen(_ frame: CGRect, of screen: CGRect) -> CGRect {
+        frame.offsetBy(dx: 0, dy: screen.minY - frame.maxY)
+    }
 }

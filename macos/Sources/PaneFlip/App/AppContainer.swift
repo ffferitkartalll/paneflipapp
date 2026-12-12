@@ -86,7 +86,8 @@ final class AppContainer {
         let island = MenuBarIsland(coordinator: coordinator, repository: repository, settings: settings, screens: screens, screensNow: { [unowned engine] in engine.lastScreens }, planner: planner, viewport: viewport,
                                    memory: memory, apps: apps)
         engine.add(presenter: island)
-        let notices = WindowNotices(coordinator: coordinator, repository: repository, settings: settings, screensNow: { [unowned engine] in engine.lastScreens })
+        let notices = WindowNotices(coordinator: coordinator, repository: repository, settings: settings, screensNow: { [unowned engine] in engine.lastScreens },
+                                   reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
         notices.isBlocked = { [weak island] in island?.keepsNoticesAway ?? false }
         self.notices = notices
         // A Mission Control of any kind takes the notice out of sight the moment it opens, and gives it back the moment it is gone.
