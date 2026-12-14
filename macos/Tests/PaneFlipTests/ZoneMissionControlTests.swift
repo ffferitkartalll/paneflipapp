@@ -198,4 +198,25 @@ final class ZoneMissionControlTests: XCTestCase {
         coordinator.exposesZone = false
         XCTAssertEqual(windows.setCalls + windows.positionCalls, writes)
     }
+
+    /// As Mission Control gives the windows back, the system's list is out of order for a moment: only the zone of the chosen window may change.
+    func testTheGiveBackChangesOnlyTheZoneOfTheChosenWindow() {
+        let windows = FakeWindowSystem()
+        let coordinator = StackCoordinator(windows: windows, memory: StackMemory(store: MemoryDocumentStore()),
+                                           settings: AppSettings(storage: StubSettingsStorage()), apps: FakeApps())
+        let other = UUID()
+        coordinator.apply(plan: [zone: PlannedZone(rect: CGRect(x: 0, y: 0, width: 100, height: 100)),
+                                 other: PlannedZone(rect: CGRect(x: 200, y: 0, width: 100, height: 100))])
+        for id: CGWindowID in [1, 2] { coordinator.snap(.fake(id), into: zone) }
+        for id: CGWindowID in [3, 4] { coordinator.snap(.fake(id), into: other) }
+        let untouched = coordinator.stacks[other]!.activeID!
+        let behind: CGWindowID = untouched == 3 ? 4 : 3
+        windows.frontToBack = [2, 1, untouched, behind]
+        coordinator.exposesZone = true
+        windows.focused = .fake(1)
+        windows.frontToBack = [behind, 1, 2, untouched]
+        coordinator.exposesZone = false
+        XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1)
+        XCTAssertEqual(coordinator.stacks[other]?.activeID, untouched)
+    }
 }

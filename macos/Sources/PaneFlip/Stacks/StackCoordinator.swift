@@ -86,10 +86,9 @@ final class StackCoordinator {
     var exposesZone = false {
         didSet {
             guard exposesZone != oldValue else { return }
-            if exposesZone { orderAtExpose = windows.windowIDsFrontToBack() } else { settleChoice() }
+            if !exposesZone { settleChoice() }
         }
     }
-    private var orderAtExpose: [CGWindowID] = []
     /// Whether the Dock holds a zone right now (read live: the Dock keeps a zone at the gesture's start, before the app is told).
     var zoneHeld: () -> Bool = { false }
     /// A zone was given back and no look at the window list has found every window in place since: the system's list lags behind the Dock's give-back, so a window
@@ -183,18 +182,13 @@ final class StackCoordinator {
         }
     }
 
-    /// A window chosen in Mission Control is the one the system brought forward while it was open: it takes its zone at once, so the focus that is read
-    /// for it later finds it there and slides nothing. Closed without a choice, the order is as it was and nothing happens.
+    /// A window chosen in Mission Control has the focus: it takes its zone at once, so the focus that is read for it later finds it there and slides
+    /// nothing. Only that zone changes. The order of the windows tells nothing here: the system's list is out of order while the Dock gives them back.
     private func settleChoice() {
-        let order = windows.windowIDsFrontToBack()
-        for stack in visibleStacks {
-            // A window the Dock has not given back to the list yet says nothing about a choice.
-            guard let before = orderAtExpose.first(where: { stack.refs[$0] != nil }), order.contains(before),
-                  let front = order.first(where: { stack.refs[$0] != nil }), front != before, front != stack.activeID else { continue }
-            stack.activeID = front
-            arrange(stack, except: [])
-            onActivity?(stack.id)
-        }
+        guard let chosen = windows.focusedWindow()?.id, let stack = visibleStacks.first(where: { $0.refs[chosen] != nil }), chosen != stack.activeID else { return }
+        stack.activeID = chosen
+        arrange(stack, except: [])
+        onActivity?(stack.id)
     }
 
     /// The zone's front window slides to the edge, to make way for one coming back. False when there is none to slide.

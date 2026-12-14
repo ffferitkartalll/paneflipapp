@@ -668,13 +668,11 @@ final class StackCoordinatorTests: XCTestCase {
     /// nothing, and the very next change of window slides again.
     func testAChoiceInMissionControlDoesNotSlideAndTheNextChangeDoes() {
         _ = slidingZone()
-        windows.frontToBack = [2, 1]
         coordinator.exposesZone = true
-        windows.frontToBack = [1, 2]
+        windows.focused = .fake(1)
         coordinator.exposesZone = false
         XCTAssertEqual(windows.frames[1], slideRect)
         XCTAssertEqual(windows.frames[2], slideEdge)
-        windows.focused = .fake(1)
         coordinator.followFocus()
         XCTAssertTrue(warps.sent.isEmpty)
         windows.focused = .fake(2)   // Command+Tab at once
@@ -684,7 +682,7 @@ final class StackCoordinatorTests: XCTestCase {
 
     func testMissionControlClosedWithoutAChoiceHoldsNothingBack() {
         _ = slidingZone()
-        windows.frontToBack = [2, 1]
+        windows.focused = .fake(2)
         coordinator.exposesZone = true
         coordinator.exposesZone = false
         XCTAssertEqual(windows.frames[1], slideEdge)
