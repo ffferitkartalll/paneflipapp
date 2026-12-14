@@ -14,8 +14,6 @@ public struct SettingsValues: Equatable {
     public var edgeMargin = 20.0
     /// Smallest width/height a zone may have, in points.
     public var minZoneSize = 240.0
-    /// Look up brand icons for apps on the network (the names of the stacked apps are sent to the icon host).
-    public var fetchBrandIcons = true
     /// Held while dragging a window to highlight zones and snap into one.
     public var snapTrigger = SnapTrigger.windowSnap
     /// Held over a zone with a click of the wheel button, or two fingers up and down, to open and close the zone's Mission Control.

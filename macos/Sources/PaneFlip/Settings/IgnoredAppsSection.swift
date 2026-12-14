@@ -31,8 +31,7 @@ struct IgnoredAppsSection: View {
         List(selection: $selected) {
             ForEach(settings.values.ignoredApps, id: \.self) { id in
                 HStack(spacing: 10) {
-                    Image(nsImage: editor.glyph(ofApp: id))
-                        .renderingMode(.template)
+                    Image(nsImage: editor.icon(ofApp: id))
                         .resizable()
                         .interpolation(.high)
                         .antialiased(true)

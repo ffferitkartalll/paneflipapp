@@ -28,8 +28,8 @@ final class ZoneLaunchers: ZonePresenting {
     private var everyApp: [InstalledApp]?
     private var reading = false
     private var readAt: Date?
-    /// The glyphs, shared by every zone's launcher and made a few at a time before the first launcher shows (making one is slow enough to stutter a scroll).
-    private var glyphs: [String: NSImage] = [:]
+    /// The icons, shared by every zone's launcher and looked up a few at a time before the first launcher shows (one is slow enough to stutter a scroll).
+    private var icons: [String: NSImage] = [:]
     private static let movement = Animation.easeOut(duration: 0.25)
 
     /// Mission Control or the layout editor is open: no launchers until it is closed.
@@ -95,7 +95,7 @@ final class ZoneLaunchers: ZonePresenting {
         model.onAdd = { [weak self] bundleID in self?.apps.add(app: bundleID, to: zone); self?.refill(zone) }
         model.onRemove = { [weak self] bundleID in self?.apps.remove(app: bundleID, in: zone, inZones: [zone]); self?.refill(zone) }
         model.onMove = { [weak self] bundleID, offset in self?.apps.reorder(app: bundleID, in: zone, by: offset, inZones: [zone]); self?.refill(zone) }
-        model.makeGlyph = { [weak self] bundleID in self?.glyph(of: bundleID) ?? NSImage() }
+        model.makeIcon = { [weak self] bundleID in self?.icon(of: bundleID) ?? NSImage() }
         let panel = ZoneLauncherPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         // Behind every window, just above the desktop's icons: a window that reaches into the zone stays whole in front of it.
         panel.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
@@ -135,16 +135,16 @@ final class ZoneLaunchers: ZonePresenting {
         model.all = (everyApp ?? []).filter { !skipped.contains($0.bundleID) && !placed.contains($0.bundleID) }.map { LauncherApp(bundleID: $0.bundleID, name: $0.name) }
     }
 
-    private func glyph(of bundleID: String) -> NSImage {
-        if let kept = glyphs[bundleID] { return kept }
-        let made = apps.glyph(ofApp: bundleID)
-        glyphs[bundleID] = made
+    private func icon(of bundleID: String) -> NSImage {
+        if let kept = icons[bundleID] { return kept }
+        let made = apps.icon(ofApp: bundleID)
+        icons[bundleID] = made
         return made
     }
 
     private func warm(from index: Int) {
         guard let list = everyApp, index < list.count else { return }
-        for app in list[index..<min(index + 8, list.count)] { _ = glyph(of: app.bundleID) }
+        for app in list[index..<min(index + 8, list.count)] { _ = icon(of: app.bundleID) }
         DispatchQueue.main.async { [weak self] in self?.warm(from: index + 8) }
     }
 

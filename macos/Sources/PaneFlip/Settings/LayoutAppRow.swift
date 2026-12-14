@@ -2,7 +2,7 @@ import AppKit
 import PaneFlipCore
 import SwiftUI
 
-/// One app of a zone: handle, glyph, name, its windows (opened under it), zone and removal controls.
+/// One app of a zone: handle, icon, name, its windows (opened under it), zone and removal controls.
 struct LayoutAppRow: View {
     let entry: LayoutAppEntry
     let zones: [UUID]
@@ -19,11 +19,8 @@ struct LayoutAppRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 handle(drag: drag, drop: drop, space: "zoneApps")
-                // The same one-colour glyph as in the island.
-                if let icon = entry.icon {
-                    Image(nsImage: icon).renderingMode(.template).resizable().interpolation(.high).antialiased(true)
-                        .frame(width: 18, height: 18)
-                }
+                Image(nsImage: entry.icon).resizable().interpolation(.high).antialiased(true)
+                    .frame(width: 18, height: 18)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: entry.name)
                     if entry.windows.count > 1 {

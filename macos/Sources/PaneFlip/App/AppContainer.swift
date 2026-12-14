@@ -78,9 +78,8 @@ final class AppContainer {
         engine.sceneHandler = sceneService
 
         let closedMonitor = ClosedWindowMonitor(coordinator: coordinator, availability: availability, screens: screens)
-        let glyphImages = GlyphImages(brands: CDNBrandGlyphs(isEnabled: { [weak settings] in settings?.values.fetchBrandIcons ?? false }))
         let navigation = SettingsNavigation()
-        let layoutApps = LayoutAppsService(memory: memory, coordinator: coordinator, apps: apps, refresher: engine, glyphImages: glyphImages, settings: settings, windows: windows)
+        let layoutApps = LayoutAppsService(memory: memory, coordinator: coordinator, apps: apps, refresher: engine, settings: settings, windows: windows)
         layoutApps.scenes = (active: { [scenes] in scenes.activeScene.id }, memory: { [documents] in StackMemory(store: documents, scene: $0) })
         let overlay = SnapZoneOverlay(screens: screens)
         let island = MenuBarIsland(coordinator: coordinator, repository: repository, settings: settings, screens: screens, screensNow: { [unowned engine] in engine.lastScreens }, planner: planner, viewport: viewport,

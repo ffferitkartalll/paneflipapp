@@ -17,17 +17,15 @@ final class LayoutAppsService: LayoutAppsEditing {
     @ObservationIgnored private let coordinator: StackCoordinator
     @ObservationIgnored private let apps: AppCatalog
     @ObservationIgnored private let refresher: ZoneRefreshing
-    @ObservationIgnored private let glyphImages: GlyphImages
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let windows: WindowSystem
 
-    init(memory: StackMemory, coordinator: StackCoordinator, apps: AppCatalog, refresher: ZoneRefreshing, glyphImages: GlyphImages,
+    init(memory: StackMemory, coordinator: StackCoordinator, apps: AppCatalog, refresher: ZoneRefreshing,
          settings: AppSettings, windows: WindowSystem) {
         self.memory = memory
         self.coordinator = coordinator
         self.apps = apps
         self.refresher = refresher
-        self.glyphImages = glyphImages
         self.settings = settings
         self.windows = windows
     }
@@ -35,7 +33,7 @@ final class LayoutAppsService: LayoutAppsEditing {
     func editing(scene: UUID) -> LayoutAppsEditing {
         guard let scenes, scenes.active() != scene else { return self }
         // Read afresh each time: the scene may have been in use since. Its slots wait for windows, so nothing live is touched.
-        let other = LayoutAppsService(memory: scenes.memory(scene), coordinator: coordinator, apps: apps, refresher: refresher, glyphImages: glyphImages, settings: settings, windows: windows)
+        let other = LayoutAppsService(memory: scenes.memory(scene), coordinator: coordinator, apps: apps, refresher: refresher, settings: settings, windows: windows)
         other.scenes = (active: scenes.active, memory: scenes.memory)
         return other
     }
@@ -44,7 +42,7 @@ final class LayoutAppsService: LayoutAppsEditing {
         _ = revision
         return memory.apps(inZones: zones).map { app in
             let name = apps.name(bundleID: app.bundleID) ?? app.bundleID
-            return LayoutAppEntry(zoneID: app.zoneID, bundleID: app.bundleID, name: name, icon: glyph(bundleID: app.bundleID, name: name),
+            return LayoutAppEntry(zoneID: app.zoneID, bundleID: app.bundleID, name: name, icon: icon(ofApp: app.bundleID),
                            // Only the open windows: a closed one is not worth ordering.
                            windows: app.slots.filter { $0.windowID != nil }.map { .init(slot: $0.index, title: $0.title) })
         }
@@ -72,16 +70,8 @@ final class LayoutAppsService: LayoutAppsEditing {
         changed([])
     }
 
-    func glyph(ofApp bundleID: String) -> NSImage {
-        glyph(bundleID: bundleID, name: apps.name(bundleID: bundleID) ?? bundleID)
-    }
-
-    /// The icon as the island draws it: a one-colour glyph, which follows the text colour.
-    private func glyph(bundleID: String, name: String) -> NSImage {
-        let icon = apps.icon(bundleID: bundleID) ?? NSWorkspace.shared.icon(for: .applicationBundle)
-        let image = glyphImages.image(bundleID: bundleID, appName: name, icon: icon, size: 18)
-        image.isTemplate = true
-        return image
+    func icon(ofApp bundleID: String) -> NSImage {
+        apps.icon(bundleID: bundleID) ?? NSWorkspace.shared.icon(for: .applicationBundle)
     }
 
     func move(app bundleID: String, from zone: UUID, to target: UUID, inZones zones: [UUID]) {

@@ -31,10 +31,6 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(notified, 1, "only a change of this setting is announced")
     }
 
-    func testBrandIconsAreFetchedUnlessSwitchedOff() {
-        XCTAssertTrue(AppSettings(storage: Storage()).values.fetchBrandIcons)
-    }
-
     func testTheLanguageFollowsTheSystemUnlessChosen() {
         XCTAssertEqual(AppSettings(storage: Storage()).values.language, SettingsValues.systemLanguage)
     }

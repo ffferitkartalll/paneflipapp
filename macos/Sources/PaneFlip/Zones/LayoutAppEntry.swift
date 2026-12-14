@@ -5,7 +5,7 @@ struct LayoutAppEntry: Identifiable {
     let zoneID: UUID
     let bundleID: String
     let name: String
-    let icon: NSImage?
+    let icon: NSImage
     /// The open windows, in the island's order.
     let windows: [LayoutWindowEntry]
 

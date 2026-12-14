@@ -13,8 +13,8 @@ the maintainer can give one.
 
 PaneFlip runs on your Mac with the Accessibility permission, so a problem that lets another process misuse that
 permission, run code through the app, or read or change data the app keeps (layouts, memory, settings) is in
-scope. The app sends nothing off the Mac except the names of the apps in your zones to the icon host when brand
-icons are on (see the README).
+scope. The app's only network use is checking for and downloading
+updates from GitHub when you ask it to.
 
 ## Supported versions
 
