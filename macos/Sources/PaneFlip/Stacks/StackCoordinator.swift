@@ -66,6 +66,8 @@ final class StackCoordinator {
     var glidesPlacement = false
     /// Windows of hidden apps, kept at the edge until they are back: no slide draws them from the zone, and nothing moves them into it.
     var unseen: [CGWindowID: (pid: pid_t, zone: UUID)] = [:]
+    /// Minimized windows out of their zones that were put where they are to come back (`ArrivalHolds`).
+    private(set) var away: [CGWindowID: (pid: pid_t, zone: UUID)] = [:]
     /// New windows held at their zone's waiting place (`ArrivalHolds`): each slides in as its zone takes it.
     var arriving: Set<CGWindowID> = []
     /// A held window that was not slid in: it is let go.
@@ -208,6 +210,16 @@ final class StackCoordinator {
         if let stack = stacks[zone], let place = stack.waitingRight ?? stack.waitingLeft { placeLater(ref, at: place) }
     }
 
+    /// A window that left its zone for the Dock is put where it is to come back.
+    func putAway(_ ref: WindowRef, zone: UUID, at frame: CGRect) {
+        guard !placementOnly() else { return }
+        away[ref.id] = (ref.pid, zone)
+        placeLater(ref, at: frame)
+    }
+
+    /// One that is back or closed is not put anywhere any more.
+    func forgetAway(_ id: CGWindowID) { away[id] = nil }
+
     private func slideToFront(of stack: ZoneStack) -> Set<CGWindowID> {
         guard let slide, !stack.isParked, !blocksClosedWindowCheck, let front = stack.activeID, stack.refs[front] != nil, front != enlarged?.window.id else { return [] }
         let others = stack.refs.keys.filter { $0 != front && $0 != enlarged?.window.id && unseen[$0] == nil }
@@ -294,6 +306,7 @@ final class StackCoordinator {
         let title = windows.title(of: ref) ?? appName
         memory.bind(slot: slot, toWindow: ref.id, title: title)
         stack.refs[ref.id] = ref
+        away[ref.id] = nil   // back in a zone: its home is the zone's
         let position = stack.tabs.filter { (memory.index(ofWindow: $0.id) ?? Int.max) < slot }.count
         stack.tabs.insert(.init(id: ref.id, title: title, appName: appName, bundleID: bundleID, icon: apps.icon(pid: ref.pid)), at: position)
         stack.refreshNames()

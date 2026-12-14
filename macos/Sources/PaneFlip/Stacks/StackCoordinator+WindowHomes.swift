@@ -6,8 +6,8 @@ extension StackCoordinator {
     /// they are not held then, and a quit leaves them where they are.
     func windowHomes(frames: [UUID: CGRect]) -> [WindowHome] {
         guard !placementOnly() else { return [] }
-        // Those of hidden apps have left their zones but stand at the edge: they have homes too.
-        let stowed = unseen.compactMap { id, window in
+        // Those of hidden apps and minimized ones have left their zones but may stand at the edge: they have homes too.
+        let stowed = unseen.merging(away) { hidden, _ in hidden }.compactMap { id, window in
             (frames[window.zone] ?? stacks[window.zone]?.rect).map { WindowHome(pid: window.pid, window: id, frame: $0) }
         }
         return stowed + stacks.values.sorted { $0.id.uuidString < $1.id.uuidString }.flatMap { stack in
