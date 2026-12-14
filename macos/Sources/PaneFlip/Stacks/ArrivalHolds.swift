@@ -18,8 +18,8 @@ final class ArrivalHolds {
     private let isHidden: (pid_t) -> Bool
     private let isMinimized: (WindowRef) -> Bool
     private let afterSlide: (@escaping () -> Void) -> Void
-    /// Minimized windows that left their zones, and the zone each returns to.
-    private var minimized: [CGWindowID: UUID] = [:]
+    /// Minimized windows that left their zones: the zone each returns to, and where it was last put meanwhile.
+    private var minimized: [CGWindowID: (ref: WindowRef, zone: UUID, at: CGRect?)] = [:]
     private let later: (@escaping () -> Void) -> Void
     /// Windows that left their zones because their app was hidden: held until they are back, so they slide in from the waiting place.
     private var hidden: [CGWindowID: (pid: pid_t, zone: UUID)] = [:]
@@ -67,7 +67,8 @@ final class ArrivalHolds {
             }
         }
         holder.hold(places)
-        holder.holdMinimized(minimized.filter { isAllowed() && coordinator.visibleZoneIDs.contains($0.value) && coordinator.stack(containing: $0.key) == nil }.map(\.key))
+        for id in Array(minimized.keys) { follow(id) }
+        holder.holdMinimized(minimized.filter { isAllowed() && coordinator.visibleZoneIDs.contains($0.value.zone) && coordinator.stack(containing: $0.key) == nil }.map(\.key))
         holder.holdHidden(hidden.compactMapValues { window in
             guard isAllowed(), coordinator.visibleZoneIDs.contains(window.zone), let stack = coordinator.stacks[window.zone], !stack.isParked else { return nil }
             return (stack.waitingRight ?? stack.waitingLeft)?.origin
@@ -79,7 +80,7 @@ final class ArrivalHolds {
         guard isAllowed() else { return }
         if !isHidden(window.pid) {
             guard isMinimized(window) else { return }
-            minimized[window.id] = zone
+            minimized[window.id] = (window, zone, nil)
             return later { [self] in update() }   // listed once it is out of its zone
         }
         hidden[window.id] = (window.pid, zone)
@@ -88,9 +89,29 @@ final class ArrivalHolds {
         update()
     }
 
-    /// The Dock holds a minimized window back: the one in its zone goes to the edge first.
+    /// The Dock grows a window out of its tile to where the window stands, so a minimized one is put where its zone is now.
+    /// True when it was written.
+    @discardableResult
+    private func follow(_ id: CGWindowID) -> Bool {
+        guard isAllowed(), !coordinator.isScrolling, coordinator.stack(containing: id) == nil, let window = minimized[id],
+              let frame = coordinator.stacks[window.zone]?.frame, frame != window.at else { return false }
+        guard isMinimized(window.ref), !coordinator.isIgnored(window.ref) else {   // back, closed or left alone: no longer ours to move
+            minimized[id] = nil
+            coordinator.forgetAway(id)
+            return false
+        }
+        minimized[id]?.at = frame
+        coordinator.putAway(window.ref, zone: window.zone, at: frame)
+        return true
+    }
+
+    /// The Dock holds a minimized window back: it goes to where its zone is, and the one in the zone goes to the edge first.
     private func restoring(_ id: CGWindowID) {
-        guard isAllowed(), let zone = minimized[id], coordinator.slideAway(zone: zone) else { return holder.restore() }
+        let zone = minimized[id]?.zone
+        let moved = follow(id)
+        let slid = isAllowed() && zone.map(coordinator.slideAway) == true
+        guard moved || slid else { return holder.restore() }
+        // shortcut: a click right after a scroll waits a fixed time for the move, not for its landing; wait for it if a jump shows.
         afterSlide { [self] in holder.restore() }
     }
 

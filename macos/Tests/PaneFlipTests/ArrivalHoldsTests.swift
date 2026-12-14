@@ -88,6 +88,39 @@ final class ArrivalHoldsTests: XCTestCase {
         XCTAssertEqual(holder.restores, 1)
     }
 
+    func testAMinimizedWindowFollowsItsZoneSoTheDockGrowsItThere() {
+        let moved = rect.offsetBy(dx: 400, dy: 0), again = rect.offsetBy(dx: 100, dy: 0)
+        windows.setFrameDirectly(rect, of: 11)
+        windows.minimized.insert(11)
+        holds.left(.fake(11, pid: 2), zone: zone)
+
+        coordinator.apply(plan: [zone: PlannedZone(rect: moved, waitingLeft: edge, waitingRight: edge)])
+        coordinator.isScrolling = true
+        holds.update()
+        XCTAssertEqual(windows.frames[11], rect, "left alone while the layout moves")
+
+        coordinator.isScrolling = false
+        holder.onRestoring?(11)   // clicked before the next check
+        XCTAssertEqual(windows.frames[11], moved)
+        XCTAssertEqual(holder.restores, 1)
+
+        coordinator.apply(plan: [zone: PlannedZone(rect: moved.offsetBy(dx: 2000, dy: 0), frame: edge, isParked: true)])
+        holds.update()
+        XCTAssertEqual(windows.frames[11], edge, "one of a zone out of sight waits where that zone's windows do")
+        XCTAssertEqual(coordinator.windowHomes(frames: [zone: rect]), [WindowHome(pid: 2, window: 11, frame: rect)], "and is brought back if the app ends")
+
+        coordinator.snap(.fake(11, pid: 2), into: zone)
+        XCTAssertTrue(coordinator.away.isEmpty, "back in a zone, it has no home of its own")
+        coordinator.unsnap(window: 11)
+        coordinator.putAway(.fake(11, pid: 2), zone: zone, at: edge)
+
+        windows.minimized = []
+        coordinator.apply(plan: [zone: PlannedZone(rect: again, waitingLeft: edge, waitingRight: edge)])
+        holds.update()
+        XCTAssertEqual(windows.frames[11], edge, "one that is back is not moved from here")
+        XCTAssertEqual(coordinator.windowHomes(frames: [zone: rect]), [])
+    }
+
     func testAClosedWindowComingBackIsHeld() {
         reopens.onReopen?(10)
         XCTAssertEqual(holder.taken, [10])
