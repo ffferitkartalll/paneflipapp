@@ -224,11 +224,7 @@ The app is an agent app (menu bar only, no Dock icon). The first launch asks for
 - **Not for the Mac App Store.** To move other apps' windows PaneFlip needs the Accessibility permission and runs
   without the App Sandbox, and it uses some undocumented system interfaces (private CoreGraphics Services calls
   for desktops and the cursor). A system update can change them.
-- **Brand icons.** When an app has no system symbol, PaneFlip can fetch a one-colour brand icon from the
-  [Simple Icons](https://simpleicons.org) set through the jsDelivr CDN (`Settings ▸ Stacking ▸ Fetch brand
-  icons`, on by default; the names of the apps in your zones are sent to the host, nothing else). Trademarks and
-  logos belong to their owners. Turn it off and nothing is looked up.
-- **No data leaves your Mac** otherwise (the one request that is not about your zones: `Settings ▸ Updates ▸ Check now` asks GitHub for the newest release): layouts, memory and settings are local files and preferences.
+- **No data leaves your Mac** (the only network use is updating: `Settings ▸ Updates ▸ Check now` asks GitHub for the newest release, and installing downloads it): layouts, memory and settings are local files and preferences.
 
 ## Translations
 

@@ -9,8 +9,8 @@ protocol LayoutAppsEditing: AnyObject {
     func editing(scene: UUID) -> LayoutAppsEditing
     /// The layout's apps in the island's order, one entry per app and zone. `zones` is the layout's zone identifiers.
     func entries(inZones zones: [UUID]) -> [LayoutAppEntry]
-    /// The app's icon as the island draws it: a one-colour glyph that follows the text colour.
-    func glyph(ofApp bundleID: String) -> NSImage
+    /// The app's own icon; the system's generic application icon when the app is not found.
+    func icon(ofApp bundleID: String) -> NSImage
     /// Puts the app in `zone` and opens it there (it is started, or asked to open a window).
     func launch(app bundleID: String, into zone: UUID)
     /// Puts the app in `zone`'s stack without opening it.

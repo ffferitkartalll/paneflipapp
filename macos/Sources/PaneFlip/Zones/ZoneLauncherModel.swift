@@ -63,15 +63,6 @@ final class ZoneLauncherModel {
 
     /// An app of the placed ones was dropped: `offset` places later (or earlier when negative) in the stack.
     @ObservationIgnored var onMove: (String, Int) -> Void = { _, _ in }
-    /// The app's glyph as the island draws it, made when a tile first asks for it.
-    @ObservationIgnored var makeGlyph: (String) -> NSImage = { _ in NSImage() }
-    @ObservationIgnored private var glyphs: [String: NSImage] = [:]
-
-    func glyph(of bundleID: String) -> NSImage {
-        if let kept = glyphs[bundleID] { return kept }
-        let made = makeGlyph(bundleID)
-        glyphs[bundleID] = made
-        return made
-    }
+    /// The app's icon; whoever sets this keeps what it looked up.
+    @ObservationIgnored var makeIcon: (String) -> NSImage = { _ in NSImage() }
 }
-

@@ -41,7 +41,7 @@ struct ZoneLauncherView: View {
 
     private func tile(_ app: LauncherApp, placed: Bool) -> some View {
         let carried = model.carried == app.bundleID
-        return ZoneLauncherTile(app: app, glyph: model.glyph(of: app.bundleID), removes: placed, carrying: model.moving != nil, isMoving: model.moving == app.bundleID,
+        return ZoneLauncherTile(app: app, icon: model.makeIcon(app.bundleID), removes: placed, carrying: model.moving != nil, isMoving: model.moving == app.bundleID,
                                 badge: { placed ? model.onRemove(app.bundleID) : model.onAdd(app.bundleID) })
             .transition(.opacity.combined(with: .scale(scale: 0.8)))
             // Before the offset: where the cell is, not where the carried app is (the others' cells move while one is carried, and are kept up to date meanwhile).

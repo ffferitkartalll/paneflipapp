@@ -65,11 +65,6 @@ struct SettingsView: View {
                 .tabItem { Label("Zones", systemImage: "rectangle.split.3x1") }
                 .tag(SettingsTab.zones)
 
-            StackingPane(settings: settings)
-                .cappedHeight(contentHeight, natural: natural(.stacking))
-                .tabItem { Label("Stacking", systemImage: "interface.window.stack") }
-                .tag(SettingsTab.stacking)
-
             TrackpadPane(settings: settings)
                 .cappedHeight(contentHeight, natural: natural(.trackpad))
                 .tabItem { Label("Moving", systemImage: "appwindow.swipe.rectangle") }
