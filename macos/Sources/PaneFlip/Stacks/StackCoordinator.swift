@@ -86,7 +86,10 @@ final class StackCoordinator {
     var exposesZone = false {
         didSet {
             guard exposesZone != oldValue else { return }
-            if !exposesZone { settleChoice() }
+            if !exposesZone {
+                settleChoice()
+                parkFetched()
+            }
         }
     }
     /// Whether the Dock holds a zone right now (read live: the Dock keeps a zone at the gesture's start, before the app is told).
@@ -131,10 +134,17 @@ final class StackCoordinator {
 
     /// `place`, off the main thread: reading and writing a window waits for its app, and an app that is slow to answer (a mail client takes a quarter of a second for each
     /// call) must not hold the main thread, which every zone change and every focus move would do.
-    private func placeLater(_ ref: WindowRef, at frame: CGRect) {
+    private func placeLater(_ ref: WindowRef, at frame: CGRect, then: (() -> Void)? = nil) {
         guard ref.id != enlarged?.window.id else { return }   // an enlarged window is not put in its zone until its time is up
-        guard let placeQueue else { return place(ref, at: frame) }
-        placeQueue(ref.pid) { [weak self] in self?.place(ref, at: frame) }
+        guard let placeQueue else {
+            place(ref, at: frame)
+            then?()
+            return
+        }
+        placeQueue(ref.pid) { [weak self] in
+            self?.place(ref, at: frame)
+            if let then { DispatchQueue.main.async(execute: then) }
+        }
     }
 
     func apply(plan: [UUID: PlannedZone]) {
@@ -196,6 +206,26 @@ final class StackCoordinator {
         guard let slide, let stack = stacks[zone], !stack.isParked, let front = stack.activeID, front != enlarged?.window.id,
               let place = stack.waitingRight ?? stack.waitingLeft else { return false }
         return slide.slideOut(front, from: stack.frame, to: place.origin)
+    }
+
+    /// A card of Mission Control was chosen: its window, waiting behind the front one at the display's edge, goes to the zone now, so the card lands in the zone. True when
+    /// it was moved, and `then` runs once the app has put it there. The zone's front window takes its place at the edge once the choice is settled (`settleChoice`).
+    func fetchToZone(_ id: CGWindowID, then: @escaping () -> Void) -> Bool {
+        guard exposesZone, let stack = stack(containing: id), !stack.isParked, id != stack.activeID, unseen[id] == nil, away[id] == nil, let ref = stack.refs[id],
+              ref.id != enlarged?.window.id else { return false }
+        fetched.insert(stack.id)
+        placeLater(ref, at: stack.frame, then: then)
+        return true
+    }
+
+    /// Zones that had a window fetched (`fetchToZone`) while Mission Control was open.
+    private var fetched: Set<UUID> = []
+
+    /// Mission Control is over: the windows fetched and not chosen (a card pressed and let go elsewhere) go back to the edge behind their zone's front one.
+    private func parkFetched() {
+        let zones = fetched
+        fetched = []
+        for id in zones { stacks[id].map { arrange($0, except: []) } }
     }
 
     /// A window of a hidden app, about to leave its zone, goes to the zone's waiting place while it is out of sight.

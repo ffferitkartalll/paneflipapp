@@ -97,6 +97,9 @@ final class AppContainer {
         let zoneExposer = DockZoneExposer(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent())
         let zoneWindows = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: zoneExposer)
         let zoneCards = PostedZoneCards()   // one: a newer hover of any of its users ends the one before
+        let cardChoice = CardChoice(cards: zoneCards, drags: GlobalCardDragWatcher(), screens: screens, isOpen: { zoneWindows.isOpen }, windows: { zoneWindows.windows },
+                                    fetch: { [coordinator] in coordinator.fetchToZone($0, then: $1) })
+        zoneCards.choosing = { cardChoice.choose(at: $0, then: $1) }
         let layoutMissionControl = LayoutMissionControl(missionControl: zoneWindows, coordinator: coordinator, screens: screens, planner: planner, refresher: engine,
                                                        windows: windows, cards: zoneCards, drags: GlobalCardDragWatcher(),
                                                        gapOf: { [repository, settings] screen in CGFloat(repository.activeLayout(for: screen.key)?.gap(in: settings.values) ?? settings.values.gap) },
@@ -365,6 +368,7 @@ final class AppContainer {
             fingerSwipes.start(onEvent: scrollSwitchHandler.handle)
             placementKeys.start(onEvent: placement.handle)
             cardKeyTap.start(onEvent: cardKeys.handle)
+            cardChoice.start()
             searchKeys.start(takes: layoutSearch.take)   // after the cards' tap: it hears the keys first
             middleClick.start { request in
                 switch request {
