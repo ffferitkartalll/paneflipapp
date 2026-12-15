@@ -18,8 +18,6 @@ extension MenuBarIsland {
         /// How each zone is numbered: 1, 2 on the screen; -1 beyond the left edge; +1 beyond the right one.
         var numbers: [UUID: String] = [:]
         var hovered = false
-        /// A drop just ended on the island: it stays closed until the pointer has left it.
-        var cooling = false
         /// The zone a dragged window would be dropped on: it is lit, as a zone with the focus is.
         var dropZone: UUID?
         /// Where the panel stands when the island is in sight.

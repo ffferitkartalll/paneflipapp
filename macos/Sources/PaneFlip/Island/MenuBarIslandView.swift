@@ -10,10 +10,10 @@ struct MenuBarIslandView: View {
     let model: MenuBarIslandModel
     @Environment(\.colorScheme) private var scheme
 
-    /// How much larger the picture is with the pointer on the island.
+    /// How much larger the picture is with the island open.
     static let hoverZoom: CGFloat = 5
 
-    /// One island that is always fixed to the top of the screen. With the pointer on it, the same black shape reaches down below the menu bar and the
+    /// One island that is always fixed to the top of the screen. Open, the same black shape reaches down below the menu bar and the
     /// picture grows inside it. Every part is placed by hand, from the centre of the screen, so that all of them move with the same spring.
     var body: some View {
         let m = Self.margin, open = model.isLaidOpen, bar = model.barHeight, size = model.openSize
