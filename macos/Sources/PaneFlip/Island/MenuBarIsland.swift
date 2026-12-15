@@ -272,13 +272,12 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
 
     // MARK: What scrolls over the island
 
-    /// What the wheel and two fingers scroll, with no key held, with the pointer on an island that is open: the layout of the screen, over the picture and the
+    /// What the wheel and two fingers scroll, with no key held, with the pointer on an island, open or at rest: the layout of the screen, over the picture and the
     /// room round it; nothing over the cards of the zone chosen in the picture.
     func scrollTarget(at point: CGPoint) -> ScrollSwitchTarget? {
-        for entry in entries.values where entry.hovered {
-            let frame = islandFrame(of: entry, open: true)
-            guard frame.contains(point) else { continue }
-            return .strip
+        // An island that is not used as one has no picture at rest (its frame is a pixel): only its open popover scrolls.
+        for entry in entries.values where entry.hovered || !entry.model.restsHidden {
+            if islandFrame(of: entry, open: entry.hovered).contains(point) { return .strip }
         }
         return nil
     }
@@ -360,11 +359,10 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
                 // Not used as an island: a window dragged to the menu bar icon opens the island under it, to be dropped on one of its zones.
                 hit = dragging && isNearIcon(point, in: entry, reach: reach)
             } else {
-                // The island itself; with a notch, its two halves and the notch between them.
+                // The island at rest opens for a click (`press`), not for the pointer: only a window dragged to it opens it.
                 let half = model.notchWidth / 2 + model.glyph.size.width / 2 + m
-                hit = point.y >= bar.maxY - model.barHeight - reach && point.y <= bar.maxY && abs(point.x - bar.midX) <= half + reach
+                hit = dragging && point.y >= bar.maxY - model.barHeight - reach && point.y <= bar.maxY && abs(point.x - bar.midX) <= half + reach
             }
-            if entry.cooling { if hit { continue }; entry.cooling = false }
             let drop = dragging && hit && entry.hovered ? cell(at: point, in: entry) : nil
             if drop != entry.dropZone { entry.dropZone = drop; entry.model.select(drop ?? focused(in: entry)) }
             guard hit != entry.hovered, !(hit && staysClosed()) else { continue }
@@ -538,12 +536,16 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
     /// The mouse went down on the shield: on a button it is pressed; on the frame of the screen in the picture a drag of it begins.
     private func press(at point: CGPoint) {
         framePress = nil
+        // A click on the island at rest opens it.
+        if !covered, !staysClosed(), let entry = entries.values.first(where: { !$0.hovered && !$0.model.restsHidden && islandFrame(of: $0, open: false).contains(point) }) {
+            return setOpen(true, for: entry)
+        }
         for entry in entries.values where entry.hovered {
             if let action = cornerAction(at: point, in: entry) {
                 onCornerAction?(action)
                 if entry.model.popover { setOpen(false, for: entry) }   // a popover is done once a button was used
-                // The layout's Mission Control takes the display: the island closes, and stays closed until the pointer has left it.
-                else if action == .gridView { entry.cooling = true; setOpen(false, for: entry) }
+                // The layout's Mission Control takes the display: the island closes.
+                else if action == .gridView { setOpen(false, for: entry) }
                 return
             }
         }
@@ -654,7 +656,7 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         dragging = false
         for entry in entries.values {
             if entry.dropZone != nil { entry.dropZone = nil; entry.model.select(focused(in: entry)) }
-            if entry.hovered { entry.cooling = true; setOpen(false, for: entry) }   // the drop is done: the island closes, and opens again for a new visit
+            if entry.hovered { setOpen(false, for: entry) }   // the drop is done: the island closes
         }
     }
 
@@ -673,7 +675,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         guard let target = entries.values.first(where: { $0.zones.contains(zone) }) else { return }
         if let old = picking, old !== target {
             old.model.endPick()
-            old.cooling = true
             picking = target
             setOpen(false, for: old)
             target.model.pick(zone)
@@ -705,7 +706,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         guard let entry = picking else { return }
         picking = nil
         entry.model.endPick()
-        entry.cooling = true   // closed, it stays closed until the pointer has left it
         setOpen(false, for: entry)
     }
 

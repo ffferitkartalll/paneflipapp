@@ -104,7 +104,7 @@ ones are built on <kbd>⇪</kbd> instead.
 | Move the lines between the zones | press <kbd>⌃</kbd><kbd>⌥</kbd> twice quickly | press <kbd>⇪</kbd> twice quickly |
 
 On the trackpad (`Settings ▸ Trackpad`): two fingers with the keys held, or, with no keys, three fingers up for a zone's windows
-and four for the screens beyond the edges. Over the picture of the open island the wheel and two fingers need no keys.
+and four for the screens beyond the edges. Over the picture of the island, open or at rest, the wheel and two fingers need no keys.
 
 ## Requirements
 

@@ -19,7 +19,7 @@ final class MenuBarIslandModel {
     var zoom: CGFloat = 1
     /// The zoom of the open island: `MenuBarIslandView.hoverZoom`, or less when the picture would not fit the display.
     var openZoom: CGFloat = MenuBarIslandView.hoverZoom
-    /// The pointer is on the island: it stands below the menu bar as one block.
+    /// The island is open (clicked, or a zone is being chosen in it): it stands below the menu bar as one block.
     var expanded = false
     /// What the open island holds beyond the little picture (the numbers of the zones): shown while it is open, gone at once
     /// when it begins to shrink, so that none of it is seen on the shrinking background.
@@ -57,7 +57,7 @@ final class MenuBarIslandModel {
     /// The layout scrolls while the app is not used as an island: the popover shows the small picture of the zones, as the island has it at rest.
     var picturing = false
     var pictureOnly: Bool { popover && !expanded && picturing }
-    /// Whether the island is laid out open: with the pointer on it; and, as a popover, at rest too (it is scaled in and out, not grown).
+    /// Whether the island is laid out open: expanded; and, as a popover, at rest too (it is scaled in and out, not grown).
     var isLaidOpen: Bool { expanded || (popover && !picturing) }
     /// How large the picture of the zones is: as large as the open island has it when it is laid out open, else as at rest.
     var restingZoom: CGFloat { isLaidOpen ? openZoom : 1 }
