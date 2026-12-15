@@ -230,6 +230,7 @@ targets:
       - path: Sources/PaneFlip/Platform/MissionControlGestureControlling.swift
       - path: Sources/PaneFlip/Zones/ZoneCardKeys.swift
       - path: Sources/PaneFlip/Platform/ZoneCardPointing.swift
+      - path: Sources/PaneFlip/Platform/CardChoice.swift
       - path: Sources/PaneFlip/Platform/CardSliding.swift
       - path: Sources/PaneFlip/Platform/PlacementKeyListening.swift
       - path: Sources/PaneFlip/Platform/PlacementEvent.swift

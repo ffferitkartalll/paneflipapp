@@ -63,7 +63,14 @@ final class PostedZoneCards: ZoneCardPointing {
     /// WindowManager's only window at the normal level is the frame round a card.
     private func isFramed(_ point: CGPoint) -> Bool { window(of: "WindowManager", layer: 0, at: point) != nil }
 
-    func click(at point: CGPoint) { generation += 1; post([.leftMouseDown, .leftMouseUp], at: point, mark: 0) }
+    /// Told before a click is posted: true when a window is being moved for the card there, and the click is posted once that is done (`CardChoice`).
+    var choosing: ((CGPoint, @escaping () -> Void) -> Bool)?
+
+    func click(at point: CGPoint) {
+        generation += 1
+        let post = { [self] in self.post([.leftMouseDown, .leftMouseUp], at: point, mark: 0) }
+        if choosing?(point, post) != true { post() }
+    }
 
     func post(_ types: [CGEventType], at point: CGPoint, mark: Int64) { post(types, at: point, marks: [mark]) }
 

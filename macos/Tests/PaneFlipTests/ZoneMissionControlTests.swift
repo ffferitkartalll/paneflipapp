@@ -220,3 +220,26 @@ final class ZoneMissionControlTests: XCTestCase {
         XCTAssertEqual(coordinator.stacks[other]?.activeID, untouched)
     }
 }
+
+extension ZoneMissionControlTests {
+    /// A window waiting at the edge behind the front one comes to its zone when its card is chosen, and only then and only for such a window.
+    func testAChosenCardsWindowWaitingAtTheEdgeIsFetchedToItsZone() {
+        let zoneRect = CGRect(x: 0, y: 0, width: 100, height: 100), edge = CGRect(x: 999, y: 4, width: 100, height: 100)
+        let windows = FakeWindowSystem()
+        let stacked = StackCoordinator(windows: windows, memory: StackMemory(store: MemoryDocumentStore()), settings: AppSettings(storage: StubSettingsStorage()), apps: FakeApps())
+        stacked.apply(plan: [zone: PlannedZone(rect: zoneRect, waitingLeft: edge, waitingRight: edge)])
+        stacked.snap(.fake(1), into: zone)
+        stacked.snap(.fake(2), into: zone)
+        XCTAssertFalse(stacked.fetchToZone(1) {}, "no Mission Control")
+        stacked.exposesZone = true
+        XCTAssertFalse(stacked.fetchToZone(stacked.stacks[zone]!.activeID!) {}, "the front window stands in the zone already")
+        let behind = stacked.stacks[zone]!.activeID == 2 ? CGWindowID(1) : CGWindowID(2)
+        var landed = false
+        XCTAssertTrue(stacked.fetchToZone(behind) { landed = true })
+        XCTAssertTrue(landed, "told once it stands in its zone")
+        XCTAssertEqual(windows.frames[behind], zoneRect)
+        // Pressed and let go elsewhere: it is not the choice, so it goes back to the edge once Mission Control is over.
+        stacked.exposesZone = false
+        XCTAssertEqual(windows.frames[behind], edge)
+    }
+}
