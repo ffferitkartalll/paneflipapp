@@ -210,6 +210,27 @@ public final class StackMemory {
             .compactMap { assign(slot: $0, toZone: target, among: zones) }
     }
 
+    /// Puts an app of one zone, all its windows together, into `target` (the same zone or another of that layout) right after the app `after`, or first. Nothing is done when
+    /// `target` has the app already. Returns the live windows whose slot changed (now unbound), which the caller must release.
+    @discardableResult
+    public func placeApp(_ bundleID: String, inZone zone: UUID, toZone target: UUID, after: String?, among zones: Set<UUID>) -> [CGWindowID] {
+        let names = { [self] (zone: UUID) in apps(inZones: Array(zones)).filter { $0.zoneID == zone }.map(\.bundleID) }
+        guard after != bundleID, names(zone).contains(bundleID), zone == target || !names(target).contains(bundleID) else { return [] }
+        var released = zone == target ? [] : assignApp(bundleID, inZone: zone, toZone: target, among: zones)
+        let order = names(target)
+        guard let now = order.firstIndex(of: bundleID) else { return released }
+        let others = order.filter { $0 != bundleID }
+        let wanted: Int
+        if let after {
+            guard let i = others.firstIndex(of: after) else { return released }
+            wanted = i + 1
+        } else {
+            wanted = 0
+        }
+        released += moveApp(bundleID, inZone: target, by: wanted - now, among: zones)
+        return released
+    }
+
     /// Forgets everything remembered of the zones of one layout: the slots that are in them go, those that are elsewhere now stop remembering them. Returns the live
     /// windows of the slots that went, which the caller must release.
     @discardableResult

@@ -1,0 +1,16 @@
+#import <Foundation/Foundation.h>
+
+/// The Dock bars of the displays the Dock is not on: the Dock's own DockBar class, one more object of it for each such display, with its own window and tiles.
+/// Made on the first call and returned by later ones; empty when there is one display or they cannot be made. Main queue, and only for a Dock that is known
+/// (`bar` is its DockBar global, `writeGate` the byte whose bits make it skip saving its tile lists; both before the image's slide).
+NSArray *DockSecondBars(uintptr_t bar, uintptr_t writeGate);
+
+/// From this call on no bar of the Dock saves its tiles (the groups' spacers and copies, a display's part of the tiles): the Dock is restarted when the app ends.
+/// NO when it cannot be made so.
+void DockBarsAim(BOOL force);
+BOOL DockBarsStopSaving(uintptr_t bar, uintptr_t writeGate);
+
+/// An icon is being dragged out of this bar.
+void DockBarsDragFrom(id bar);
+/// Runs `work`, a call into `bar` that is made off any event: the Dock's handlers ask the global for their bar, and it is `bar` meanwhile.
+void DockBarsAs(id bar, void (NS_NOESCAPE ^work)(void));

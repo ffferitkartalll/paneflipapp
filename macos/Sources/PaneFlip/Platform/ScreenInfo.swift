@@ -10,7 +10,9 @@ struct ScreenInfo: Identifiable, Equatable {
     let cocoaFrame: CGRect
     let cocoaVisibleFrame: CGRect
     /// The area below the menu bar and beside the Dock, in top-left-origin (Accessibility) coordinates.
-    let axVisible: CGRect
+    var axVisible: CGRect
+    /// The same area once the app is gone, on a display whose Dock is one of ours and ends with the app; nil elsewhere.
+    var axVisibleAfterQuit: CGRect? = nil
     /// The key this screen's layouts were stored under before (display and the system's desktop identifier).
     var legacyKey: String? = nil
     /// How many ordinary desktops the display has; 0 when the system could not tell.

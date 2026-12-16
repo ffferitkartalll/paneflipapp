@@ -108,6 +108,18 @@ final class AppContainer {
                                       launcherZones: { [repository, screens] in screens.screens().reduce(into: Set<UUID>()) { $0.formUnion(repository.activeLayout(for: $1.key)?.launcherZones ?? []) } },
                                       apps: layoutApps, cards: island, catalog: apps, installed: FolderInstalledApps(), ignored: { [settings] in Set(settings.values.ignoredApps) })
         engine.add(presenter: launchers)
+        // The apps of every zone of the layouts in use side by side in the Dock; each with the number its layout shows in it.
+        let dockGroups = DockZoneGroupsService(memory: memory, zones: { [repository, unowned engine] in
+            engine.lastScreens.sorted { $0.cocoaFrame.minX < $1.cocoaFrame.minX }.flatMap { screen in
+                let display = String(screen.key.prefix { $0 != "|" })
+                guard let strip = repository.activeLayout(for: screen.key)?.strip else { return [(display: String, id: UUID, label: String)]() }
+                return strip.zoneIDs.map { (display, $0, ZoneLabel.text(of: $0, in: strip)) }
+            }
+        }, grouping: DockZoneGrouper(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent()),
+           displays: { [screens] in Set(screens.screens().map { String($0.key.prefix { $0 != "|" }) }) },
+           restartDock: { DispatchQueue.global(qos: .userInitiated).async { RunningDockProcess().restartDock() } },
+           place: { [layoutApps] drop, from, to, zones in layoutApps.place(app: drop.bundleID, from: from, to: to, after: drop.after, inZones: zones) })
+        engine.add(presenter: dockGroups)
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.
         let wheelModes: WheelModeReading = HIDPPWheelMode()
@@ -362,6 +374,7 @@ final class AppContainer {
             closedMonitor.start()
             settingsContent.start()
             island.start()
+            dockGroups.start()
             snap.start()
             resizer.start()
             scrollSwitch.start(onEvent: scrollSwitchHandler.handle)

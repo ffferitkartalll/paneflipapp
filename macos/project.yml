@@ -191,6 +191,8 @@ targets:
       - path: Sources/PaneFlip/Zones/LayoutManaging.swift
       - path: Sources/PaneFlip/Zones/DisplayChangeHandling.swift
       - path: Sources/PaneFlip/Zones/ZonePresenting.swift
+      - path: Sources/PaneFlip/Zones/DockZoneGroupsService.swift
+      - path: Sources/PaneFlip/Platform/DockZoneGrouping.swift
       - path: Sources/PaneFlip/Platform/UserDefaultsSettingsStorage.swift
       - path: Sources/PaneFlip/Settings/SnapTrigger+Title.swift
       - path: Sources/PaneFlip/Settings/NamedLayout+Title.swift

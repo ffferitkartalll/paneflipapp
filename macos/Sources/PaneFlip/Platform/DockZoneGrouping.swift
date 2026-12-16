@@ -1,0 +1,11 @@
+import PaneFlipCore
+
+/// Where the Dock's zone groups are told to: the apps of each zone side by side in the Dock, the zone's number at the head of its group.
+protocol DockZoneGrouping: AnyObject {
+    /// The icons the Dock shows in groups, zone after zone; nothing: the Dock as it is.
+    /// An app's icon was dropped in the Dock's groups.
+    var onDrop: ((DockZoneDrop) -> Void)? { get set }
+    func arrange(_ entries: [DockZoneEntry])
+    /// An app came or went: the Dock has changed its own order, and the groups are put right again.
+    func rearrange()
+}
