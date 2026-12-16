@@ -9,18 +9,30 @@ final class DockZoneGrouper: DockZoneGrouping {
     private var told: String?
 
     var onDrop: ((DockZoneDrop) -> Void)?
+    var onOpen: ((Int) -> Void)?
     private var token: Int32 = 0
+    private var openToken: Int32 = 0
 
     init(folder: URL) {
         file = folder.appendingPathComponent("groups")
+        // The name the Dock shows over a zone's number: the payload has no strings of its own.
+        try? String(localized: "Show the open windows in this zone").write(to: folder.appendingPathComponent("label"), atomically: true, encoding: .utf8)
         let dropFile = folder.appendingPathComponent("drop")
         notify_register_dispatch("dev.paneflip.dockPayload.drop", &token, .main) { [weak self] _ in
             guard let drop = (try? String(contentsOf: dropFile, encoding: .utf8)).flatMap(DockZoneDrop.init(text:)) else { return }
             self?.onDrop?(drop)
         }
+        let openFile = folder.appendingPathComponent("open")
+        notify_register_dispatch("dev.paneflip.dockPayload.open", &openToken, .main) { [weak self] _ in
+            guard let place = (try? String(contentsOf: openFile, encoding: .utf8)).flatMap({ Int($0) }) else { return }
+            self?.onOpen?(place)
+        }
     }
 
-    deinit { notify_cancel(token) }
+    deinit {
+        notify_cancel(token)
+        notify_cancel(openToken)
+    }
 
     func arrange(_ entries: [DockZoneEntry]) {
         let text = DockZoneGroups.text(entries)

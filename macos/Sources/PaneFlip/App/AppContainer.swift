@@ -118,7 +118,8 @@ final class AppContainer {
         }, grouping: DockZoneGrouper(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent()),
            displays: { [screens] in Set(screens.screens().map { String($0.key.prefix { $0 != "|" }) }) },
            restartDock: { DispatchQueue.global(qos: .userInitiated).async { RunningDockProcess().restartDock() } },
-           place: { [layoutApps] drop, from, to, zones in layoutApps.place(app: drop.bundleID, from: from, to: to, after: drop.after, inZones: zones) })
+           place: { [layoutApps] drop, from, to, zones in layoutApps.place(app: drop.bundleID, from: from, to: to, after: drop.after, inZones: zones) },
+           open: { [zoneWindows] in zoneWindows.toggleReaching(zone: $0) })
         engine.add(presenter: dockGroups)
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.
