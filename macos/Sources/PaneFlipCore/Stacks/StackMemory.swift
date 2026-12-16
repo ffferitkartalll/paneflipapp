@@ -297,7 +297,8 @@ public final class StackMemory {
     }
 
     /// Re-points slots at new zones. A slot that has been in one of the `preferred` zones before (the zones of a
-    /// layout that is becoming active again) goes back there instead of to the zone `map` names. Returns the live
+    /// layout that is becoming active again) goes back there instead of to the zone `map` names, and forgets the zones it waited in
+    /// meanwhile (the one it leaves now too), or it would still count as a slot of their layouts. Returns the live
     /// windows that were bound to a moved slot (now unbound), which the caller must release so they get
     /// re-attached to their new zone.
     ///
@@ -312,11 +313,16 @@ public final class StackMemory {
         for i in copy.indices {
             guard let mapped = map[copy[i].zoneID] else { continue }
             let old = copy[i].zoneID
-            let new = copy[i].otherZones.first(where: preferred.contains) ?? mapped
+            let home = copy[i].otherZones.firstIndex(where: preferred.contains)
+            let new = home.map { copy[i].otherZones[$0] } ?? mapped
             guard new != old else { continue }
             moved.append((copy[i], old, i))
-            copy[i].otherZones.removeAll { $0 == new }
-            if !copy[i].otherZones.contains(old) { copy[i].otherZones.append(old) }
+            if let home {
+                copy[i].otherZones.removeSubrange(home...)
+            } else {
+                copy[i].otherZones.removeAll { $0 == new }
+                if !copy[i].otherZones.contains(old) { copy[i].otherZones.append(old) }
+            }
             copy[i].zoneID = new
             if let w = copy[i].windowID { released.append(w); copy[i].windowID = nil }
         }
