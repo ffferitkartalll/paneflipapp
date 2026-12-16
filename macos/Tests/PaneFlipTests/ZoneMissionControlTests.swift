@@ -40,6 +40,22 @@ final class ZoneMissionControlTests: XCTestCase {
         XCTAssertEqual(exposer.requests, 1)
     }
 
+    func testAZoneBeyondTheEdgeIsShownOnlyOnceItStandsOnTheScreen() {
+        var scrolledTo: [UUID] = []
+        coordinator.onReachBeyondTheEdge = { id, _ in scrolledTo.append(id); return true }
+        coordinator.stacks[zone]?.isParked = true
+        missionControl.toggleReaching(zone: zone)
+        XCTAssertEqual(scrolledTo, [zone])
+        XCTAssertEqual(coordinator.focusedZoneID, zone)
+        missionControl.toggleReaching(zone: zone)
+        XCTAssertEqual(scrolledTo, [zone, zone], "scrolled to also when it has the focus already")
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(exposer.requests, 0, "still beyond the edge")
+        coordinator.stacks[zone]?.isParked = false
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+        XCTAssertEqual(exposer.requests, 1)
+    }
+
     func testARequestIsOverOnceTheDockLetsTheZoneGo() {
         missionControl.show(zone: zone)
         exposer.isHeld = true

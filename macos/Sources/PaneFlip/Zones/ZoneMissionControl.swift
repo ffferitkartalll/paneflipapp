@@ -86,6 +86,21 @@ final class ZoneMissionControl: ZoneWindowsLeading {
         if isOpen { close() } else if let zone { show(zone: zone) }
     }
 
+    /// As `toggle`, for a zone that may be beyond the screen's edge (a click on its number in the Dock): the layout scrolls to it first, and it opens once it stands there.
+    func toggleReaching(zone: UUID) {
+        guard !isOpen, coordinator.stacks[zone]?.isParked == true else { return toggle(zone: zone) }
+        // A zone scrolled away may still have the focus, and `focus` does nothing for the zone that has it.
+        if coordinator.focusedZoneID == zone { _ = coordinator.onReachBeyondTheEdge?(zone, { _ in }) } else { coordinator.focus(zone: zone) }
+        showWhenReached(zone, until: ProcessInfo.processInfo.systemUptime + Self.requestTime)
+    }
+
+    private func showWhenReached(_ zone: UUID, until: TimeInterval) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            guard let self, ProcessInfo.processInfo.systemUptime < until else { return }
+            if coordinator.stacks[zone]?.isParked == false, !coordinator.isScrolling { show(zone: zone) } else { showWhenReached(zone, until: until) }
+        }
+    }
+
     /// A layout is readied for the system's gesture in place of the zone, until the fingers lift.
     private(set) var isLayoutReadied = false
 

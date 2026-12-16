@@ -1,6 +1,7 @@
 // Runs inside the Dock. Puts the app tiles of the Dock in groups, one group for each zone, a small spacer at the head of each with the zone's number (and, after another group, the Dock's separator line): the
 // Every display has a bar of its own (DockSecondBar.h) with the groups of its zones; the apps that are only in other displays' zones are not in it. In a bar, the
 // tiles of the apps in the groups first, an app in several zones with a copy of its tile in each later group and an app that is not running nor kept in the Dock with a tile made for it, then a spacer and the other tiles as they stand. It acts when the app says (the groups file changed, an app came or went) and once after the Dock starts: nothing is polled.
+// A group's number under the pointer is a button (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control.
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
 #import "DockSecondBar.h"
@@ -48,6 +49,8 @@ static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, d
 @end
 static void drawLines(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
+static void watchPointer(void);
+static void unwatchPointer(void);
 static CALayer *layerOfTile(id tile);
 static NSMutableArray<PaneFlipBarGroups *> *states;
 static uintptr_t barAt, writeGateAt, outsideDragAt;
@@ -803,10 +806,17 @@ static CALayer *layerOfTile(id tile) {
 @property(nonatomic, strong) CALayer *lead;
 /// Per spacer, whether its line and number are out of sight.
 @property(nonatomic, copy) NSArray<NSNumber *> *veils;
+/// Per spacer, the place of the zone it heads (as in the groups file); 0 for the one without a number.
+@property(nonatomic, copy) NSArray<NSNumber *> *zones;
+/// The head under the pointer (its tile's layer), and the button that stands in place of its number meanwhile.
+@property(nonatomic, strong) CALayer *hovered;
+@property(nonatomic, strong) CALayer *button;
 /// Pixels per point of the bar's display (the Dock's layers say 1 on every display).
 @property(nonatomic) CGFloat textScale;
 - (void)follow:(NSArray<CALayer *> *)tiles numbers:(NSArray<NSString *> *)numbers veils:(NSArray<NSNumber *> *)veils;
 - (void)dress;
+- (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)tile;
+- (void)hover:(CALayer *)tile pressed:(BOOL)pressed;
 @end
 @implementation PaneFlipLineFollower
 - (void)place:(NSUInteger)index {
@@ -832,6 +842,74 @@ static CALayer *layerOfTile(id tile) {
     CGPoint onRoot = [self.floor convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:root];
     onRoot.x = round(onRoot.x * scale) / scale;
     line.frame = CGRectMake([root convertPoint:onRoot toLayer:self.floor].x, self.template.frame.origin.y, 1, self.template.bounds.size.height);
+    if (tile == self.hovered) {
+        [CATransaction begin]; [CATransaction setDisableActions:YES];
+        self.button.position = CGPointMake(CGRectGetMidX(text.frame), CGRectGetMidY(text.frame));
+        [CATransaction commit];
+    }
+}
+/// The zone whose number is under a point of the bar's display (x from its left edge, y up from its bottom edge); 0: none. The bar's window covers its display, and its
+/// layers count from the display's bottom left corner; the root layer's own bounds are empty.
+- (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)found {
+    @synchronized (self) {
+        CALayer *root = self.floor.superlayer;
+        for (NSUInteger i = 0; i < self.texts.count; i++) {
+            if (!self.numbers[i].length || self.veils[i].boolValue || !self.zones[i].integerValue) continue;
+            CGRect text = [self.floor convertRect:self.texts[i].frame toLayer:root], tile = [self.tileLayers[i].superlayer convertRect:self.tileLayers[i].frame toLayer:root];
+            CGFloat reach = MAX(text.size.height, tile.size.width) / 2;
+            if (fabs(point.x - CGRectGetMidX(text)) > tile.size.width / 2 || fabs(point.y - CGRectGetMidY(text)) > reach) continue;
+            *found = self.tileLayers[i];
+            return self.zones[i].integerValue;
+        }
+    }
+    return 0;
+}
+/// The number under the pointer turns into the button that opens its zone's Mission Control, and back when the pointer leaves (`tile` nil).
+- (void)hover:(CALayer *)tile pressed:(BOOL)pressed {
+    NSTimeInterval time = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0 : 0.22;
+    CALayer *old = nil;
+    @synchronized (self) {
+        NSUInteger was = self.hovered ? [self.tileLayers indexOfObjectIdenticalTo:self.hovered] : NSNotFound;
+        if (tile != self.hovered) {
+            old = self.button;
+            self.button = nil;
+            self.hovered = tile;
+            [CATransaction begin]; [CATransaction setAnimationDuration:time];
+            if (was != NSNotFound && self.numbers[was].length && !self.veils[was].boolValue) self.texts[was].opacity = 1;
+            old.opacity = 0;
+            old.transform = CATransform3DMakeScale(0.5, 0.5, 1);
+            [CATransaction commit];
+        }
+        NSUInteger at = tile ? [self.tileLayers indexOfObjectIdenticalTo:tile] : NSNotFound;
+        if (at != NSNotFound) {
+            CATextLayer *text = self.texts[at];
+            CALayer *button = self.button;
+            if (!button) {
+                button = self.button = [CALayer layer];
+                [CATransaction begin]; [CATransaction setDisableActions:YES];
+                CGFloat side = round(text.fontSize * 1.9);
+                button.bounds = CGRectMake(0, 0, side, side);
+                button.cornerRadius = side * 0.3;
+                CALayer *symbol = [CALayer layer];
+                symbol.frame = CGRectInset(button.bounds, side * 0.17, side * 0.17);
+                symbol.contentsGravity = kCAGravityResizeAspect;
+                [button addSublayer:symbol];
+                button.opacity = 0;
+                button.transform = CATransform3DMakeScale(0.5, 0.5, 1);
+                [self.floor addSublayer:button];
+                [self place:at];
+                [self dress];
+                [CATransaction commit];
+                [CATransaction flush];
+            }
+            [CATransaction begin]; [CATransaction setAnimationDuration:time];
+            text.opacity = 0;
+            button.opacity = pressed ? 0.6 : 1;
+            button.transform = pressed ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
+            [CATransaction commit];
+        }
+    }
+    if (old) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [old removeFromSuperlayer]; });
 }
 /// The Dock's own call, with the Dock's own words for the look.
 - (void)dress {
@@ -840,6 +918,15 @@ static CALayer *layerOfTile(id tile) {
         CGColorRef color = CGColorCreateGenericGray(dark ? 1 : 0, 0.55);
         text.foregroundColor = color;
         CGColorRelease(color);
+    }
+    if (self.button) {
+        CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, 0.16);
+        self.button.backgroundColor = fill;
+        CGColorRelease(fill);
+        NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:48 weight:NSFontWeightMedium]
+            configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 1 : 0 alpha:0.8]]]];
+        NSImage *image = [[NSImage imageWithSystemSymbolName:@"macwindow.on.rectangle" accessibilityDescription:nil] imageWithSymbolConfiguration:look];
+        self.button.sublayers.firstObject.contents = (__bridge id)[image CGImageForProposedRect:NULL context:nil hints:nil];
     }
     for (CALayer *line in [self.lines copy]) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
 }
@@ -891,7 +978,7 @@ static CALayer *layerOfTile(id tile) {
     NSUInteger shown = [veils indexOfObject:@NO];
     for (NSUInteger i = 0; i < tiles.count; i++) {
         BOOL veiled = veils[i].boolValue, numbered = numbers[i].length > 0;
-        float line = veiled || (numbered && i == shown) ? 0 : 1, text = veiled || !numbered ? 0 : 1;
+        float line = veiled || (numbered && i == shown) ? 0 : 1, text = veiled || !numbered || tiles[i] == self.hovered ? 0 : 1;
         if (self.lines[i].opacity != line) self.lines[i].opacity = line;
         if (self.texts[i].opacity != text) self.texts[i].opacity = text;
     }
@@ -902,6 +989,9 @@ static CALayer *layerOfTile(id tile) {
     }
 }
 - (void)stop {
+    [self.button removeFromSuperlayer];
+    self.button = nil;
+    self.hovered = nil;
     for (CALayer *layer in @[self.floor, self.template]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     [self follow:@[] numbers:@[] veils:@[]];
 }
@@ -910,6 +1000,30 @@ static CALayer *layerOfTile(id tile) {
 static void removeLines(PaneFlipBarGroups *state) {
     [state->follower stop];
     state->follower = nil;
+}
+
+/// A zone's head has no menu (a press on it would offer to take it out of the Dock) and has a name, which the Dock shows over it as it shows an app's.
+static id (*oldSpacerMenu)(id, SEL, NSUInteger);
+static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
+    for (PaneFlipBarGroups *state in states) {
+        NSUInteger at = [state->spacers indexOfObjectIdenticalTo:self];
+        if (at != NSNotFound && at < state->numbers.count && state->numbers[at].length) return nil;
+    }
+    return oldSpacerMenu(self, _cmd, options);
+}
+static void dressHeads(PaneFlipBarGroups *state) {
+    if (!oldSpacerMenu) {
+        Method method = class_getInstanceMethod(objc_getClass("DOCKSpacerTile"), sel_registerName("createMenu:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "@24@0:8Q16")) oldSpacerMenu = (void *)method_setImplementation(method, (IMP)spacerMenu);
+    }
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/label"];
+    NSString *label = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    SEL set = sel_registerName("setLabel:stripAppSuffix:");
+    for (NSUInteger i = 0; label.length && i < state->spacers.count && i < state->numbers.count; i++) {
+        id spacer = state->spacers[i];
+        if (state->numbers[i].length && [spacer respondsToSelector:set] && ![send0(spacer, "label") isEqual:label])
+            ((void (*)(id, SEL, id, BOOL))objc_msgSend)(spacer, set, label, NO);
+    }
 }
 
 /// Puts a line in the floor for each spacer. Where the Dock's own line stands tells the line's height and place in the floor.
@@ -942,9 +1056,10 @@ static void drawLines(PaneFlipBarGroups *state) {
         }
     }
     if (bar != dockBar) template.hidden = YES;
+    dressHeads(state);
     NSMutableArray<CALayer *> *tiles = [NSMutableArray array];
     NSMutableArray<NSString *> *numbers = [NSMutableArray array];
-    NSMutableArray<NSNumber *> *veils = [NSMutableArray array];
+    NSMutableArray<NSNumber *> *veils = [NSMutableArray array], *zones = [NSMutableArray array];
     NSString *display = displayOf(bar);
     CALayer *lead = nil;
     for (NSArray *entry in groups) {
@@ -956,14 +1071,73 @@ static void drawLines(PaneFlipBarGroups *state) {
     follower.lead = lead;
     for (NSUInteger i = 0; i < state->spacers.count && i < state->numbers.count; i++) {
         CALayer *tile = layerOfTile(state->spacers[i]);
-        if (tile) { [tiles addObject:tile]; [numbers addObject:state->numbers[i]]; [veils addObject:@([state->veiled containsObject:state->spacers[i]])]; }
+        if (tile) { [tiles addObject:tile]; [numbers addObject:state->numbers[i]]; [zones addObject:state->zones[i]]; [veils addObject:@([state->veiled containsObject:state->spacers[i]])]; }
     }
+    if (follower.hovered && [tiles indexOfObjectIdenticalTo:follower.hovered] == NSNotFound) [follower hover:nil pressed:NO];
+    @synchronized (follower) { follower.zones = zones; }
     [follower follow:tiles numbers:numbers veils:veils];
+    if (groups.count) watchPointer();
+}
+
+/// The pointer is listened to while there are numbers: a number under it becomes a button, and a click on it (down and up, no drag between) tells the app the zone.
+static CFMachPortRef pointerTap;
+static CFRunLoopSourceRef pointerSource;
+static NSInteger pressedZone;
+static CGPoint pressedAt;
+static void pointerAt(CGEventType type, CGEventRef event) {
+    CGPoint at = CGEventGetLocation(event);
+    BOOL down = type == kCGEventLeftMouseDown && !(CGEventGetFlags(event) & kCGEventFlagMaskControl);
+    if (type == kCGEventLeftMouseDragged && hypot(at.x - pressedAt.x, at.y - pressedAt.y) > 4) pressedZone = 0;
+    // An icon (or anything else) dragged over a number is not a pointer on it.
+    BOOL free = !dragging && (type != kCGEventLeftMouseDragged || pressedZone);
+    NSInteger zone = 0;
+    for (PaneFlipBarGroups *state in states) {
+        PaneFlipLineFollower *follower = state->follower;
+        if (!follower) continue;
+        CALayer *tile = nil;
+        NSInteger here = 0;
+        CGRect display = CGDisplayBounds([[state->bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
+        if (free && CGRectContainsPoint(display, at) && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], at))
+            here = [follower zoneAt:CGPointMake(at.x - display.origin.x, CGRectGetMaxY(display) - at.y) tile:&tile];
+        if (here) zone = here;
+        BOOL pressed = here && (down || (type == kCGEventLeftMouseDragged && here == pressedZone));
+        if (tile != follower.hovered || (tile && type != kCGEventMouseMoved)) [follower hover:tile pressed:pressed];
+    }
+    if (down) { pressedZone = zone; pressedAt = at; }
+    if (type != kCGEventLeftMouseUp) return;
+    if (zone && zone == pressedZone) {
+        NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/open"];
+        if ([[NSString stringWithFormat:@"%ld", (long)zone] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) notify_post("dev.paneflip.dockPayload.open");
+    }
+    pressedZone = 0;
+}
+static CGEventRef pointerEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *info) {
+    if (type == kCGEventTapDisabledByTimeout || type == kCGEventTapDisabledByUserInput) { if (pointerTap) CGEventTapEnable(pointerTap, true); }
+    else @try { pointerAt(type, event); } @catch (id exception) { os_log_error(groupsLog(), "groups: pointer threw %{public}@", exception); }
+    return event;
+}
+static void watchPointer(void) {
+    if (pointerTap) return;
+    pointerTap = CGEventTapCreate(kCGSessionEventTap, kCGTailAppendEventTap, kCGEventTapOptionListenOnly,
+        CGEventMaskBit(kCGEventMouseMoved) | CGEventMaskBit(kCGEventLeftMouseDown) | CGEventMaskBit(kCGEventLeftMouseDragged) | CGEventMaskBit(kCGEventLeftMouseUp), pointerEvent, NULL);
+    if (!pointerTap) return;
+    pointerSource = CFMachPortCreateRunLoopSource(NULL, pointerTap, 0);
+    CFRunLoopAddSource(CFRunLoopGetMain(), pointerSource, kCFRunLoopCommonModes);
+}
+static void unwatchPointer(void) {
+    if (!pointerTap) return;
+    CFRunLoopRemoveSource(CFRunLoopGetMain(), pointerSource, kCFRunLoopCommonModes);
+    CFMachPortInvalidate(pointerTap);
+    CFRelease(pointerSource);
+    CFRelease(pointerTap);
+    pointerTap = NULL;
+    pointerSource = NULL;
 }
 
 /// The Dock writes its tiles' order, our spacers included, into its preferences when it ends: the app's end puts the order it found back first.
 void DockZoneGroupsRevert(void) {
     groups = @[];
+    unwatchPointer();
     for (PaneFlipBarGroups *state in states) {
         @try { putBack(state); }
         @catch (id exception) { os_log_error(groupsLog(), "groups: revert threw %{public}@", exception); }
