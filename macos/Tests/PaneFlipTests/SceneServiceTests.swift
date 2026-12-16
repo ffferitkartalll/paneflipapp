@@ -35,6 +35,25 @@ final class SceneServiceTests: XCTestCase {
 
         service.displaysDidChange(on: both)
         XCTAssertEqual(memory.records[slot].zoneID, b.root.leafIDs[0], "and back where it was")
+        XCTAssertTrue(memory.apps(inZones: a.root.leafIDs).isEmpty, "and no longer listed on the display it waited on")
+    }
+
+    func testAWindowTakenOutAndPutBackWhileItsDisplayIsAwayStaysWhereItWasPut() {
+        let a = repository.addStandardLayout(for: "A|d1", named: "")
+        let b = repository.addStandardLayout(for: "B|d1", named: "")
+        let both = [info("A|d1"), info("B|d1")]
+        service.displaysDidChange(on: both)
+        memory.remember(zoneID: b.root.leafIDs[0], bundleID: "app", title: "")
+
+        service.displaysDidChange(on: [info("A|d1")])
+        memory.bind(slot: 0, toWindow: 7, title: "")
+        memory.forget(window: 7)                                                  // taken out of its zone
+        memory.remember(zoneID: a.root.leafIDs[0], bundleID: "app", title: "")    // and put back in
+
+        service.displaysDidChange(on: both)
+        XCTAssertEqual(memory.records.map(\.zoneID), [a.root.leafIDs[0]])
+        XCTAssertEqual(memory.apps(inZones: a.root.leafIDs).map(\.bundleID), ["app"])
+        XCTAssertTrue(memory.apps(inZones: b.root.leafIDs).isEmpty)
     }
 
     func testTheSceneInUseNamesWhereTheWindowsGo() {

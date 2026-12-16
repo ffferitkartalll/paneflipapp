@@ -138,6 +138,17 @@ final class StackMemoryTests: XCTestCase {
         XCTAssertEqual(memory.records[second].zoneID, a2)
     }
 
+    func testASlotThatComesHomeForgetsEveryZoneItWaitedIn() {
+        let memory = StackMemory(store: MemoryStore())
+        let home = UUID(), first = UUID(), second = UUID()
+        memory.remember(zoneID: home, bundleID: "a", title: "")
+        memory.remap([home: first])
+        memory.remap([first: second])
+        memory.remap([second: second], preferred: [home])
+        XCTAssertEqual(memory.records[0].zoneID, home)
+        XCTAssertEqual(memory.records[0].otherZones, [])
+    }
+
     func testWithoutAHomeASlotFollowsTheMap() {
         let memory = StackMemory(store: MemoryStore())
         let old = UUID(), new = UUID()
@@ -201,9 +212,10 @@ final class StackMemoryTests: XCTestCase {
         _ = memory.remember(zoneID: beyond, bundleID: "com.example.mail", title: "Inbox")
         memory.remap([beyond: home])                      // the zones beyond the edges are switched off: the slot goes to the default zone
         XCTAssertEqual(memory.slots(inZone: home).map(\.bundleID), ["com.example.mail"])
-        memory.remap([home: home], preferred: [beyond])   // and on again: it goes back, remembering the default zone
-        XCTAssertEqual(memory.slots(inZones: [home]).map(\.bundleID), ["com.example.mail"], "for a layout the slot still counts")
-        XCTAssertEqual(memory.slots(inZone: home).map(\.bundleID), [], "for the zone itself it is elsewhere")
+        XCTAssertEqual(memory.slots(inZones: [beyond]).map(\.bundleID), ["com.example.mail"], "for a layout the slot still counts")
+        XCTAssertEqual(memory.slots(inZone: beyond).map(\.bundleID), [], "for the zone itself it is elsewhere")
+        memory.remap([home: home], preferred: [beyond])   // and on again: it goes back, and the default zone is forgotten
+        XCTAssertEqual(memory.slots(inZones: [home]).map(\.bundleID), [])
         XCTAssertEqual(memory.slots(inZone: beyond).map(\.bundleID), ["com.example.mail"])
     }
 
