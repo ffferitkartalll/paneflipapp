@@ -6,6 +6,7 @@ struct RestoreWatcher {
     let windows: WindowSystem
     let capsLock: HIDCapsLockControl
     let gesture: MissionControlGestureControlling
+    let dock: DockProcessWatching
     private let log = Logger(subsystem: "PaneFlip", category: "restore")
 
     func run() {
@@ -36,7 +37,8 @@ struct RestoreWatcher {
     /// an app started meanwhile finds them.
     private func restartDock() {
         sleep(1)
-        restart("Dock")
+        dock.restartDock()
+        log.notice("restarted Dock")
         for _ in 0..<50 {
             usleep(200_000)
             if !pids("com.apple.dock").isEmpty && !pids("com.apple.WindowManager").isEmpty { break }

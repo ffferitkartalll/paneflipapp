@@ -39,8 +39,29 @@ final class RunningDockProcess: DockProcessWatching {
         }
     }
 
+    /// A Dock that only ends is started again by launchd after a wait that grows with every quick end, up to minutes with no Dock at all, so its job is loaded
+    /// anew, which starts it at once. The Dock is killed first: one that ends by itself writes its tiles as they stand, the added ones too, to its preferences.
     func restartDock() {
         NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first?.forceTerminate()
+        // The payload reads this left behind as a crash while it made its bars, and makes none for two minutes: an end asked for here is no crash.
+        try? FileManager.default.removeItem(at: DockPayloadService.defaultOwnerFile.deletingLastPathComponent().appendingPathComponent("second-bar-starting"))
+        let domain = "gui/\(getuid())"
+        guard launchctl(["bootout", "\(domain)/com.apple.Dock.agent"]) else { return }
+        // The job may take a moment to be gone, and a Mac left without it has no Dock: asked until it is taken.
+        for _ in 0..<50 {
+            if launchctl(["bootstrap", domain, "/System/Library/LaunchAgents/com.apple.Dock.plist"]) { break }
+            usleep(200_000)
+        }
+        _ = launchctl(["kickstart", "\(domain)/com.apple.Dock.agent"])
+    }
+
+    private func launchctl(_ arguments: [String]) -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+        process.arguments = arguments
+        guard (try? process.run()) != nil else { return false }
+        process.waitUntilExit()
+        return process.terminationStatus == 0
     }
 
     /// Watches the Dock that is running now; when there is none, asks again shortly until one is.

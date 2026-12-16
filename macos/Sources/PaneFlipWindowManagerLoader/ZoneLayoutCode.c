@@ -315,11 +315,11 @@ __asm__(".section __TEXT,__zones,regular,pure_instructions\n"
         " adr x16, .\n and x16, x16, #0xffffffffffffc000\n add x16, x16, #0x7c0\n br x16\n"
         ".text\n");
 
-// What the two packers' callers hold in registers, handed on as arguments (the stack stays as it is): the groups (x23) and the room under the
+// What the two packers' callers hold in registers, handed on as arguments (the stack stays as it is): the groups (x22) and the room under the
 // display less 40 ([sp, #0x40]); the windows (x19).
 __asm__(".section __TEXT,__zones,regular,pure_instructions\n"
         ".p2align 2\n"
-        ".globl _zoneGroupsEntry\n_zoneGroupsEntry:\n mov x3, x23\n ldr x4, [sp, #0x40]\n b _zonePackGroups\n"
+        ".globl _zoneGroupsEntry\n_zoneGroupsEntry:\n mov x3, x22\n ldr x4, [sp, #0x40]\n b _zonePackGroups\n"
         ".globl _zoneWindowsEntry\n_zoneWindowsEntry:\n mov x2, x19\n b _zonePackWindows\n"
         ".text\n");
 

@@ -25,12 +25,12 @@
 
 enum { PAGE = 0x4000 };
 
-// The arm64e slice of WindowManager of macOS 26B131: every offset below is of this binary.
-static const uint8_t windowManagerUUID[16] = {0xDA, 0x71, 0x53, 0x08, 0xD7, 0x0A, 0x37, 0xC0, 0xB0, 0x20, 0x14, 0x31, 0xA9, 0x9E, 0x41, 0xA1};
+// The arm64e slice of WindowManager of macOS 26C62: every offset below is of this binary.
+static const uint8_t windowManagerUUID[16] = {0x4E, 0x9F, 0xE2, 0x32, 0xB2, 0xEF, 0x3D, 0x5E, 0x8E, 0x41, 0x10, 0x26, 0xE6, 0x5C, 0x26, 0x8B};
 
-// The function (WindowManager of macOS 26B131, arm64e) is pure: the frame of a display and the Dock's inset in, the frame to lay out in out. It is
+// The function (WindowManager of macOS 26C62, arm64e) is pure: the frame of a display and the Dock's inset in, the frame to lay out in out. It is
 // found by its offset from the image's start and its first instructions.
-static const mach_vm_address_t frameFunction = 0x2223d4;
+static const mach_vm_address_t frameFunction = 0x229448;
 static const uint32_t frameFunctionStart[8] = {
     0xd503237f, 0x6dbe23e9, 0xa9017bfd, 0x910043fd, 0x4ea61cc8, 0x364001a0, 0x12003c08, 0x72001d08,
 };
@@ -77,13 +77,13 @@ static const size_t resumeOffset = 0x78;
 // Keeps the row of desktops at the top of Mission Control closed while the area is on: WindowManager's update of Mission Control gets "not revealed"
 // in the byte its state keeps for that row (the pointer at the top edge sets it). The code stands 0x180 after the area code and reads the area page's
 // "on"; the function's first instructions call a helper, which is called here by its address.
-static const mach_vm_address_t revealFunction = 0x232628, revealHelper = 0x3b2e4;
-static const uint32_t revealFunctionStart[4] = {0xd503237f, 0xaa1e03e1, 0x97f8232d, 0xaa0103fe};
+static const mach_vm_address_t revealFunction = 0x2394f4, revealHelper = 0x3b2b4;
+static const uint32_t revealFunctionStart[4] = {0xd503237f, 0xaa1e03e1, 0x97f8076e, 0xaa0103fe};
 static uint32_t revealCode[] = {
     0x1001f410, // adr x16, #0x3e80 (the area page)
     0xb9400211, // ldr w17, [x16]
     0x34000051, // cbz w17, #8
-    0x390e601f, // strb wzr, [x0, #0x398]
+    0x390ea01f, // strb wzr, [x0, #0x3a8]
     0xd503237f, // pacibsp
     0xaa1e03e1, // mov x1, x30
     0x580000d0, // ldr x16, #0x18
@@ -101,8 +101,8 @@ static const size_t revealOffset = 0x180, revealHelperAt = 0x30, revealResume = 
 // desktop the page lists (+0x1180: u64 each, 0 ends: those of the displays left out) is passed over as one it does not know, so nothing is made or
 // sent for it (a full screen app's would be drawn as Mission Control otherwise). The test it passes them with (`tbz w1`) jumps to a short jump in
 // the zero padding at the end of WindowManager's code, which reaches the code 0x400 after the area code. Only x16 and x17 are used.
-static const mach_vm_address_t spaceTest = 0x39e740, spacePadding = 0x593f00, spaceMatched = 0x39e750, spaceSkipped = 0x39f390;
-static const uint32_t spaceTestWords[4] = {0xf87b7ad7, 0xaa1703e0, 0x97f30446, 0x36006221};   // ldr x23 (the desktop); mov; bl (look it up); tbz w1
+static const mach_vm_address_t spaceTest = 0x3a7e5c, spacePadding = 0x59ff00, spaceMatched = 0x3a7e6c, spaceSkipped = 0x3a8aa4;
+static const uint32_t spaceTestWords[4] = {0xf87b7ad7, 0xaa1703e0, 0x97f2df6e, 0x360061e1};   // ldr x23 (the desktop); mov; bl (look it up); tbz w1
 static uint32_t spaceCode[] = {
     0x360001a1, // tbz w1, #0, 0x34 (not known: passed over)
     0x1001dff0, // adr x16, #0x3bfc (the area page)
@@ -128,7 +128,7 @@ static const size_t spaceOffset = 0x400, spaceMatchedAt = 0x40, spaceSkippedAt =
 // its list goes through `zoneLeaveOutDisplays` (`ZoneLayoutCode.c`), which takes out the displays the area page names (every display but the zone's;
 // for a layout those showing a full screen app), so WindowManager neither switches, hides nor moves anything of those. It stands 0x240 after the
 // area code.
-static const mach_vm_address_t displaysFunction = 0x38d278, displaysValues = 0x100680, displaysSort = 0x26afb0, displaysRelease = 0x496774;
+static const mach_vm_address_t displaysFunction = 0x396b58, displaysValues = 0x103994, displaysSort = 0x2724f4, displaysRelease = 0x4a168c;
 static const uint32_t displaysFunctionStart[4] = {0xd503237f, 0xf81e0ff3, 0xa9017bfd, 0x910043fd};
 // shortcut: a display left out of the list is not released (a few bytes each time the zone's Mission Control opens); release it if that grows.
 static uint32_t displaysCode[] = {
@@ -152,7 +152,7 @@ static const size_t displaysOffset = 0x240, displaysValuesAt = 0x68;
 // display it does not know of whole (its wallpaper too). While the area is on, a window the page lists (+0x100 count, u32; +0x104 the windows,
 // u32 each: the payload's windows of the other displays) gets no alpha. The test before the call (has an alpha, `cmp w9, #1`) jumps to a short jump
 // 0x10 into the padding, which reaches the code 0x380 after the area code; the window is in x24.
-static const mach_vm_address_t alphaTest = 0x1a9608, alphaSkipped = 0x1a9638;
+static const mach_vm_address_t alphaTest = 0x1b12d0, alphaSkipped = 0x1b1300;
 static const uint32_t alphaTestWords[4] = {0xb9805b48, 0x8b080328, 0x39402109, 0x7100053f};   // ldrsw; add; ldrb w9 (has an alpha); cmp w9, #1
 static uint32_t alphaCode[] = {
     0x1001e410, // adr x16, #0x3c80 (the area page)
@@ -180,8 +180,8 @@ static const size_t alphaOffset = 0x380, alphaBackAt = 0x40, alphaSkippedAt = 0x
 // while the window's stands where it is on the screens, so their union reaches from the display's corner and a zone far from it gets its windows
 // small (over the whole display the union fits anyway). While the area is on the window's rect is kept alone: the call of `CGRectUnion` jumps to a
 // short jump 0x20 into the padding, which reaches the code 0x600 after the area code.
-static const mach_vm_address_t labelsCall = 0x17600, labelsUnion = 0x494514, labelsPadding = 0x20;
-static const uint32_t labelsWords[4] = {0x6d401704, 0x6d411f06, 0x9411f3c5, 0xad4307e4};   // ldp; ldp; bl CGRectUnion; ldp (from 0x175f8, 0x175fc, the call, after it)
+static const mach_vm_address_t labelsCall = 0x175d0, labelsUnion = 0x49f43c, labelsPadding = 0x20;
+static const uint32_t labelsWords[4] = {0x6d401704, 0x6d411f06, 0x94121f9b, 0xad4307e4};   // ldp; ldp; bl CGRectUnion; ldp (from 0x175c8, 0x175cc, the call, after it)
 static uint32_t labelsCode[] = {
     0x1001d010, // adr x16, #0x3a00 (the area page)
     0xb9400211, // ldr w17, [x16] (on)
@@ -197,8 +197,8 @@ static const size_t labelsOffset = 0x600, labelsUnionAt = 0x18;
 // own (blue) when it is made: the load of that colour (`ldr x2`) calls `colorCode` instead, which gives a colour made once from the area page (+0x38:
 // red, green, blue, alpha, doubles, sRGB; +0x30: the colour made, kept by WindowManager, cleared by the payload when the colour changes).
 // It is reached by a call to a short jump 0x30 into the padding; the code stands 0x640 after the area code.
-static const mach_vm_address_t colorLoad = 0xfa538, colorCreate = 0x493e44, colorPadding = 0x30;
-static const uint32_t colorWords[3] = {0xd00028e8, 0xf9442d02, 0xaa1803e0};     // adrp x8; ldr x2, [x8, #0x858] (the colour); mov x0, x24
+static const mach_vm_address_t colorLoad = 0xfd724, colorCreate = 0x49ed6c, colorPadding = 0x30;
+static const uint32_t colorWords[3] = {0xf0002928, 0xf9442502, 0xaa1803e0};     // adrp x8; ldr x2, [x8, #0x848] (the colour); mov x0, x24
 static uint32_t colorCode[] = {
     0x1001ce10, // adr x16, #0x39c0 (the area page)
     0xb9400211, // ldr w17, [x16] (on)
@@ -216,7 +216,7 @@ static uint32_t colorCode[] = {
     0xaa0003e2, // mov x2, x0
     0xa8c17bfd, // ldp x29, x30, [sp], #16
     0xd65f03c0, // done: ret
-    0xf9442d02, // plain: ldr x2, [x8, #0x858] (as before)
+    0xf9442502, // plain: ldr x2, [x8, #0x848] (as before)
     0xd65f03c0, // ret
     0x00000000, 0x00000000, // create: (CGColorCreateSRGB, written by the loader)
 };
@@ -232,8 +232,8 @@ static const size_t colorOffset = 0x640, colorCreateAt = 0x48;
 // which reaches the code 0x6a0 after the area code. All of that only while +0x70 says zone only (the payload's word, for the three and four fingers
 // method): else, as on a new page, every gesture goes through from its start. +0x70 is read at a gesture's start only, so a change of method never
 // cuts a gesture short.
-static const mach_vm_address_t gestureHandler = 0x3d23fc, gesturePage = 0x1d7000, gesturePadding = 0x40;
-static const uint32_t gestureWords[3] = {0xb0fff030, 0x91061210, 0xd28d5611};   // adrp x16; add x16, x16, #0x184; mov x17, #0x6ab0
+static const mach_vm_address_t gestureHandler = 0x3dba24, gesturePage = 0x1dd000, gesturePadding = 0x40;
+static const uint32_t gestureWords[3] = {0xd0fff010, 0x912ef210, 0xd28d5611};   // adrp x16; add x16, x16, #0xbbc; mov x17, #0x6ab0
 static uint32_t gestureCode[] = {
     0x1001cb10, // adr x16, #0x3960 (the area page)
     0xd53be051, // mrs x17, cntvct_el0
@@ -280,8 +280,8 @@ static const size_t gestureOffset = 0x6a0, gesturePageAt = 0x80, gestureResumeAt
 //   frames up: that code starts the monitor, whose handler is the cards' hover). The one kept before the four is released;
 // - `cardRouteCode` hands an event the app marked (its source user data: `cardMark` for the newest, one to three more for the ones before) to that monitor's handler instead of the one it came by. Only while the area is on.
 // Both replace one instruction with a call and run it themselves; the codes stand 0x840 and 0x7c0 after the area code.
-static const mach_vm_address_t cardCapture = 0x171b28, cardCapturePadding = 0x50, cardRoute = 0x170b74, cardRoutePadding = 0x60, cardHandler = 0x174258;
-static const mach_vm_address_t cardMaker = 0xb1754;   // where the cards' monitor is started from
+static const mach_vm_address_t cardCapture = 0x1773a0, cardCapturePadding = 0x50, cardRoute = 0x1763ec, cardRoutePadding = 0x60, cardHandler = 0x179ad0;
+static const mach_vm_address_t cardMaker = 0xb3a18;   // where the cards' monitor is started from
 static const uint32_t cardCaptureWords[3] = {0xaa1303fa, 0xa9015819, 0x39008015};   // mov x26, x19; stp x25, x22, [x0, #0x10] (the context); strb w21, [x0, #0x20]
 static const uint32_t cardRouteWords[3] = {0xb4000396, 0xf9401eb7, 0xd2800000};     // cbz x22; ldr x23, [x21, #0x38] (the context); mov x0, #0
 static const uint32_t cardMakerWords[2] = {0xd73f0931, 0xf9406a60};   // blraa x9, x17 (starts the monitor); ldr x0, [x19, #0xd0]
@@ -356,7 +356,7 @@ static const size_t cardCaptureOffset = 0x840, cardMakerAt = 0x68, cardRetainAt 
 // The page: +0 skip (u32), +4 keep (u32), +8 count (u32), +16 the windows front to back (window id, kept: u32 each); +0x1000 the shared-cache
 // addresses the code calls (objc_msgSend, NSNumber, selectors); +0x1080 the marker, +0x1084 the marker heard (u32 each). The code is assembled from
 // the stubs and a C function that merges the list. It stands at `keepSlot` in its page, which the page's first two words jump to.
-static const mach_vm_address_t orderFunction = 0x18688;
+static const mach_vm_address_t orderFunction = 0x18658;
 static const uint32_t orderFunctionStart[4] = {0xd503237f, 0xa9bc5ff8, 0xa90157f6, 0xa9024ff4};
 static const uint32_t visibleListStart[2] = {0xd503237f, 0xa9be4ff4};
 static uint32_t keepCode[] = {
@@ -529,30 +529,30 @@ static const size_t keepSlot = 0x400;   // where the keeping code stands in its 
 
 // The layout's Mission Control: the calls of the layout of grouped windows, of its packer and of the packer of single windows go through the code
 // of `ZoneLayoutCode.c`, copied 0x1000 into the code page, each by way of a short jump into the padding.
-static const mach_vm_address_t packCall = 0x222724, packFunction = 0x16084, packPadding = 0x70;
-static const uint32_t packWords[3] = {0x4eab1d67, 0x97f7ce58, 0xaa1403e0};   // mov v7, v11; bl (the packer); mov x0, x20
-static const mach_vm_address_t groupCall = 0x2268dc, groupFunction = 0x224104, groupPadding = 0x80;
-static const uint32_t groupCallWords[3] = {0xaa1403e0, 0x97fff60a, 0xaa0003f3};   // mov x0, x20; bl (the layout); mov x19, x0
-static const mach_vm_address_t groupPackCall = 0x224f5c, groupPackFunction = 0x16908, groupPackPadding = 0x90;
-static const uint32_t groupPackWords[3] = {0x4eac1d87, 0x97f7c66b, 0xaa1403e0};   // mov v7, v12; bl (the packer); mov x0, x20
+static const mach_vm_address_t packCall = 0x229798, packFunction = 0x16054, packPadding = 0x70;
+static const uint32_t packWords[3] = {0x4eab1d67, 0x97f7b22f, 0xaa1403e0};   // mov v7, v11; bl (the packer); mov x0, x20
+static const mach_vm_address_t groupCall = 0x22d6b8, groupFunction = 0x22b178, groupPadding = 0x80;
+static const uint32_t groupCallWords[3] = {0xaa1403e0, 0x97fff6b0, 0xaa0003f3};   // mov x0, x20; bl (the layout); mov x19, x0
+static const mach_vm_address_t groupPackCall = 0x22bb74, groupPackFunction = 0x168d8, groupPackPadding = 0x90;
+static const uint32_t groupPackWords[3] = {0x4ea31c67, 0x97f7ab59, 0xaa1703e0};   // mov v7, v3; bl (the packer); mov x0, x23
 // The icon and name of an application's second zone (see `ZoneLayoutCode.c`): three reads of a window's serial number and two lookups by it.
-static const mach_vm_address_t appKeyLoad = 0x1d209c, viewKeyLoad = 0x3a566c, windowKeyCall = 0x22ab18, iconFindCall = 0x1348b0, nameFindCall = 0x22b60c,
-                               windowKeyFunction = 0x630a8, appFindFunction = 0x45144;
+static const mach_vm_address_t appKeyLoad = 0x1d8ad4, viewKeyLoad = 0x3aed14, windowKeyCall = 0x2318f4, iconFindCall = 0x13840c, nameFindCall = 0x2323f4,
+                               windowKeyFunction = 0x6349c, appFindFunction = 0x451f8;
 // The read of the serial number that becomes a grouped item's key (`str d0; ldr d0, [x8, #0x10]; str d0`), the window's record in x24.
-static const mach_vm_address_t itemKeyLoad = 0x226280;
+static const mach_vm_address_t itemKeyLoad = 0x22d05c;
 static const uint32_t itemKeyWords[3] = {0xfd005be0, 0xfd400900, 0xfd003fe0};
 // The same for a single window's item (grouping off), after `bl`: `ldr d0, [sp, #0xc0]` and `stp d15, d0, [x10, #8]`.
-static const mach_vm_address_t itemNumberLoad = 0x226894;
+static const mach_vm_address_t itemNumberLoad = 0x22d670;
 static const uint32_t itemNumberWords[3] = {0x9400010d, 0xfd4063e0, 0x6d00814f};
 static const uint32_t appKeyWords[3] = {0xb40001c8, 0x29426116, 0xf9400aa8}, viewKeyWords[3] = {0xfd400908, 0xf9400915, 0xf90033e0},
-                      windowKeyWords[3] = {0xf94093e1, 0x97f8e164, 0xaa178297}, iconFindWords[3] = {0xaa1503e0, 0x97fc4225, 0x360002e1},
-                      nameFindWords[3] = {0xaa1b03e0, 0x97f866ce, 0x360001e1};
+                      windowKeyWords[3] = {0xf94093e1, 0x97f8c6ea, 0xaa178297}, iconFindWords[3] = {0xaa1503e0, 0x97fc337b, 0x360002e1},
+                      nameFindWords[3] = {0xaa1b03e0, 0x97f84b81, 0x360001e1};
 // The call that draws a card of Mission Control (`SLSTransactionSetWindowTransform3D`): `mov x1, x19; bl; ldp`.
-static const mach_vm_address_t cardDraw = 0x16f55c;
-static const uint32_t cardDrawWords[3] = {0xaa1303e1, 0x940c97ea, 0xa9497bfd};
+static const mach_vm_address_t cardDraw = 0x174dd4;
+static const uint32_t cardDrawWords[3] = {0xaa1303e1, 0x940cad92, 0xa9497bfd};
 // The animator's time since its last frame: `retab; fsub d8, d0, d1; adrp`.
-static const mach_vm_address_t animatorStep = 0x156630;
-static const uint32_t animatorStepWords[3] = {0xd65f0fff, 0x1e613808, 0x90002548};
+static const mach_vm_address_t animatorStep = 0x15a7e4;
+static const uint32_t animatorStepWords[3] = {0xd65f0fff, 0x1e613808, 0x90002588};
 
 static pid_t processNamed(const char *name) {
     pid_t pids[4096];

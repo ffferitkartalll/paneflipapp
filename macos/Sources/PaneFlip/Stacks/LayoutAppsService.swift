@@ -82,6 +82,16 @@ final class LayoutAppsService: LayoutAppsEditing {
         changed(memory.moveApp(bundleID, inZone: zone, by: offset, among: Set(zones)))
     }
 
+    func place(app bundleID: String, from zone: UUID, to target: UUID, after: String?, inZones zones: [UUID]) {
+        let released = memory.placeApp(bundleID, inZone: zone, toZone: target, after: after, among: Set(zones))
+        // The zone may be on another display than the window, where the restorer leaves a window alone unless its app was just opened.
+        if zone != target {
+            coordinator.noteOpened(app: bundleID)
+            coordinator.noteSent(windows: released)
+        }
+        changed(released)
+    }
+
     func reorder(window slot: Int, by offset: Int, inZones zones: [UUID]) {
         changed(memory.moveWindow(slot, by: offset, among: Set(zones)))
     }

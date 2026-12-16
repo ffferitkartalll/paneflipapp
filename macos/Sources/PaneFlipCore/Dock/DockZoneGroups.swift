@@ -1,0 +1,27 @@
+/// The Dock's zone groups: the apps of each zone side by side, zone after zone. Each display has a Dock of its own, so an app in several zones of a display is in each group; its first group there has the
+/// app's own tile, the others copies. Apps in no zone are not here: the payload leaves them after the groups, in the order the Dock has them.
+public enum DockZoneGroups {
+    /// `zones`: the apps of every zone (bundle identifiers, in the order of the zone's cards), the zones in the order they are numbered. An empty zone keeps its number and has one entry with `emptyZone` for an app: its group is shown only while an icon is dragged. With no app in any zone there is nothing.
+    public static let emptyZone = "-"
+
+    public static func entries(zones: [(display: String, label: String, apps: [String])]) -> [DockZoneEntry] {
+        var seen: [String: Set<String>] = [:]
+        var result: [DockZoneEntry] = []
+        for (index, apps) in zones.enumerated() {
+            let (display, label, apps) = apps
+            if !apps.contains(where: { !$0.isEmpty }) {
+                result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: emptyZone, isCopy: false))
+            }
+            var inZone = Set<String>()
+            for bundleID in apps where !bundleID.isEmpty && inZone.insert(bundleID).inserted {
+                result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: bundleID, isCopy: !seen[display, default: []].insert(bundleID).inserted))
+            }
+        }
+        return result.allSatisfy { $0.bundleID == emptyZone } ? [] : result
+    }
+
+    /// The file the payload reads: one line per icon, "display zone copy label bundleID" (copy is 0 or 1).
+    public static func text(_ entries: [DockZoneEntry]) -> String {
+        entries.map { "\($0.display) \($0.zone) \($0.isCopy ? 1 : 0) \($0.label) \($0.bundleID)\n" }.joined()
+    }
+}

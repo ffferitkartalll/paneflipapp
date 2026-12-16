@@ -14,6 +14,9 @@ final class StackCoordinator {
     private(set) var pulledOut: Set<CGWindowID> = []
     /// When each app was last opened (by the island, a layout, or from the Dock): its window goes to the app's slot wherever it opens, also on another display than the zone's.
     private var openedAt: [String: Date] = [:]
+    /// Windows the user sent to another zone from a Dock: they travel there, in front of their new zone, when they are attached.
+    private(set) var sentAway: Set<CGWindowID> = []
+    func noteSent(windows ids: [CGWindowID]) { sentAway.formUnion(ids) }
     func noteOpened(app bundleID: String) { openedAt[bundleID] = Date() }
     func justOpened(_ bundleID: String) -> Bool { openedAt[bundleID].map { Date().timeIntervalSince($0) < 15 } ?? false }
     /// The window that had the focus at the last look (see `followFocus`).
@@ -324,6 +327,8 @@ final class StackCoordinator {
     /// With `glide` the window travels to the zone instead of jumping there (a window the user just dropped).
     func attach(_ ref: WindowRef, toSlot slot: Int, raise: Bool, glide: Bool = false) {
         guard memory.records.indices.contains(slot), let stack = stacks[memory.records[slot].zoneID] else { return }
+        let sent = sentAway.remove(ref.id) != nil
+        let raise = raise || sent, glide = glide || sent
         if originalSizes[ref.id] == nil, let size = windows.frame(of: ref)?.size { originalSizes[ref.id] = size }
         let appName = apps.app(pid: ref.pid)?.name ?? "?"
         let bundleID = apps.app(pid: ref.pid)?.bundleID ?? ""

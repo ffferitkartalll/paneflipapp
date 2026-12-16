@@ -6,6 +6,7 @@ import PaneFlipCore
 final class LayoutAppsServiceTests: XCTestCase {
     private var memory: StackMemory!
     private var service: LayoutAppsService!
+    private var coordinator: StackCoordinator!
     private let zone = UUID(), other = UUID()
 
     private var refresher: Refresher!
@@ -19,6 +20,7 @@ final class LayoutAppsServiceTests: XCTestCase {
         apps.apps = [AppInfo(pid: 1, bundleID: "com.example.one", name: "One")]
         settings = AppSettings(storage: StubSettingsStorage())
         let coordinator = StackCoordinator(windows: windows, memory: memory, settings: settings, apps: apps)
+        self.coordinator = coordinator
         service = LayoutAppsService(memory: memory, coordinator: coordinator, apps: apps, refresher: refresher,
                                     settings: settings, windows: windows)
     }
@@ -62,6 +64,25 @@ final class LayoutAppsServiceTests: XCTestCase {
 
         service.remove(app: "com.example.one", in: other, inZones: [zone, other])
         XCTAssertTrue(service.entries(inZones: [zone, other]).isEmpty)
+    }
+
+    func testAnAppPlacedInAnotherZoneMayBringItsWindowFromAnotherDisplay() {
+        memory.remember(zoneID: zone, bundleID: "com.example.one", title: "")
+
+        service.place(app: "com.example.one", from: zone, to: zone, after: nil, inZones: [zone, other])
+        XCTAssertFalse(coordinator.justOpened("com.example.one"))
+
+        service.place(app: "com.example.one", from: zone, to: other, after: nil, inZones: [zone, other])
+        XCTAssertTrue(coordinator.justOpened("com.example.one"))
+    }
+
+    func testTheWindowOfAnAppPlacedInAnotherZoneTravelsThere() {
+        let slot = memory.remember(zoneID: zone, bundleID: "com.example.one", title: "")
+        memory.bind(slot: slot, toWindow: 7, title: "")
+
+        service.place(app: "com.example.one", from: zone, to: other, after: nil, inZones: [zone, other])
+
+        XCTAssertEqual(coordinator.sentAway, [7])
     }
 
     func testWindowsOfAnAppCanBeOrdered() {

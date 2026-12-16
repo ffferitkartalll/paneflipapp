@@ -158,17 +158,19 @@ final class CGSScreenProvider: ScreenProviding {
         let managed = CGSCopyManagedDisplaySpaces(conn) as? [[String: Any]] ?? []   // once for every display
         dockHome.update(displays: Set(NSScreen.screens.map(displayUUID)),
                         dockDisplay: dock.flatMap { dock in NSScreen.screens.first { flip($0.frame).intersects(dock) }.map(displayUUID) })
+        let ownBars = secondBarDisplays()
         return NSScreen.screens.map { s in
             let uuid = displayUUID(s)
             let space = CGSManagedDisplayGetCurrentSpace(conn, uuid as CFString)
             let legacy = "\(uuid)|\(space)"
             let desktops = ordinaryDesktops(onDisplay: uuid, in: managed)
             let position = desktops.firstIndex(of: space).map { $0 + 1 }
-            let tray = uuid == dockHome.phantom ? missedDock(on: s) : dock
+            let tray = uuid == dockHome.phantom || ownBars.contains(uuid) ? missedDock(on: s) : dock
             let usable = DockArea.excluding(tray.map { reserved($0, on: s) }, from: flip(s.visibleFrame), onDisplay: flip(s.frame))
             let notch = notch(of: s)
             return ScreenInfo(key: position.map { "\(uuid)|d\($0)" } ?? legacy, name: s.localizedName, size: s.frame.size,
                               cocoaFrame: s.frame, cocoaVisibleFrame: flip(usable), axVisible: usable,
+                              axVisibleAfterQuit: ownBars.contains(uuid) && uuid != dockHome.phantom ? flip(s.visibleFrame) : nil,
                               legacyKey: legacy, desktopCount: desktops.count, desktopsBefore: desktopsBefore(display: uuid, in: managed), notchWidth: notch.width, notchHeight: notch.height,
                               physicalSize: physicalSize(of: s))
         }
@@ -181,6 +183,13 @@ final class CGSScreenProvider: ScreenProviding {
     }
 
     private var dockHome = DockHome()
+
+    /// The displays the Dock payload has given a Dock bar of their own: the system keeps no room free for those.
+    private func secondBarDisplays() -> Set<String> {
+        let file = DockPayloadService.defaultOwnerFile.deletingLastPathComponent().appendingPathComponent("bars")
+        guard let dock = dockApp, !dock.isTerminated, let text = try? String(contentsOf: file, encoding: .utf8) else { return [] }
+        return DockBarDisplays.parse(text, dockProcess: dock.processIdentifier)
+    }
 
     /// A display that was unplugged with the Dock on it and has come back while the Dock stayed on the other one is laid out as if the Dock still stood
     /// there: a stand-in for the Dock, widened to the strip the system keeps free (see `reserved`). Nothing without such a strip (the Dock hides, or was

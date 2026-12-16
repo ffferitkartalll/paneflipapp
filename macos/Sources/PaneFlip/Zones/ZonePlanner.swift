@@ -45,6 +45,8 @@ struct ZonePlanner {
     /// Where every zone stands when its screen of the strip is in view, whatever the scroll is now.
     func homes(on screens: [ScreenInfo]) -> [UUID: CGRect] {
         screens.reduce(into: [:]) { homes, screen in
+            var screen = screen
+            screen.axVisible = screen.axVisibleAfterQuit ?? screen.axVisible
             guard let (geometry, _) = strip(of: screen, among: screens) else { return }
             for zone in geometry.zones(offset: 0) { homes[zone.id] = geometry.rectInView(of: zone.id) }
         }

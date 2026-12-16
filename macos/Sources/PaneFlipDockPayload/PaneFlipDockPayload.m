@@ -8,6 +8,7 @@
 #import <dlfcn.h>
 #import <libproc.h>
 #import <os/log.h>
+#import "DockZoneGroups.h"
 #include <unistd.h>
 #include <sys/stat.h>
 #include <notify.h>
@@ -235,6 +236,21 @@ static NSDictionary<NSString *, NSValue *> *arrivals;
 /// Window numbers only grow: one at or below this was there before (the event also comes when a window changes desktop).
 static uint32_t newestWindow;
 static int arrivedToken, releaseToken;
+/// Apps kept to the desktop their zone is on while they start or are in front (`watchLaunches`), by process.
+static NSMutableSet<NSNumber *> *bound;
+static CGError (*assignProcess)(int, pid_t, uint64_t);
+
+/// The window server keeps a process bound when the Dock that bound it is gone: the bound ones are on disk for the next Dock to let go.
+static void saveBound(void) {
+    [[bound.allObjects componentsJoinedByString:@"\n"] writeToFile:[supportDirectory() stringByAppendingPathComponent:@"bound"] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+}
+
+static void unbind(pid_t pid) {
+    if (![bound containsObject:@(pid)]) return;
+    [bound removeObject:@(pid)];
+    assignProcess(mainConnectionID(), pid, 0);
+    saveBound();
+}
 
 static NSString *arrivalsFile(void) {
     return [supportDirectory() stringByAppendingPathComponent:@"arrivals"];
@@ -358,6 +374,109 @@ static void windowMade(uint32_t event, void *data, size_t length, void *context,
     });
 }
 
+static uint64_t (*currentSpaceOf)(int, CFStringRef);
+static int (*spaceTypeOf)(int, uint64_t);
+
+/// The display of the app's zones (the groups file), or of its waiting place when it has no group; 0 when its zones are on several.
+static CGDirectDisplayID zoneDisplay(NSString *bundle, NSPoint place, NSString **name) {
+    NSMutableSet<NSString *> *of = [NSMutableSet set];
+    NSString *text = [NSString stringWithContentsOfFile:[supportDirectory() stringByAppendingPathComponent:@"groups"] encoding:NSUTF8StringEncoding error:nil];
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSArray<NSString *> *words = [line componentsSeparatedByString:@" "];
+        if (words.count == 4 && [words[3] isEqualToString:bundle]) [of addObject:words[0]];
+    }
+    if (of.count > 1) return 0;
+    uint32_t count = 0;
+    CGDirectDisplayID displays[16];
+    if (of.count ? CGGetActiveDisplayList(16, displays, &count) : CGGetDisplaysWithPoint(place, 1, displays, &count)) return 0;
+    for (uint32_t i = 0; i < count; i++) {
+        CFUUIDRef uuid = CGDisplayCreateUUIDFromDisplayID(displays[i]);
+        if (!uuid) continue;
+        NSString *text = CFBridgingRelease(CFUUIDCreateString(NULL, uuid));
+        CFRelease(uuid);
+        if (!of.count || [of containsObject:text]) { *name = text; return displays[i]; }
+    }
+    return 0;
+}
+
+/// Binding an app to a desktop takes its windows there: an app with a window on another display is left alone.
+static BOOL hasWindowElsewhere(pid_t pid, CGDirectDisplayID display) {
+    CGRect home = CGDisplayBounds(display);
+    for (NSDictionary *window in CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID))) {
+        if ([window[(id)kCGWindowOwnerPID] intValue] != pid || [window[(id)kCGWindowLayer] intValue] != 0) continue;
+        CGRect frame = CGRectZero;
+        CGRectMakeWithDictionaryRepresentation((__bridge CFDictionaryRef)window[(id)kCGWindowBounds], &frame);
+        if (frame.size.width < 200 || frame.size.height < 200) continue;
+        uint32_t count = 0;
+        CGDirectDisplayID under = 0;
+        if (!CGGetDisplaysWithPoint(CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame)), 1, &under, &count) && count && under != display && !CGRectIntersectsRect(frame, home)) return YES;
+    }
+    return NO;
+}
+
+static void bindApp(NSRunningApplication *app) {
+    pid_t pid = app.processIdentifier;
+    NSString *bundle = app.bundleIdentifier, *name = nil;
+    NSValue *place = bundle ? arrivals[bundle] : nil;
+    if (!owner || !place || pid <= 0) return;
+    CGDirectDisplayID display = zoneDisplay(bundle, place.pointValue, &name);
+    if (!display || hasWindowElsewhere(pid, display)) { unbind(pid); return; }
+    int connection = mainConnectionID();
+    uint64_t space = currentSpaceOf(connection, (__bridge CFStringRef)name);
+    if (!space || spaceTypeOf(connection, space) != 0 || assignProcess(connection, pid, space)) return;   // not to a full screen app's space
+    [bound addObject:@(pid)];
+    saveBound();
+}
+
+static void unbindAll(void) {
+    for (NSNumber *pid in bound.allObjects) unbind(pid.intValue);
+}
+
+/// The end of the owner is heard at once, not at the timer's next look: the Dock is restarted right after it, and an app must not stay bound.
+static void watchOwnerEnd(void) {
+    static dispatch_source_t source;
+    static pid_t watched;
+    if (!owner || owner == watched) return;
+    if (source) dispatch_source_cancel(source);
+    watched = owner;
+    source = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, watched, DISPATCH_PROC_EXIT, queue);
+    dispatch_source_set_event_handler(source, ^{ owner = 0; unbindAll(); });
+    dispatch_resume(source);
+}
+
+/// A new window is heard of only after it may already be on the screen, where its app put it: on another display than its zone's it would show there for some
+/// frames before it is held. So an app is kept to the desktop its zone is on while it starts and while it is in front, and its windows are made on that display.
+static void watchLaunches(void *skyLight) {
+    assignProcess = dlsym(skyLight, "SLSProcessAssignToSpace");
+    currentSpaceOf = dlsym(skyLight, "SLSManagedDisplayGetCurrentSpace");
+    spaceTypeOf = dlsym(skyLight, "SLSSpaceGetType");
+    if (!assignProcess || !currentSpaceOf || !spaceTypeOf) return;
+    bound = [NSMutableSet set];
+    NSString *left = [NSString stringWithContentsOfFile:[supportDirectory() stringByAppendingPathComponent:@"bound"] encoding:NSUTF8StringEncoding error:nil];
+    for (NSString *line in [left componentsSeparatedByString:@"\n"]) if (line.intValue > 0) [bound addObject:@(line.intValue)];
+    unbindAll();
+    NSNotificationCenter *center = NSWorkspace.sharedWorkspace.notificationCenter;
+    void (^on)(NSNotificationName, void (^)(NSRunningApplication *)) = ^(NSNotificationName name, void (^then)(NSRunningApplication *)) {
+        [center addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+            NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
+            dispatch_async(queue, ^{ then(app); });
+        }];
+    };
+    on(NSWorkspaceWillLaunchApplicationNotification, ^(NSRunningApplication *app) {
+        bindApp(app);
+        // One that does not come to the front is let go all the same.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), queue, ^{ if (!app.active) unbind(app.processIdentifier); });
+    });
+    on(NSWorkspaceDidActivateApplicationNotification, ^(NSRunningApplication *app) { bindApp(app); });
+    on(NSWorkspaceDidDeactivateApplicationNotification, ^(NSRunningApplication *app) { unbind(app.processIdentifier); });
+    on(NSWorkspaceDidTerminateApplicationNotification, ^(NSRunningApplication *app) { [bound removeObject:@(app.processIdentifier)]; });
+    on(NSWorkspaceActiveSpaceDidChangeNotification, ^(NSRunningApplication *ignored) {
+        unbindAll();
+        NSRunningApplication *front = NSWorkspace.sharedWorkspace.frontmostApplication;
+        if (front) bindApp(front);
+    });
+}
+
 static void watchArrivals(void *skyLight) {
     getWindowBounds = dlsym(skyLight, "SLSGetWindowBounds");
     getWindowOwner = dlsym(skyLight, "SLSGetWindowOwner");
@@ -383,6 +502,7 @@ static void watchArrivals(void *skyLight) {
     static int hiddenToken;
     notify_register_dispatch("dev.paneflip.dockPayload.hidden", &hiddenToken, queue, ^(int token) { readHidden(); });
     readArrivals();
+    watchLaunches(skyLight);
     dispatch_async(dispatch_get_main_queue(), ^{ registerProc(windowMade, 1325, NULL); });   // 1325: a window was made
 }
 
@@ -1194,9 +1314,12 @@ __attribute__((constructor)) static void start(void) {
             dispatch_source_set_timer(timer, dispatch_time(DISPATCH_TIME_NOW, 0), tickNanoseconds, NSEC_PER_SEC / 10);
             dispatch_source_set_event_handler(timer, ^{
                 BOOL alive = readOwner();
+                watchOwnerEnd();
                 readZoneOnly();
                 if (alive) return;
+                dispatch_async(dispatch_get_main_queue(), ^{ DockZoneGroupsRevert(); });
                 arrivals = nil;
+                unbindAll();
                 clearAllWarps();
                 preparedZone = nil;
                 if (heldZone) releaseZone("no app");
@@ -1230,7 +1353,7 @@ __attribute__((constructor)) static void start(void) {
             giveBackLeftovers();
             prepareZone();
             setHeld(NO);
-            dispatch_async(dispatch_get_main_queue(), ^{ watchRestores(); });
+            dispatch_async(dispatch_get_main_queue(), ^{ watchRestores(); DockZoneGroupsStart(); });
             os_log_info(payloadLog(), "started in Dock (pid %d)", getpid());
         });
     }
