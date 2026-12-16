@@ -119,7 +119,8 @@ final class AppContainer {
            displays: { [screens] in Set(screens.screens().map { String($0.key.prefix { $0 != "|" }) }) },
            restartDock: { DispatchQueue.global(qos: .userInitiated).async { RunningDockProcess().restartDock() } },
            place: { [layoutApps] drop, from, to, zones in layoutApps.place(app: drop.bundleID, from: from, to: to, after: drop.after, inZones: zones) },
-           open: { [zoneWindows] in zoneWindows.toggleReaching(zone: $0) })
+           open: { [zoneWindows] in zoneWindows.toggleReaching(zone: $0) },
+           openAll: { layoutMissionControl.toggle() })
         engine.add(presenter: dockGroups)
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.

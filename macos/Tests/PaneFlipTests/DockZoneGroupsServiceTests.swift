@@ -56,6 +56,19 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testAClickOnTheLineAfterTheGroupsOpensAllZones() {
+        let grouping = FakeDockZoneGrouping()
+        var opened: [UUID] = [], all = 0
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {}, open: { opened.append($0) }, openAll: { all += 1 })
+
+        grouping.onOpen?(-1)
+
+        XCTAssertEqual(all, 1)
+        XCTAssertEqual(opened, [])
+        withExtendedLifetime(service) {}
+    }
+
     func testOtherDisplaysRestartTheDockOnceTheyHaveStayed() {
         var connected: Set<String> = ["L"], restarts = 0
         let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: FakeDockZoneGrouping(),
