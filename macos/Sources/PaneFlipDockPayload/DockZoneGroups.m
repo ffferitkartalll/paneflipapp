@@ -1,7 +1,7 @@
 // Runs inside the Dock. Puts the app tiles of the Dock in groups, one group for each zone, a small spacer at the head of each with the zone's number (and, after another group, the Dock's separator line): the
 // Every display has a bar of its own (DockSecondBar.h) with the groups of its zones; the apps that are only in other displays' zones are not in it. In a bar, the
 // tiles of the apps in the groups first, an app in several zones with a copy of its tile in each later group and an app that is not running nor kept in the Dock with a tile made for it, then a spacer and the other tiles as they stand. It acts when the app says (the groups file changed, an app came or went) and once after the Dock starts: nothing is polled.
-// A group's number under the pointer is a button (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control.
+// A group's number under the pointer is a button (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control. The line before the tiles without a zone is the same button for the Mission Control of all zones.
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
 #import "DockSecondBar.h"
@@ -47,6 +47,8 @@ static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, d
 @end
 @implementation PaneFlipBarGroups
 @end
+/// What the button on the line before the tiles without a zone tells the app, in place of a zone's place.
+static const NSInteger allZones = -1;
 static void drawLines(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
 static void watchPointer(void);
@@ -848,23 +850,23 @@ static CALayer *layerOfTile(id tile) {
         [CATransaction commit];
     }
 }
-/// The zone whose number is under a point of the bar's display (x from its left edge, y up from its bottom edge); 0: none. The bar's window covers its display, and its
+/// The zone whose number is under a point of the bar's display, or `allZones` for the line before the tiles without a zone (x from its left edge, y up from its bottom edge); 0: none. The bar's window covers its display, and its
 /// layers count from the display's bottom left corner; the root layer's own bounds are empty.
 - (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)found {
     @synchronized (self) {
         CALayer *root = self.floor.superlayer;
         for (NSUInteger i = 0; i < self.texts.count; i++) {
-            if (!self.numbers[i].length || self.veils[i].boolValue || !self.zones[i].integerValue) continue;
+            if (self.veils[i].boolValue) continue;
             CGRect text = [self.floor convertRect:self.texts[i].frame toLayer:root], tile = [self.tileLayers[i].superlayer convertRect:self.tileLayers[i].frame toLayer:root];
             CGFloat reach = MAX(text.size.height, tile.size.width) / 2;
             if (fabs(point.x - CGRectGetMidX(text)) > tile.size.width / 2 || fabs(point.y - CGRectGetMidY(text)) > reach) continue;
             *found = self.tileLayers[i];
-            return self.zones[i].integerValue;
+            return self.numbers[i].length ? self.zones[i].integerValue : allZones;
         }
     }
     return 0;
 }
-/// The number under the pointer turns into the button that opens its zone's Mission Control, and back when the pointer leaves (`tile` nil).
+/// The number (or the line before the tiles without a zone) under the pointer turns into the button that opens its Mission Control, and back when the pointer leaves (`tile` nil).
 - (void)hover:(CALayer *)tile pressed:(BOOL)pressed {
     NSTimeInterval time = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0 : 0.22;
     CALayer *old = nil;
@@ -875,7 +877,7 @@ static CALayer *layerOfTile(id tile) {
             self.button = nil;
             self.hovered = tile;
             [CATransaction begin]; [CATransaction setAnimationDuration:time];
-            if (was != NSNotFound && self.numbers[was].length && !self.veils[was].boolValue) self.texts[was].opacity = 1;
+            if (was != NSNotFound && !self.veils[was].boolValue) (self.numbers[was].length ? self.texts[was] : self.lines[was]).opacity = 1;
             old.opacity = 0;
             old.transform = CATransform3DMakeScale(0.5, 0.5, 1);
             [CATransaction commit];
@@ -903,7 +905,7 @@ static CALayer *layerOfTile(id tile) {
                 [CATransaction flush];
             }
             [CATransaction begin]; [CATransaction setAnimationDuration:time];
-            text.opacity = 0;
+            (self.numbers[at].length ? text : self.lines[at]).opacity = 0;
             button.opacity = pressed ? 0.6 : 1;
             button.transform = pressed ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
             [CATransaction commit];
@@ -919,13 +921,13 @@ static CALayer *layerOfTile(id tile) {
         text.foregroundColor = color;
         CGColorRelease(color);
     }
-    if (self.button) {
+    if (self.button && [self.tileLayers indexOfObjectIdenticalTo:self.hovered] != NSNotFound) {
         CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, 0.16);
         self.button.backgroundColor = fill;
         CGColorRelease(fill);
         NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:48 weight:NSFontWeightMedium]
             configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 1 : 0 alpha:0.8]]]];
-        NSImage *image = [[NSImage imageWithSystemSymbolName:@"macwindow.on.rectangle" accessibilityDescription:nil] imageWithSymbolConfiguration:look];
+        NSImage *image = [[NSImage imageWithSystemSymbolName:self.numbers[[self.tileLayers indexOfObjectIdenticalTo:self.hovered]].length ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill" accessibilityDescription:nil] imageWithSymbolConfiguration:look];
         self.button.sublayers.firstObject.contents = (__bridge id)[image CGImageForProposedRect:NULL context:nil hints:nil];
     }
     for (CALayer *line in [self.lines copy]) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
@@ -978,7 +980,7 @@ static CALayer *layerOfTile(id tile) {
     NSUInteger shown = [veils indexOfObject:@NO];
     for (NSUInteger i = 0; i < tiles.count; i++) {
         BOOL veiled = veils[i].boolValue, numbered = numbers[i].length > 0;
-        float line = veiled || (numbered && i == shown) ? 0 : 1, text = veiled || !numbered || tiles[i] == self.hovered ? 0 : 1;
+        float line = veiled || (numbered ? i == shown : tiles[i] == self.hovered) ? 0 : 1, text = veiled || !numbered || tiles[i] == self.hovered ? 0 : 1;
         if (self.lines[i].opacity != line) self.lines[i].opacity = line;
         if (self.texts[i].opacity != text) self.texts[i].opacity = text;
     }
@@ -1002,12 +1004,11 @@ static void removeLines(PaneFlipBarGroups *state) {
     state->follower = nil;
 }
 
-/// A zone's head has no menu (a press on it would offer to take it out of the Dock) and has a name, which the Dock shows over it as it shows an app's.
+/// A zone's head, and the line before the tiles without a zone, have no menu (a press would offer to take them out of the Dock) and have a name, which the Dock shows over it as it shows an app's.
 static id (*oldSpacerMenu)(id, SEL, NSUInteger);
 static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
     for (PaneFlipBarGroups *state in states) {
-        NSUInteger at = [state->spacers indexOfObjectIdenticalTo:self];
-        if (at != NSNotFound && at < state->numbers.count && state->numbers[at].length) return nil;
+        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
     }
     return oldSpacerMenu(self, _cmd, options);
 }
@@ -1016,12 +1017,14 @@ static void dressHeads(PaneFlipBarGroups *state) {
         Method method = class_getInstanceMethod(objc_getClass("DOCKSpacerTile"), sel_registerName("createMenu:"));
         if (method && !strcmp(method_getTypeEncoding(method), "@24@0:8Q16")) oldSpacerMenu = (void *)method_setImplementation(method, (IMP)spacerMenu);
     }
-    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/label"];
-    NSString *label = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    NSString *folder = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock"];
+    NSString *zoneLabel = [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"label"] encoding:NSUTF8StringEncoding error:nil];
+    NSString *allLabel = [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"label-all"] encoding:NSUTF8StringEncoding error:nil];
     SEL set = sel_registerName("setLabel:stripAppSuffix:");
-    for (NSUInteger i = 0; label.length && i < state->spacers.count && i < state->numbers.count; i++) {
+    for (NSUInteger i = 0; i < state->spacers.count && i < state->numbers.count; i++) {
+        NSString *label = state->numbers[i].length ? zoneLabel : allLabel;
         id spacer = state->spacers[i];
-        if (state->numbers[i].length && [spacer respondsToSelector:set] && ![send0(spacer, "label") isEqual:label])
+        if (label.length && [spacer respondsToSelector:set] && ![send0(spacer, "label") isEqual:label])
             ((void (*)(id, SEL, id, BOOL))objc_msgSend)(spacer, set, label, NO);
     }
 }
@@ -1079,7 +1082,7 @@ static void drawLines(PaneFlipBarGroups *state) {
     if (groups.count) watchPointer();
 }
 
-/// The pointer is listened to while there are numbers: a number under it becomes a button, and a click on it (down and up, no drag between) tells the app the zone.
+/// The pointer is listened to while there are numbers: a number under it becomes a button, and a click on it (down and up, no drag between) tells the app the zone, or `allZones`.
 static CFMachPortRef pointerTap;
 static CFRunLoopSourceRef pointerSource;
 static NSInteger pressedZone;
