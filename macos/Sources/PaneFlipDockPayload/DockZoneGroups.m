@@ -4,6 +4,7 @@
 // A group's number under the pointer moves up and a button stands under it (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control. The head of the tiles without a zone has the number 0, and its button is for the Mission Control of all zones.
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
+#import "DockHeadCentre.h"
 #import "DockSecondBar.h"
 #import <objc/message.h>
 #import <AppKit/AppKit.h>
@@ -846,6 +847,7 @@ static CALayer *layerOfTile(id tile) {
 - (void)hover:(CALayer *)tile pressed:(BOOL)pressed;
 @end
 @implementation PaneFlipLineFollower
+static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && layer.bounds.size.height > 20; }
 - (void)place:(NSUInteger)index {
     CALayer *tile = self.tileLayers[index], *line = self.lines[index];
     CGPoint middle = [tile.superlayer convertPoint:tile.position toLayer:self.floor];
@@ -857,7 +859,11 @@ static CALayer *layerOfTile(id tile) {
     // In tiles: the line stands 0.09 into the spacer and an icon's picture starts 0.11 past its tile's edge, so the picture before the line is 0.2 from it. The number and its button stand 0.2 from the line and from the picture after them.
     CGFloat tileWidth = width / headUnits;
     lineX += tileWidth * 0.09 - width / 2;
-    middle.x += tileWidth * 0.1;
+    CGFloat dockLine = INFINITY;
+    if ([self.numbers[index] isEqualToString:@"0"])
+        for (CALayer *other in [self.floor.sublayers copy])
+            if (isLine(other) && !other.hidden && other.opacity > 0 && [self.lines indexOfObjectIdenticalTo:other] == NSNotFound && other.position.x > lineX) dockLine = MIN(dockLine, other.position.x);
+    middle.x = DockHeadCentre(lineX, tileWidth, dockLine);
     CATextLayer *text = self.texts[index];
     text.fontSize = round(self.template.bounds.size.height * 0.3);
     CGFloat textWidth = text.fontSize * 2, textHeight = ceil(text.fontSize * 1.25);
@@ -1099,7 +1105,7 @@ static void drawLines(PaneFlipBarGroups *state) {
     for (CALayer *candidate in [root.sublayers copy])
         if ([NSStringFromClass([candidate class]) containsString:@"Floor"])
             // Ours look like the Dock's own: taken for it, every line would be made again.
-            for (CALayer *line in [candidate.sublayers copy]) if (line.bounds.size.width == 1 && line.bounds.size.height > 20 && (!follower || [follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) { floor = candidate; template = line; }
+            for (CALayer *line in [candidate.sublayers copy]) if (isLine(line) && (!follower || [follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) { floor = candidate; template = line; }
     if (!template || follower.template != template || follower.floor != floor) {
         removeLines(state);
         if (!template) return;

@@ -290,7 +290,7 @@ targets:
         product: PaneFlipCore
     settings:
       base:
-        HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipWindowManagerLoader
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipWindowManagerLoader $(SRCROOT)/Sources/PaneFlipDockPayload
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(PANEFLIP_BUNDLE_ID).tests
         CODE_SIGN_STYLE: Manual
