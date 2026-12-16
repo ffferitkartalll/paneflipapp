@@ -5,6 +5,7 @@
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
 #import "DockHeadCentre.h"
+#import "DockFinderDrag.h"
 #import "DockSecondBar.h"
 #import <objc/message.h>
 #import <AppKit/AppKit.h>
@@ -370,10 +371,54 @@ static void placeTiles(id bar, NSArray *wanted) {
     }
 }
 
+/// Finder's icon is dragged like the others while the groups stand: no bar saves its tiles then, so a moved Finder never reaches the Dock's preferences.
+static void freeFinder(id bar, BOOL on) {
+    if (!outsideDragAt) return; // the bit's place is known for this Dock build only
+    for (id tile in tilesOf(bar))
+        if ([NSStringFromClass([tile class]) isEqualToString:@"DOCKDesktopTile"]) DockFinderDrag(tile, on);
+}
+
+/// Finder's process always runs, so the Dock always gives its icon the dot: the app says when Finder has no window open, and the icon has none then.
+static BOOL hideFinderDot;
+static float (*oldDotOpacity)(id, SEL);
+static float dotOpacity(id self, SEL _cmd) {
+    if (hideFinderDot && [bundleOf(self) isEqualToString:@"com.apple.finder"]) return 0;
+    return oldDotOpacity(self, _cmd);
+}
+/// A drag takes the icon's dot away altogether and the Dock does not always give it back: a Finder that runs gets it again.
+static void giveFinderDot(id bar) {
+    if (hideFinderDot || ![NSRunningApplication runningApplicationsWithBundleIdentifier:@"com.apple.finder"].count) return;
+    for (id tile in [tilesOf(bar) copy])
+        if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:sel_registerName("addIndicator")]) ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("addIndicator"));
+}
+static void setFinderDotHidden(BOOL hide) {
+    id own = findDockBar();
+    if (!own) return;
+    if (!oldDotOpacity) {
+        Method method = class_getInstanceMethod(objc_getClass("Tile"), sel_registerName("targetIndicatorOpacity"));
+        if (!method || strcmp(method_getTypeEncoding(method), "f16@0:8")) return;
+        oldDotOpacity = (void *)method_setImplementation(method, (IMP)dotOpacity);
+    }
+    hideFinderDot = hide;
+    // The dot's fade starts at the Dock's frame clock, which stands still while the Dock is idle: from there it would be over before its first frame.
+    SEL clock = sel_registerName("setMainMillis:");
+    if ([dockGlobals respondsToSelector:clock]) ((void (*)(id, SEL, double))objc_msgSend)(dockGlobals, clock, CACurrentMediaTime() * 1000);
+    NSMutableArray *bars = [NSMutableArray arrayWithObject:own];
+    for (PaneFlipBarGroups *state in states) if (state->bar != own) [bars addObject:state->bar];
+    SEL blend = sel_registerName("updateIndicatorBlendTarget");
+    for (id bar in bars) {
+        giveFinderDot(bar);
+        for (id tile in [tilesOf(bar) copy])
+            if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend);
+        ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup"));
+    }
+}
+
 /// The bar's tiles as they were before the first arrangement, the ones taken out included.
 static void putBack(PaneFlipBarGroups *state) {
     id bar = state->bar;
     NSArray *before = [tilesOf(bar) copy];
+    freeFinder(bar, NO);
     takeBackExtras(state);
     if (!state->original) return;
     NSMutableArray *wanted = [NSMutableArray array];
@@ -419,6 +464,7 @@ static void markRunning(id bar) {
 }
 
 static void arrangeNow(void);
+static void giveFinderDot(id bar);
 static void (*oldDragLeave)(id, SEL, void *);
 /// An icon let go over another bar: that bar holds the place it had opened until the bars are arranged, and the icon goes in there in the same step. Closed at once,
 /// the place would shut and open again, the icon travelling in from where its tile last stood.
@@ -703,6 +749,7 @@ static void arrange(PaneFlipBarGroups *state) {
     if (state->failures >= 3) return;
     NSArray *before = [tilesOf(bar) copy];
     if (!state->original) state->original = before;
+    freeFinder(bar, YES);
     NSArray *wanted = wantedOrder(state, before);
     if (wanted && state->bar != dockBar) {
         NSHashTable *allowed = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
@@ -796,7 +843,7 @@ static void arrangeNow(void) {
         if (groups.count) for (id second in DockSecondBars(barAt, writeGateAt)) addState(second);
     } @catch (id exception) { os_log_error(groupsLog(), "groups: bars threw %{public}@", exception); }
     for (PaneFlipBarGroups *state in states) {
-        @try { arrange(state); markRunning(state->bar); }
+        @try { arrange(state); markRunning(state->bar); giveFinderDot(state->bar); }
         @catch (id exception) { os_log_error(groupsLog(), "groups: threw %{public}@", exception); state->failures = 3; }
     }
     // The Dock brings the tile in from where it last stood: it is seen once it is in its place.
@@ -1196,6 +1243,7 @@ static void unwatchPointer(void) {
 /// The Dock writes its tiles' order, our spacers included, into its preferences when it ends: the app's end puts the order it found back first.
 void DockZoneGroupsRevert(void) {
     groups = @[];
+    if (hideFinderDot) setFinderDotHidden(NO);
     unwatchPointer();
     for (PaneFlipBarGroups *state in states) {
         @try { putBack(state); }
@@ -1211,6 +1259,19 @@ void DockZoneGroupsStart(void) {
         readGroups();
         arrangeNow();
     });
+    static int dotToken;
+    static BOOL tilesThere;
+    void (^readDot)(int) = ^(int token) {
+        // Not before the Dock has its bar: the first look for it is kept.
+        if (!tilesThere) return;
+        uint64_t hide = 0;
+        notify_get_state(dotToken, &hide);
+        @try { setFinderDotHidden(hide != 0); }
+        @catch (id exception) { os_log_error(groupsLog(), "groups: Finder's dot threw %{public}@", exception); }
+    };
+    notify_register_dispatch("dev.paneflip.dockPayload.finderDot", &dotToken, dispatch_get_main_queue(), readDot);
+    // A Dock that has just started has no tiles yet.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ tilesThere = YES; readDot(0); });
     // The lines are dressed by the Dock's look (light or dark): dress them again when it changes, once the Dock has taken it.
     [[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"AppleInterfaceThemeChangedNotification" object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
         void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) [state->follower dress]; };

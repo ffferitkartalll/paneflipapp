@@ -33,6 +33,7 @@ final class AppContainer {
     /// Where the windows held go, for the watcher that restores macOS when the app is gone.
     private let homes: () -> [WindowHome]
     /// The system's Mission Control gesture, on while the app runs, for the zone's Mission Control to follow the fingers.
+    private let finderDot: FinderDotTeller
     private let gesture: MissionControlGestureControlling = HIDMissionControlGesture()
 
     init() {
@@ -338,7 +339,9 @@ final class AppContainer {
         coordinator.slide = warps.map { warps in
             ZoneSlide(warps: warps, frames: WarpScrollStage.frames(of:), screen: screenOf, metronome: { DisplayLinkMetronome.start(on: $0, $1) }, isAllowed: maySlide)
         }
-        let arrivals = ArrivalHolds(holder: DockPayloadArrivals(), reopens: SkyLightReopenWatcher(), windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer) {
+        let reopens = SkyLightReopenWatcher()
+        finderDot = FinderDotTeller(watcher: reopens)
+        let arrivals = ArrivalHolds(holder: DockPayloadArrivals(), reopens: reopens, windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer) {
             coordinator.slide != nil && settings.values.placementEnabled && !coordinator.placementOnly() && maySlide()
         } isHidden: { NSRunningApplication(processIdentifier: $0)?.isHidden == true }
         closedMonitor.onGone = { arrivals.left($0, zone: $1) }
