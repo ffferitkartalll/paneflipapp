@@ -6,6 +6,7 @@ import PaneFlipCore
 /// the app's own connection: in the Dock the request would take the place of the Dock's own.
 final class SkyLightReopenWatcher: WindowReopenWatching {
     var onReopen: ((CGWindowID) -> Void)?
+    var onOrder: ((CGWindowID) -> Void)?
 
     private typealias Handler = @convention(c) (UInt32, UnsafeMutableRawPointer?, Int, UnsafeMutableRawPointer?, Int32) -> Void
     private typealias Register = @convention(c) (Handler, UInt32, UnsafeMutableRawPointer?) -> CGError
@@ -65,6 +66,8 @@ final class SkyLightReopenWatcher: WindowReopenWatching {
     }
 
     private func heard(_ event: UInt32, _ window: CGWindowID) {
+        // Also when made: a window ordered in right after that is in before it was asked for, and no order event comes for it.
+        onOrder?(window)
         switch event {
         case Event.made:
             if watched.insert(window).inserted { ask() }
