@@ -5,6 +5,7 @@
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
 #import "DockHeadCentre.h"
+#import "DockRoomWidth.h"
 #import "DockFinderDrag.h"
 #import "DockSecondBar.h"
 #import <objc/message.h>
@@ -159,31 +160,46 @@ static id copyTile(PaneFlipBarGroups *state, NSString *key, id original) {
 }
 
 static void showTile(id tile, BOOL shown);
+/// A tile's `_squeeze`, what its width is in tiles (three floats at 0xc: now, from, to); NULL when the Dock has none of that kind.
+static float *squeezeOf(id tile) {
+    static Ivar squeeze;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        squeeze = class_getInstanceVariable(objc_getClass("Tile"), "_squeeze");
+        if (squeeze && !strstr(ivar_getTypeEncoding(squeeze) ?: "", "DockFloatAnimatedProperty")) squeeze = NULL;
+    });
+    char *property = squeeze && tile ? (__bridge void *)object_getIvar(tile, squeeze) : NULL;
+    return property ? (float *)(property + 0xc) : NULL;
+}
+static void setSqueeze(float *squeeze, float units) { squeeze[0] = squeeze[1] = squeeze[2] = units; }
 /// How wide a head is, in tiles: room for the button with the same gaps as between a picture and the line. The Dock sets its small spacer to half a tile in every `update`, through the tile's `_squeeze` (three floats: now, from, to).
 static const CGFloat headUnits = 0.86;
 static char headKey;
 static void (*oldSpacerUpdate)(id, SEL);
 static void spacerUpdate(id self, SEL _cmd) {
-    static Ivar squeeze;
     static IMP tileUpdate;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        squeeze = class_getInstanceVariable(objc_getClass("Tile"), "_squeeze");
-        if (squeeze && !strstr(ivar_getTypeEncoding(squeeze) ?: "", "DockFloatAnimatedProperty")) squeeze = NULL;
-        tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd);
-    });
-    void *property = squeeze && objc_getAssociatedObject(self, &headKey) ? (__bridge void *)object_getIvar(self, squeeze) : NULL;
-    if (!property) return oldSpacerUpdate(self, _cmd);
-    for (int offset = 0xc; offset <= 0x14; offset += 4) *(float *)((char *)property + offset) = headUnits;
+    dispatch_once(&once, ^{ tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd); });
+    float *squeeze = objc_getAssociatedObject(self, &headKey) ? squeezeOf(self) : NULL;
+    if (!squeeze) return oldSpacerUpdate(self, _cmd);
+    setSqueeze(squeeze, headUnits);
     // Past the spacer's own update, which would set the half.
     ((void (*)(id, SEL))tileUpdate)(self, _cmd);
 }
 
+/// Set on a room that has given width away.
+static char narrowKey;
 /// A zone's spacer: the small one at its head (0: before the tiles without a zone), or the one as wide as an icon where an icon can be let go in while the zone is empty.
 static id spacerFor(PaneFlipBarGroups *state, NSNumber *zone, BOOL room) {
     NSString *key = [NSString stringWithFormat:@"%@ %@", room ? @"room" : @"head", zone];
     id spacer = state->tilesMade[key];
-    if (spacer) { showTile(spacer, YES); return spacer; }
+    if (spacer) {
+        // A room stood narrow when it was last taken out: it comes back whole.
+        float *squeeze = objc_getAssociatedObject(spacer, &narrowKey) ? squeezeOf(spacer) : NULL;
+        if (squeeze) { setSqueeze(squeeze, 1); objc_setAssociatedObject(spacer, &narrowKey, nil, OBJC_ASSOCIATION_RETAIN); }
+        showTile(spacer, YES);
+        return spacer;
+    }
     spacer = ((id (*)(id, SEL, id))objc_msgSend)(((id (*)(Class, SEL))objc_msgSend)(objc_getClass("DOCKSpacerTile"), sel_registerName("alloc")), sel_registerName("initWithDock:"), state->bar);
     if (!spacer) return nil;
     if (!room) {
@@ -229,7 +245,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     id bar = state->bar;
     for (id room in state->rooms) removeTile(bar, room);
     if (state->rooms.count) current = [tilesOf(bar) copy];
-    [state->rooms removeAllObjects];
+    @synchronized (state) { [state->rooms removeAllObjects]; }
     NSString *display = displayOf(bar);
     NSMutableArray *mine = [NSMutableArray array];
     NSMutableSet<NSString *> *here = [NSMutableSet set], *foreign = [NSMutableSet set];
@@ -321,7 +337,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
             [state->made removeObjectForKey:bundle];
         }
     for (id spacer in state->spacers) if ([spacers indexOfObjectIdenticalTo:spacer] == NSNotFound) removeTile(bar, spacer);
-    [state->spacers setArray:spacers];
+    @synchronized (state) { [state->spacers setArray:spacers]; }
     [state->numbers setArray:numbers];
     [state->zones setArray:zones];
     return wanted;
@@ -344,12 +360,12 @@ static void takeBackExtras(PaneFlipBarGroups *state) {
     removeLines(state);
     for (id tile in state->copies.allValues) removeTile(state->bar, tile);
     for (id tile in [state->spacers arrayByAddingObjectsFromArray:state->rooms]) removeTile(state->bar, tile);
-    [state->rooms removeAllObjects];
+    @synchronized (state) { [state->rooms removeAllObjects]; }
     for (NSString *bundle in state->made)
         if (![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) removeTile(state->bar, state->made[bundle]);
     [state->made removeAllObjects];
     [state->copies removeAllObjects];
-    [state->spacers removeAllObjects];
+    @synchronized (state) { [state->spacers removeAllObjects]; }
 }
 
 static BOOL standsAs(id bar, NSArray *wanted) {
@@ -614,6 +630,71 @@ static void setInserting(id self, SEL _cmd, BOOL value) {
     oldInserting(self, _cmd, value);
 }
 
+/// The Dock opens a place for a dragged icon in an empty zone as in any other, beside the zone's room. It places that tile in every frame of a drag and then, before it lays the tiles out, clears the bar's
+/// `anySqueeze`: there the room gives its width to what stands in its zone.
+static void fitRooms(id bar) {
+    PaneFlipBarGroups *state = stateOf(bar);
+    if (!state) return;
+    NSArray *rooms, *heads;
+    @synchronized (state) {
+        if (!state->rooms.count) return;
+        rooms = [state->rooms copy]; heads = [state->spacers copy];
+    }
+    NSArray *tiles = [tilesOf(bar) copy];
+    id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(bar, sel_registerName("dummyTileInDock")) ? send0(bar, "dummyTile") : nil;
+    int count = (int)tiles.count;
+    char kinds[count + 1];
+    float widths[count + 1];
+    for (int i = 0; i < count; i++) {
+        kinds[i] = [rooms indexOfObjectIdenticalTo:tiles[i]] != NSNotFound ? 'r' : [heads indexOfObjectIdenticalTo:tiles[i]] != NSNotFound ? 'h' : tiles[i] == dummy ? 'd' : 't';
+        float *squeeze = squeezeOf(tiles[i]);
+        widths[i] = squeeze ? squeeze[0] : 1;
+    }
+    for (int i = 0; i < count; i++) {
+        float *squeeze = kinds[i] == 'r' ? squeezeOf(tiles[i]) : NULL;
+        if (!squeeze) continue;
+        float units = DockRoomWidth(kinds, widths, count, i);
+        BOOL narrow = objc_getAssociatedObject(tiles[i], &narrowKey) != nil;
+        // A whole room is the Dock's to open.
+        if (units == 1 && !narrow) continue;
+        if (!narrow) os_log_info(groupsLog(), "groups: an empty zone's room takes the dragged icon's place");
+        setSqueeze(squeeze, units);
+        objc_setAssociatedObject(tiles[i], &narrowKey, units == 1 ? nil : @YES, OBJC_ASSOCIATION_RETAIN);
+    }
+}
+static void (*oldAnySqueeze)(id, SEL, BOOL);
+static void anySqueeze(id self, SEL _cmd, BOOL value) {
+    oldAnySqueeze(self, _cmd, value);
+    if (!value) @try { fitRooms(self); } @catch (id exception) { os_log_error(groupsLog(), "groups: room threw %{public}@", exception); }
+}
+
+/// Left of the first zone's number there is no zone: a place opened there would take the icon into the first zone. The Dock asks its bar's `inserting` before it opens the place or closes the one it has.
+// shortcut: a Dock at the bottom only, as the heads' lines are; compare along y for a Dock at a side.
+static BOOL (*oldIsInserting)(id, SEL);
+static BOOL isInserting(id self, SEL _cmd) {
+    if (!oldIsInserting(self, _cmd)) return NO;
+    @try {
+        PaneFlipBarGroups *state = stateOf(self);
+        if (!state || ((long (*)(id, SEL))objc_msgSend)(self, sel_registerName("barOrientation"))) return YES;
+        id head;
+        @synchronized (state) { head = state->spacers.firstObject; }
+        if (!head) return YES;
+        // Only a head the bar begins with: with only empty zones the heads stand after the other tiles.
+        id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock")) ? send0(self, "dummyTile") : nil;
+        NSArray *tiles = [tilesOf(self) copy];
+        NSUInteger first = tiles.count && tiles[0] == dummy ? 1 : 0;
+        if (first >= tiles.count || tiles[first] != head) return YES;
+        CALayer *layer = layerOfTile(head), *root = send0(send0(self, "dockWindow"), "layer");
+        if (!layer.superlayer || !root) return YES;
+        CGRect display = CGDisplayBounds([[self valueForKeyPath:@"display.identifier"] unsignedIntValue]);
+        CGEventRef pointer = CGEventCreate(NULL);
+        CGFloat x = CGEventGetLocation(pointer).x - display.origin.x;
+        CFRelease(pointer);
+        return x >= CGRectGetMidX([layer.superlayer convertRect:layer.frame toLayer:root]);
+    } @catch (id exception) { os_log_error(groupsLog(), "groups: inserting threw %{public}@", exception); }
+    return YES;
+}
+
 /// The Dock puts tiles into a second bar by itself (an app that starts): one that does not belong there is not shown, and the bar is arranged again.
 static BOOL (*oldUpdate)(id, SEL, void *, void *, void *);
 static BOOL update(id self, SEL _cmd, void *context, void *show, void *transaction) {
@@ -704,7 +785,7 @@ static void dragBegan(void) {
                 NSUInteger at = k < state->zones.count ? [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]] : tilesOf(bar).count;
                 id spacer = at == NSNotFound ? nil : spacerFor(state, entry[0], NO);
                 if (!spacer) continue;
-                [state->spacers insertObject:spacer atIndex:k];
+                @synchronized (state) { [state->spacers insertObject:spacer atIndex:k]; }
                 [state->numbers insertObject:entry[4] atIndex:k];
                 [state->zones insertObject:entry[0] atIndex:k];
                 [state->veiled addObject:spacer];
@@ -713,8 +794,20 @@ static void dragBegan(void) {
                 // Type 0 is the Dock's spacer as wide as an icon: the place the icon can be let go in.
                 id room = spacerFor(state, entry[0], YES);
                 if (!room) continue;
-                [state->rooms addObject:room];
+                @synchronized (state) { [state->rooms addObject:room]; }
                 @synchronized (state) { [state->allowed addObject:room]; }
+                ((void (*)(id, SEL, id, long long, id))objc_msgSend)(bar, sel_registerName("insertTile:atIndex:forReason:"), room, (long long)at + 1, reason);
+            }
+            // A zone with one icon is empty while that icon is dragged away: its room stands at no width until then (fitRooms).
+            NSCountedSet *icons = [NSCountedSet set];
+            for (NSArray *entry in groups)
+                if (![entry[2] isEqualToString:@"-"] && [entry[3] isEqualToString:display]) [icons addObject:entry[0]];
+            for (NSNumber *zone in icons) {
+                NSUInteger k = [icons countForObject:zone] == 1 ? [state->zones indexOfObject:zone] : NSNotFound;
+                NSUInteger at = k == NSNotFound ? NSNotFound : [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]];
+                id room = at == NSNotFound ? nil : spacerFor(state, zone, YES);
+                if (!room) continue;
+                @synchronized (state) { [state->rooms addObject:room]; [state->allowed addObject:room]; }
                 ((void (*)(id, SEL, id, long long, id))objc_msgSend)(bar, sel_registerName("insertTile:atIndex:forReason:"), room, (long long)at + 1, reason);
             }
             layOut(bar, before);
@@ -798,9 +891,19 @@ static void addState(id bar) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("setInserting:"));
         if (method) oldInserting = (void *)method_setImplementation(method, (IMP)setInserting);
     }
+    if (!oldIsInserting) {
+        Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("inserting"));
+        if (method && !strcmp(method_getTypeEncoding(method), "B16@0:8")) oldIsInserting = (void *)method_setImplementation(method, (IMP)isInserting);
+        else os_log_error(groupsLog(), "groups: inserting is not as expected, a place opens left of the first zone");
+    }
     if (!oldInsert) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("insertTile:atIndex:forReason:"));
         if (method) oldInsert = (void *)method_setImplementation(method, (IMP)insert);
+    }
+    if (!oldAnySqueeze) {
+        Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("setAnySqueeze:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "v20@0:8B16")) oldAnySqueeze = (void *)method_setImplementation(method, (IMP)anySqueeze);
+        else os_log_error(groupsLog(), "groups: setAnySqueeze: is not as expected, empty zones open a second place");
     }
     if (bar != dockBar && !oldUpdate) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("updateWithContext:showDockWindow:transaction:"));
