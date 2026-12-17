@@ -1047,83 +1047,111 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 /// The zone whose number is under a point of the bar's display, or `allZones` for the 0 before the tiles without a zone (x from its left edge, y up from its bottom edge); 0: none. The bar's window covers its display, and its
 /// layers count from the display's bottom left corner; the root layer's own bounds are empty.
 - (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)found {
+    NSArray<CATextLayer *> *texts;
+    NSArray<CALayer *> *tileLayers;
+    NSArray<NSNumber *> *veils, *zones;
+    CALayer *floor = self.floor;
+    // Under the lock only the lists are taken: the layers are measured outside it (see follow:).
     @synchronized (self) {
-        CALayer *root = self.floor.superlayer;
-        for (NSUInteger i = 0; i < self.texts.count; i++) {
-            if (self.veils[i].boolValue) continue;
-            CATextLayer *label = self.texts[i];
-            CGRect text = [self.floor convertRect:CGRectMake(label.position.x - label.bounds.size.width / 2, label.position.y - label.bounds.size.height / 2, label.bounds.size.width, label.bounds.size.height) toLayer:root], tile = [self.tileLayers[i].superlayer convertRect:self.tileLayers[i].frame toLayer:root];
-            // As high as the line, for the number and the button under it; a little wider than the spacer, for the line at its edge.
-            CGFloat reach = MAX(self.template.bounds.size.height, tile.size.width) / 2;
-            if (fabs(point.x - CGRectGetMidX(text)) > tile.size.width / 2 + 3 || fabs(point.y - CGRectGetMidY(text)) > reach) continue;
-            *found = self.tileLayers[i];
-            return self.zones[i].integerValue ?: allZones;
-        }
+        texts = [self.texts copy];
+        tileLayers = [self.tileLayers copy];
+        veils = self.veils;
+        zones = self.zones;
+    }
+    CALayer *root = floor.superlayer;
+    for (NSUInteger i = 0; i < texts.count; i++) {
+        if (veils[i].boolValue) continue;
+        CATextLayer *label = texts[i];
+        CGRect text = [floor convertRect:CGRectMake(label.position.x - label.bounds.size.width / 2, label.position.y - label.bounds.size.height / 2, label.bounds.size.width, label.bounds.size.height) toLayer:root], tile = [tileLayers[i].superlayer convertRect:tileLayers[i].frame toLayer:root];
+        // As high as the line, for the number and the button under it; a little wider than the spacer, for the line at its edge.
+        CGFloat reach = MAX(self.template.bounds.size.height, tile.size.width) / 2;
+        if (fabs(point.x - CGRectGetMidX(text)) > tile.size.width / 2 + 3 || fabs(point.y - CGRectGetMidY(text)) > reach) continue;
+        *found = tileLayers[i];
+        return zones[i].integerValue ?: allZones;
     }
     return 0;
 }
 /// Under the pointer a number moves up to the icon's top with the button that opens its Mission Control under it; back when the pointer leaves (`tile` nil).
 - (void)hover:(CALayer *)tile pressed:(BOOL)pressed {
     NSTimeInterval time = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0 : 0.22;
-    CALayer *old = nil;
+    CALayer *old = nil, *button = nil;
+    CATextLayer *text = nil;
+    NSUInteger was = NSNotFound, at = NSNotFound;
+    BOOL moved = NO, made = NO;
+    // Under the lock only what the animation thread reads changes; the layers are touched outside it (see follow:).
     @synchronized (self) {
-        NSUInteger was = self.hovered ? [self.tileLayers indexOfObjectIdenticalTo:self.hovered] : NSNotFound;
+        was = self.hovered ? [self.tileLayers indexOfObjectIdenticalTo:self.hovered] : NSNotFound;
         if (tile != self.hovered) {
             old = self.button;
             self.button = nil;
             self.hovered = tile;
-            [CATransaction begin]; [CATransaction setAnimationDuration:time];
-            if (was != NSNotFound) self.texts[was].transform = CATransform3DIdentity;
-            old.opacity = 0;
-            old.transform = CATransform3DMakeScale(0.5, 0.5, 1);
-            [CATransaction commit];
+            moved = YES;
         }
-        NSUInteger at = tile ? [self.tileLayers indexOfObjectIdenticalTo:tile] : NSNotFound;
+        at = tile ? [self.tileLayers indexOfObjectIdenticalTo:tile] : NSNotFound;
         if (at != NSNotFound) {
-            CATextLayer *text = self.texts[at];
-            CALayer *button = self.button;
-            if (!button) {
-                button = self.button = [CALayer layer];
-                [CATransaction begin]; [CATransaction setDisableActions:YES];
-                button.cornerCurve = kCACornerCurveContinuous;
-                CALayer *symbol = [CALayer layer];
-                symbol.contentsGravity = kCAGravityResizeAspect;
-                [button addSublayer:symbol];
-                button.opacity = 0;
-                button.transform = CATransform3DMakeScale(0.5, 0.5, 1);
-                [self.floor addSublayer:button];
-                [self place:at];
-                [self dress];
-                [CATransaction commit];
-                [CATransaction flush];
-            }
-            [CATransaction begin]; [CATransaction setAnimationDuration:time];
-            text.transform = CATransform3DMakeTranslation(0, round(CGRectGetMaxY(self.template.frame) - text.bounds.size.height / 2 - text.position.y), 0);
-            button.opacity = pressed ? 0.6 : 1;
-            button.transform = pressed ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
-            [CATransaction commit];
+            text = self.texts[at];
+            if (!self.button) { self.button = [CALayer layer]; made = YES; }
+            button = self.button;
         }
+    }
+    if (moved) {
+        [CATransaction begin]; [CATransaction setAnimationDuration:time];
+        if (was != NSNotFound) self.texts[was].transform = CATransform3DIdentity;
+        old.opacity = 0;
+        old.transform = CATransform3DMakeScale(0.5, 0.5, 1);
+        [CATransaction commit];
+    }
+    if (at != NSNotFound) {
+        if (made) {
+            [CATransaction begin]; [CATransaction setDisableActions:YES];
+            button.cornerCurve = kCACornerCurveContinuous;
+            CALayer *symbol = [CALayer layer];
+            symbol.contentsGravity = kCAGravityResizeAspect;
+            [button addSublayer:symbol];
+            button.opacity = 0;
+            button.transform = CATransform3DMakeScale(0.5, 0.5, 1);
+            [self.floor addSublayer:button];
+            [self place:at];
+            [self dress];
+            [CATransaction commit];
+            [CATransaction flush];
+        }
+        [CATransaction begin]; [CATransaction setAnimationDuration:time];
+        text.transform = CATransform3DMakeTranslation(0, round(CGRectGetMaxY(self.template.frame) - text.bounds.size.height / 2 - text.position.y), 0);
+        button.opacity = pressed ? 0.6 : 1;
+        button.transform = pressed ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
+        [CATransaction commit];
     }
     if (old) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [old removeFromSuperlayer]; });
 }
 /// The Dock's own call, with the Dock's own words for the look.
 - (void)dress {
+    NSArray<CATextLayer *> *texts;
+    NSArray<CALayer *> *lines;
+    CALayer *button = nil;
+    NSInteger zone = 0;
+    @synchronized (self) {
+        texts = [self.texts copy];
+        lines = [self.lines copy];
+        NSUInteger at = self.button ? [self.tileLayers indexOfObjectIdenticalTo:self.hovered] : NSNotFound;
+        if (at != NSNotFound) { button = self.button; zone = self.zones[at].integerValue; }
+    }
     BOOL dark = ((BOOL (*)(id, SEL))objc_msgSend)(dockGlobals, sel_registerName("darkDock"));
-    for (CATextLayer *text in [self.texts copy]) {
+    for (CATextLayer *text in texts) {
         CGColorRef color = CGColorCreateGenericGray(dark ? 1 : 0, 0.55);
         text.foregroundColor = color;
         CGColorRelease(color);
     }
-    if (self.button && [self.tileLayers indexOfObjectIdenticalTo:self.hovered] != NSNotFound) {
+    if (button) {
         CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, 0.16);
-        self.button.backgroundColor = fill;
+        button.backgroundColor = fill;
         CGColorRelease(fill);
         NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:48 weight:NSFontWeightMedium]
             configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 1 : 0 alpha:0.8]]]];
-        NSImage *image = [[NSImage imageWithSystemSymbolName:self.zones[[self.tileLayers indexOfObjectIdenticalTo:self.hovered]].integerValue ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill" accessibilityDescription:nil] imageWithSymbolConfiguration:look];
-        self.button.sublayers.firstObject.contents = (__bridge id)[image CGImageForProposedRect:NULL context:nil hints:nil];
+        NSImage *image = [[NSImage imageWithSystemSymbolName:zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill" accessibilityDescription:nil] imageWithSymbolConfiguration:look];
+        button.sublayers.firstObject.contents = (__bridge id)[image CGImageForProposedRect:NULL context:nil hints:nil];
     }
-    for (CALayer *line in [self.lines copy]) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
+    for (CALayer *line in lines) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
 }
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     // The Dock's animation thread calls this, the main thread changes the lists.
@@ -1134,38 +1162,44 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 /// One line and number for each of these tiles. A tile keeps the ones it has; a change of what is in sight is a fade.
 - (void)follow:(NSArray<CALayer *> *)tiles numbers:(NSArray<NSString *> *)numbers veils:(NSArray<NSNumber *> *)veils {
     for (CALayer *tile in self.tileLayers) { [tile removeObserver:self forKeyPath:@"position"]; [tile removeObserver:self forKeyPath:@"bounds"]; }
-    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    NSArray<CALayer *> *oldLines, *oldTexts;
+    NSMutableArray<CALayer *> *lines = [NSMutableArray array];
+    NSMutableArray<CATextLayer *> *texts = [NSMutableArray array];
     BOOL added = NO;
+    // Under the lock only the lists change. The layers are touched outside it: the animation thread takes this lock while the Dock holds a layer's lock (a tile's position changes there), so the main thread must never want a layer's lock while holding this one.
     @synchronized (self) {
-        NSMutableArray<CALayer *> *lines = [NSMutableArray array];
-        NSMutableArray<CATextLayer *> *texts = [NSMutableArray array];
+        oldLines = [self.lines copy];
+        oldTexts = [self.texts copy];
         for (CALayer *tile in tiles) {
             NSUInteger had = [self.tileLayers indexOfObjectIdenticalTo:tile];
             if (had != NSNotFound) { [lines addObject:self.lines[had]]; [texts addObject:self.texts[had]]; continue; }
             CALayer *line = [CALayer layer];
             line.opacity = 0;
-            [self.floor addSublayer:line];
             [lines addObject:line];
             CATextLayer *text = [CATextLayer layer];
             text.opacity = 0;
             text.font = (__bridge CFTypeRef)[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
             text.alignmentMode = kCAAlignmentCenter;
             text.contentsScale = self.textScale;
-            [self.floor addSublayer:text];
             [texts addObject:text];
             added = YES;
         }
-        for (CALayer *line in self.lines) if ([lines indexOfObjectIdenticalTo:line] == NSNotFound) [line removeFromSuperlayer];
-        for (CATextLayer *text in self.texts) if ([texts indexOfObjectIdenticalTo:text] == NSNotFound) [text removeFromSuperlayer];
         [self.tileLayers setArray:tiles];
         [self.lines setArray:lines];
         [self.texts setArray:texts];
         self.numbers = numbers;
         self.veils = veils;
-        for (NSUInteger i = 0; i < texts.count; i++) {
-            if (![texts[i].string isEqual:numbers[i]]) texts[i].string = numbers[i];
-            [self place:i];
-        }
+    }
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    for (NSUInteger i = 0; i < texts.count; i++) {
+        if (lines[i].superlayer != self.floor) [self.floor addSublayer:lines[i]];
+        if (texts[i].superlayer != self.floor) [self.floor addSublayer:texts[i]];
+    }
+    for (CALayer *line in oldLines) if ([lines indexOfObjectIdenticalTo:line] == NSNotFound) [line removeFromSuperlayer];
+    for (CATextLayer *text in oldTexts) if ([texts indexOfObjectIdenticalTo:text] == NSNotFound) [text removeFromSuperlayer];
+    for (NSUInteger i = 0; i < texts.count; i++) {
+        if (![texts[i].string isEqual:numbers[i]]) texts[i].string = numbers[i];
+        [self place:i];
     }
     if (added) [self dress];
     [CATransaction commit];
@@ -1174,8 +1208,8 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         BOOL veiled = veils[i].boolValue;
         // Only the line of the bar's first head is not drawn: a line stands before a head that has another group before it, also while that group's head is out of sight.
         float line = veiled || i == 0 ? 0 : 1, text = veiled ? 0 : 1;
-        if (self.lines[i].opacity != line) self.lines[i].opacity = line;
-        if (self.texts[i].opacity != text) self.texts[i].opacity = text;
+        if (lines[i].opacity != line) lines[i].opacity = line;
+        if (texts[i].opacity != text) texts[i].opacity = text;
     }
     [CATransaction commit];
     for (CALayer *tile in tiles) {
@@ -1183,10 +1217,11 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         [tile addObserver:self forKeyPath:@"bounds" options:0 context:NULL];
     }
 }
+
 - (void)stop {
-    [self.button removeFromSuperlayer];
-    self.button = nil;
-    self.hovered = nil;
+    CALayer *button;
+    @synchronized (self) { button = self.button; self.button = nil; self.hovered = nil; }
+    [button removeFromSuperlayer];
     for (CALayer *layer in @[self.floor, self.template]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     [self follow:@[] numbers:@[] veils:@[]];
 }
