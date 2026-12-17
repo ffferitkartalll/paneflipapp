@@ -1044,6 +1044,8 @@ static CALayer *layerOfTile(id tile) {
 @property(nonatomic, strong) CALayer *floor;
 /// Per spacer, its tile's layer and the line that belongs to it.
 @property(nonatomic, strong) NSMutableArray<CALayer *> *tileLayers;
+/// The layers of `tileLayers` watched now, each once: a layer watched twice is ended twice.
+@property(nonatomic, strong) NSHashTable *observed;
 @property(nonatomic, strong) NSMutableArray<CALayer *> *lines;
 @property(nonatomic, strong) NSMutableArray<CATextLayer *> *texts;
 @property(nonatomic, copy) NSArray<NSString *> *numbers;
@@ -1226,7 +1228,6 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 }
 /// One line and number for each of these tiles. A tile keeps the ones it has; a change of what is in sight is a fade.
 - (void)follow:(NSArray<CALayer *> *)tiles numbers:(NSArray<NSString *> *)numbers veils:(NSArray<NSNumber *> *)veils {
-    for (CALayer *tile in self.tileLayers) { [tile removeObserver:self forKeyPath:@"position"]; [tile removeObserver:self forKeyPath:@"bounds"]; }
     NSArray<CALayer *> *oldLines, *oldTexts;
     NSMutableArray<CALayer *> *lines = [NSMutableArray array];
     NSMutableArray<CATextLayer *> *texts = [NSMutableArray array];
@@ -1277,12 +1278,21 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         if (texts[i].opacity != text) texts[i].opacity = text;
     }
     [CATransaction commit];
-    for (CALayer *tile in tiles) {
-        [tile addObserver:self forKeyPath:@"position" options:0 context:NULL];
-        [tile addObserver:self forKeyPath:@"bounds" options:0 context:NULL];
-    }
+    // A layer is watched once, and only for as long as it stands: watching every layer anew on each call was a remove for every tile at every drag frame, on the very objects the animation thread was telling.
+    if (!self.observed) self.observed = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
+    for (CALayer *tile in [self.observed.allObjects copy])
+        if ([tiles indexOfObjectIdenticalTo:tile] == NSNotFound) {
+            [tile removeObserver:self forKeyPath:@"position"];
+            [tile removeObserver:self forKeyPath:@"bounds"];
+            [self.observed removeObject:tile];
+        }
+    for (CALayer *tile in tiles)
+        if (![self.observed containsObject:tile]) {
+            [tile addObserver:self forKeyPath:@"position" options:0 context:NULL];
+            [tile addObserver:self forKeyPath:@"bounds" options:0 context:NULL];
+            [self.observed addObject:tile];
+        }
 }
-
 - (void)stop {
     CALayer *button;
     @synchronized (self) { button = self.button; self.button = nil; self.hovered = nil; }
