@@ -1015,18 +1015,22 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
             if (isLine(other) && !other.hidden && other.opacity > 0 && [self.lines indexOfObjectIdenticalTo:other] == NSNotFound && other.position.x > lineX) dockLine = MIN(dockLine, other.position.x);
     middle.x = DockHeadCentre(lineX, tileWidth, dockLine);
     CATextLayer *text = self.texts[index];
-    text.fontSize = round(self.template.bounds.size.height * 0.3);
-    CGFloat textWidth = text.fontSize * 2, textHeight = ceil(text.fontSize * 1.25);
+    CGFloat fontSize = round(self.template.bounds.size.height * 0.3);
+    CGFloat textWidth = fontSize * 2, textHeight = ceil(fontSize * 1.25);
     // On whole pixels of the screen: text that starts between two is blurred.
     CGPoint corner = [self.floor convertPoint:CGPointMake(middle.x - textWidth / 2, CGRectGetMidY(self.template.frame) - textHeight / 2) toLayer:root];
     corner = [root convertPoint:CGPointMake(round(corner.x * self.textScale) / self.textScale, round(corner.y * self.textScale) / self.textScale) toLayer:self.floor];
+    CGPoint onRoot = [self.floor convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:root];
+    onRoot.x = round(onRoot.x * scale) / scale;
+    // The tiles are animated by the Dock's own frames: ours go where they are at once, or each frame would start an animation of its own.
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    if (text.fontSize != fontSize) text.fontSize = fontSize;
     // Not the frame: under the pointer the number is moved up by its transform, which a frame would undo.
     text.bounds = CGRectMake(0, 0, textWidth, textHeight);
     text.position = CGPointMake(corner.x + textWidth / 2, corner.y + textHeight / 2);
-    CGPoint onRoot = [self.floor convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:root];
-    onRoot.x = round(onRoot.x * scale) / scale;
     line.bounds = CGRectMake(0, 0, 1, self.template.bounds.size.height);
     line.position = CGPointMake([root convertPoint:onRoot toLayer:self.floor].x + 0.5, CGRectGetMidY(self.template.frame));
+    [CATransaction commit];
     if (tile == self.hovered) {
         [CATransaction begin]; [CATransaction setDisableActions:YES];
         // As wide as the gaps leave; as high as fits between the bottom of the icon's picture and the number moved up (its digits end 0.97 of the font's size under the text's top).
@@ -1166,10 +1170,10 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     if (added) [self dress];
     [CATransaction commit];
     [CATransaction begin]; [CATransaction setAnimationDuration:0.18];
-    NSUInteger shown = [veils indexOfObject:@NO];
     for (NSUInteger i = 0; i < tiles.count; i++) {
         BOOL veiled = veils[i].boolValue;
-        float line = veiled || i == shown ? 0 : 1, text = veiled ? 0 : 1;
+        // Only the line of the bar's first head is not drawn: a line stands before a head that has another group before it, also while that group's head is out of sight.
+        float line = veiled || i == 0 ? 0 : 1, text = veiled ? 0 : 1;
         if (self.lines[i].opacity != line) self.lines[i].opacity = line;
         if (self.texts[i].opacity != text) self.texts[i].opacity = text;
     }
