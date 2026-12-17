@@ -61,6 +61,8 @@ static NSMutableArray<PaneFlipBarGroups *> *states;
 static uintptr_t barAt, writeGateAt, outsideDragAt;
 /// An icon is being dragged: the empty zones have their heads in the bars until it is let go.
 static BOOL dragging;
+/// The bar whose dummy tile the Dock inserted when this drag began.
+static id dragSourceBar;
 static id dockBar;
 static id dockGlobals;
 static BOOL checked;
@@ -532,6 +534,35 @@ static NSInteger zoneAt(PaneFlipBarGroups *state, NSArray *tiles, NSUInteger at,
     return state->zones.count ? state->zones[0].integerValue : 0;
 }
 
+/// The Dock may deliver mouse-up to the source bar even when the pointer is over another display's bar.
+/// Find the target tile in that bar's own layer coordinates so the app receives the destination zone.
+static NSInteger zoneAtDropPoint(PaneFlipBarGroups *state, CGPoint screenPoint, NSString **after) {
+    *after = nil;
+    id bar = state->bar;
+    CGDirectDisplayID displayID = [[bar valueForKeyPath:@"display.identifier"] unsignedIntValue];
+    CGRect display = CGDisplayBounds(displayID);
+    if (!CGRectContainsPoint(display, screenPoint)) return 0;
+    CALayer *floor = send0(state->follower, "floor");
+    CALayer *root = floor.superlayer;
+    if (!root) return 0;
+    CGPoint point = CGPointMake(screenPoint.x - display.origin.x, CGRectGetMaxY(display) - screenPoint.y);
+    NSArray *tiles = [tilesOf(bar) copy];
+    NSUInteger nearest = NSNotFound;
+    CGFloat nearestDistance = INFINITY;
+    for (NSUInteger i = 0; i < tiles.count; i++) {
+        CALayer *layer = layerOfTile(tiles[i]);
+        if (!layer) continue;
+        CALayer *visual = layer.presentationLayer ?: layer;
+        CGRect frame = [visual.superlayer convertRect:visual.frame toLayer:root];
+        CGFloat dx = MAX(0, MAX(CGRectGetMinX(frame) - point.x, point.x - CGRectGetMaxX(frame)));
+        CGFloat dy = MAX(0, MAX(CGRectGetMinY(frame) - point.y, point.y - CGRectGetMaxY(frame)));
+        CGFloat distance = dx * dx + dy * dy;
+        if (distance < nearestDistance) { nearest = i; nearestDistance = distance; }
+    }
+    if (nearest == NSNotFound) return 0;
+    return zoneAt(state, tiles, nearest + 1, after);
+}
+
 /// The place a bar had open for the dragged icon when the icon left the bar: an icon let go over another bar leaves it just before the drop, which the Dock gives to the icon's own bar.
 static id leftBar;
 static NSInteger leftZone;
@@ -564,40 +595,73 @@ static void noteLeft(id self) {
 
 /// A tile of a bar was dropped. The zone it came from, the zone it is in now (of its own bar, or of the bar it was let go over) and the app it stands after are told to the app, which changes the zones' apps;
 /// the new groups file then arranges the bars. A drop that says nothing (among the tiles without a zone, of an app in no zone) is arranged back at once.
-static void dropped(id bar, id tile, NSInteger target, NSString *after) {
+static void dropped(id bar, NSString *sourceDisplay, NSInteger source, id tile, NSInteger target, NSString *after) {
     PaneFlipBarGroups *state = stateOf(bar);
-    NSString *bundle = bundleOf(tile), *display = displayOf(bar);
-    if (!state || !groups.count || !bundle || !display) return;
-    NSInteger source = 0;
-    NSString *copyKey = [state->copies allKeysForObject:tile].firstObject;
-    if (copyKey) source = copyKey.integerValue;
-    else for (NSArray *entry in groups)
-        if ([entry[2] isEqualToString:bundle] && [entry[3] isEqualToString:display] && ![entry[1] boolValue]) { source = [entry[0] integerValue]; break; }
+    NSString *bundle = bundleOf(tile);
+    if (!state || !groups.count || !bundle || !sourceDisplay) return;
     state->failures = 0;
-    if (!source || !target) { arrangeNow(); return; }
+    if (!source || !target) {
+        os_log_info(groupsLog(), "groups: drop has no source or target zone (source %ld, target %ld)", (long)source, (long)target);
+        arrangeNow();
+        return;
+    }
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/drop"];
-    NSString *text = [NSString stringWithFormat:@"%@ %ld %ld %@ %@", display, (long)source, (long)target, bundle, after ?: @"-"];
+    NSString *text = [NSString stringWithFormat:@"%@ %ld %ld %@ %@", sourceDisplay, (long)source, (long)target, bundle, after ?: @"-"];
     if ([text writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) notify_post("dev.paneflip.dockPayload.drop");
     // Nothing comes back when the app refuses the drop: the tiles go back then.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ arrangeNow(); });
 }
-typedef struct { float x, y, width, height; } DockFloatRect;
+/// The Dock's FloatRect stores its two corners rather than origin and size.
+typedef struct { float minX, minY, maxX, maxY; } DockFloatRect;
 static void (*oldDrop)(id, SEL, DockFloatRect, id, unsigned, void *);
 static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned position, void *context) {
+    // The Dock may deliver a cross-display drop to either the source bar or the bar under the pointer.
+    // Resolve the source while its tile-to-zone mapping is still intact, before the original drop moves it.
+    id sourceBar;
+    @synchronized (states) { sourceBar = dragSourceBar ?: self; dragSourceBar = nil; }
+    NSString *sourceDisplay = displayOf(sourceBar);
+    NSString *bundle = bundleOf(tile);
+    NSInteger source = 0;
+    PaneFlipBarGroups *sourceState = stateOf(sourceBar);
+    NSString *copyKey = sourceState ? [sourceState->copies allKeysForObject:tile].firstObject : nil;
+    if (copyKey) source = copyKey.integerValue;
+    else if (sourceDisplay && bundle) {
+        NSInteger copiedSource = 0;
+        for (NSArray *entry in groups) {
+            if (![entry[2] isEqualToString:bundle] || ![entry[3] isEqualToString:sourceDisplay]) continue;
+            if (![entry[1] boolValue]) { source = [entry[0] integerValue]; break; }
+            if (!copiedSource) copiedSource = [entry[0] integerValue];
+        }
+        if (!source) source = copiedSource;
+    }
     // The bar under the pointer may still hold the place open: its leave comes before or after the drop.
     CGEventRef pointer = CGEventCreate(NULL);
+    CGPoint location = CGEventGetLocation(pointer);
+    CGPoint dropCenter = CGPointMake((rect.minX + rect.maxX) * 0.5, (rect.minY + rect.maxY) * 0.5);
     for (PaneFlipBarGroups *state in states)
-        if (state->bar != self && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], CGEventGetLocation(pointer))) noteLeft(state->bar);
+        if (state->bar != self && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], location)) noteLeft(state->bar);
     CFRelease(pointer);
     id over = nil;
     NSInteger overZone = 0;
     NSString *overAfter = nil;
     @synchronized (states) { over = leftBar; overZone = leftZone; overAfter = leftAfter; leftBar = nil; leftAfter = nil; }
     if (over == self) over = nil;
-    if (over) {
-        CGEventRef now = CGEventCreate(NULL);
-        if (!CGRectContainsPoint([[over valueForKey:@"inBarRect"] rectValue], CGEventGetLocation(now))) over = nil;
-        CFRelease(now);
+    if (over && !CGRectContainsPoint([[over valueForKey:@"inBarRect"] rectValue], location)) over = nil;
+    if (!over) {
+        for (PaneFlipBarGroups *target in states) {
+            CGRect targetRect = [[target->bar valueForKey:@"inBarRect"] rectValue];
+            BOOL isSource = target->bar == sourceBar;
+            BOOL inside = CGRectContainsPoint(targetRect, location);
+            CGPoint targetPoint = inside ? location : dropCenter;
+            if (isSource || !CGRectContainsPoint(targetRect, targetPoint)) continue;
+            NSString *after = nil;
+            NSInteger targetZone = zoneAtDropPoint(target, targetPoint, &after);
+            if (!targetZone) continue;
+            over = target->bar;
+            overZone = targetZone;
+            overAfter = after;
+            break;
+        }
     }
     static struct { BOOL flag; unsigned value; } none;
     // The icon's own bar may still hold a place open where the icon last was in it: without it the Dock puts the icon back where it came from.
@@ -616,8 +680,8 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
             NSUInteger at = [tiles indexOfObjectIdenticalTo:tile];
             NSString *after = overAfter;
             PaneFlipBarGroups *state = stateOf(self);
-            if (over) dropped(self, tile, overZone, after);
-            else if (at != NSNotFound && state) { NSInteger zone = zoneAt(state, tiles, at, &after); dropped(self, tile, zone, after); }
+            if (over) dropped(self, sourceDisplay, source, tile, overZone, after);
+            else if (at != NSNotFound && state) { NSInteger zone = zoneAt(state, tiles, at, &after); dropped(self, sourceDisplay, source, tile, zone, after); }
         } @catch (id exception) { os_log_error(groupsLog(), "groups: drop threw %{public}@", exception); }
     });
 }
@@ -822,6 +886,7 @@ static void dragBegan(void) {
 }
 static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     if ([why isKindOfClass:[NSString class]] && [why isEqualToString:@"TileMouseDragged() dummy tile"]) {
+        @synchronized (states) { dragSourceBar = self; }
         DockBarsDragFrom(self);
         dispatch_async(dispatch_get_main_queue(), ^{ dragBegan(); });
     }

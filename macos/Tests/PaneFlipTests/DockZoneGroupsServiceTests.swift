@@ -44,6 +44,25 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testCrossDisplayDropMovesTheSourceAppAfterTheNamedTargetApp() {
+        let memory = StackMemory(store: MemoryDocumentStore())
+        _ = memory.remember(zoneID: first, bundleID: "moving", title: "Moving")
+        _ = memory.remember(zoneID: second, bundleID: "first", title: "First")
+        _ = memory.remember(zoneID: second, bundleID: "last", title: "Last")
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: memory, zones: { [("L", self.first, "1"), ("R", self.second, "1")] }, grouping: grouping,
+                                            displays: { [] }, restartDock: {}, place: { drop, from, to, zones in
+            memory.placeApp(drop.bundleID, inZone: from, toZone: to, after: drop.after, among: Set(zones))
+        })
+
+        grouping.onDrop?(DockZoneDrop(text: "L 1 2 moving first")!)
+
+        XCTAssertTrue(memory.apps(inZones: [first]).isEmpty)
+        XCTAssertEqual(memory.apps(inZones: [second]).map(\.bundleID), ["first", "moving", "last"])
+        XCTAssertEqual(grouping.told.last?.filter { $0.zone == 2 }.map(\.bundleID), ["first", "moving", "last"])
+        withExtendedLifetime(service) {}
+    }
+
     func testAClickedNumberOpensItsZoneAndAPlaceWithoutAZoneOpensNone() {
         let grouping = FakeDockZoneGrouping()
         var opened: [UUID] = []
