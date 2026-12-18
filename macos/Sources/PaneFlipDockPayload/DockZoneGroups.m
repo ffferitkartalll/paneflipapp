@@ -4,6 +4,8 @@
 // A group's number under the pointer moves up and a button stands under it (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control. The head of the tiles without a zone has the number 0, and its button is for the Mission Control of all zones.
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
+#import "DockImage.h"
+#import "DockOwnKept.h"
 #import "DockHeadCentre.h"
 #import "DockRoomWidth.h"
 #import "DockFinderDrag.h"
@@ -56,6 +58,7 @@ static void drawLines(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
 static void watchPointer(void);
 static void unwatchPointer(void);
+static void watchTileMenus(void);
 static CALayer *layerOfTile(id tile);
 static NSMutableArray<PaneFlipBarGroups *> *states;
 static uintptr_t barAt, writeGateAt, outsideDragAt;
@@ -85,7 +88,7 @@ static BOOL takes(id object, const char *selector, unsigned arguments, const cha
 static id findDockBar(void) {
     if (checked) return dockBar;
     checked = YES;
-    const struct mach_header_64 *header = (const struct mach_header_64 *)_dyld_get_image_header(0);
+    const struct mach_header_64 *header = (const struct mach_header_64 *)DockHeader();
     uintptr_t at = 0, globalsAt = 0;
     const struct load_command *command = (const struct load_command *)(header + 1);
     for (uint32_t i = 0; header && i < header->ncmds; i++, command = (const struct load_command *)((const char *)command + command->cmdsize)) {
@@ -97,7 +100,7 @@ static id findDockBar(void) {
     }
     Class barClass = objc_getClass("DockBar");
     if (!at || !barClass || !objc_getClass("DOCKSpacerTile") || !objc_getClass("DOCKFileTile")) return nil;
-    id bar = (__bridge id)*(void **)(at + (uintptr_t)_dyld_get_image_vmaddr_slide(0));
+    id bar = (__bridge id)*(void **)(at + (uintptr_t)DockSlide());
     if (!bar || object_getClass(bar) != barClass) {
         os_log_info(groupsLog(), "groups: the Dock's bar global does not hold a DockBar, left alone");
         return nil;
@@ -112,7 +115,7 @@ static id findDockBar(void) {
                     takes(bar, "moveTileIdenticalTo:toIndex:forReason:", 5, "qQ"), takes(bar, "insertTile:atIndex:forReason:", 5, "qQ"), takes(bar, "removeTileAtIndex:forReason:", 4, nil));
         return nil;
     }
-    id globals = globalsAt ? (__bridge id)*(void **)(globalsAt + (uintptr_t)_dyld_get_image_vmaddr_slide(0)) : nil;
+    id globals = globalsAt ? (__bridge id)*(void **)(globalsAt + (uintptr_t)DockSlide()) : nil;
     if (globals && [NSStringFromClass(object_getClass(globals)) hasPrefix:@"DockCore."] && takes(globals, "darkDock", 2, nil)) dockGlobals = globals;
     os_log_info(groupsLog(), "groups: the Dock is known, its tiles are grouped (lines %d)", dockGlobals != nil);
     dockBar = bar;
@@ -135,7 +138,7 @@ static void removeTile(id bar, id tile) {
 
 static id fileTile(id bar, id plist) {
     return ((id (*)(id, SEL, id, id, BOOL, id, BOOL, BOOL, BOOL, BOOL, BOOL))objc_msgSend)(((id (*)(Class, SEL))objc_msgSend)(objc_getClass("DOCKFileTile"), sel_registerName("alloc")),
-        sel_registerName("initWithDock:plist:isAppHint:GUID:isStatic:differentLocalization:anyStaticsEver:regionCodeChanged:systemHiddenChanged:"), bar, plist, YES, nil, YES, NO, YES, NO, NO);
+        sel_registerName("initWithDock:plist:isAppHint:GUID:isStatic:differentLocalization:anyStaticsEver:regionCodeChanged:systemHiddenChanged:"), bar, plist, YES, nil, NO, NO, NO, NO, NO);
 }
 
 /// The tile of an app the bar has none of, as if it were kept in the Dock; nil when the app is not installed.
@@ -242,6 +245,17 @@ static NSString *displayOf(id bar) {
     return text;
 }
 
+static BOOL isKind(id tile, NSString *name) { return [NSStringFromClass([tile class]) isEqualToString:name]; }
+static BOOL flag(id tile, const char *selector) {
+    SEL sel = sel_registerName(selector);
+    return [tile respondsToSelector:sel] && ((BOOL (*)(id, SEL))objc_msgSend)(tile, sel);
+}
+static NSArray<NSString *> *userKept;         // PaneFlip's list less the apps it holds for a zone; read at each arrangement
+/// A kept tile with no reason to stand: not running, not recent, not one the user keeps (it has a zone elsewhere, or had one).
+static BOOL keptOnly(id tile) {
+    return isKind(tile, @"DOCKFileTile") && !flag(tile, "actingAsProcess") && !flag(tile, "isRecent") && ![userKept containsObject:bundleOf(tile)];
+}
+
 /// The tiles in the order the groups want them, or nil when that cannot be made.
 static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     id bar = state->bar;
@@ -313,17 +327,23 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         [zones addObject:@0];
     }
     if (bar == dockBar) {
+    // An app without a zone that PaneFlip's list keeps and the bar has no tile of (kept in an earlier Dock).
+    for (NSString *bundle in userKept) {
+        if ([foreign containsObject:bundle] || [here containsObject:bundle] || (originals[bundle] && !state->hidden[bundle])) continue;
+        id tile = madeTile(state, bundle);
+        if (tile) { [wanted addObject:tile]; [keepMade addObject:bundle]; [state->hidden removeObjectForKey:bundle]; }
+    }
     // The tile of an app that was only running is nothing once the app has quit.
     for (NSString *bundle in state->hidden.allKeys)
         if ([NSStringFromClass([state->hidden[bundle] class]) isEqualToString:@"DOCKProcessTile"] && ![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) [state->hidden removeObjectForKey:bundle];
     // A tile that comes back without a zone stands first among the others (after the Trash it would be lost).
     for (NSString *bundle in state->hidden.allKeys)
-        if (![foreign containsObject:bundle]) { showTile(state->hidden[bundle], YES); [wanted addObject:state->hidden[bundle]]; [state->hidden removeObjectForKey:bundle]; }
+        if (![foreign containsObject:bundle] && !keptOnly(state->hidden[bundle])) { showTile(state->hidden[bundle], YES); [wanted addObject:state->hidden[bundle]]; [state->hidden removeObjectForKey:bundle]; }
     for (id tile in current) {
         if ([wanted indexOfObjectIdenticalTo:tile] != NSNotFound || [extras containsObject:tile]) continue;
         NSString *bundle = bundleOf(tile);
         // Finder's tile is the bar's first and stays.
-        if (bundle && [foreign containsObject:bundle] && ![NSStringFromClass([tile class]) isEqualToString:@"DOCKDesktopTile"]) {
+        if (bundle && ([foreign containsObject:bundle] || keptOnly(tile)) && !isKind(tile, @"DOCKDesktopTile")) {
             state->hidden[bundle] = tile;
             removeTile(bar, tile);
         } else [wanted addObject:tile];
@@ -389,7 +409,7 @@ static void placeTiles(id bar, NSArray *wanted) {
     }
 }
 
-/// Finder's icon is dragged like the others while the groups stand: no bar saves its tiles then, so a moved Finder never reaches the Dock's preferences.
+/// Finder's icon is dragged like the others while the groups stand: the Dock's bar saves into PaneFlip's list only, so a moved Finder never reaches the user's.
 static void freeFinder(id bar, BOOL on) {
     if (!outsideDragAt) return; // the bit's place is known for this Dock build only
     for (id tile in tilesOf(bar))
@@ -690,7 +710,7 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
 static void (*oldInserting)(id, SEL, BOOL);
 static void setInserting(id self, SEL _cmd, BOOL value) {
     uintptr_t from = (uintptr_t)__builtin_return_address(0) & 0x7fffffffff;
-    if (!value && groups.count && outsideDragAt && from == outsideDragAt + (uintptr_t)_dyld_get_image_vmaddr_slide(0)) return;
+    if (!value && groups.count && outsideDragAt && from == outsideDragAt + (uintptr_t)DockSlide()) return;
     oldInserting(self, _cmd, value);
 }
 
@@ -901,10 +921,60 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     oldInsert(self, _cmd, tile, index, why);
 }
 
+/// Makes the running apps' tiles of the Dock's own bar those PaneFlip's list would have, before anything is saved into it: an app of a zone or of the list
+/// gets a kept tile with the Dock's own "Keep in Dock", another kept one gets its process tile with "Remove from Dock" (the Dock built its bar from the
+/// user's list before the payload came). Once for a new Dock, then only for apps that join or leave a zone, so the user's own Keep and Remove stand.
+/// The Dock does both on the main queue later, so this returns YES for the arrangement to come after them.
+static BOOL keepZonedApps(NSSet<NSString *> *zoned) {
+    static NSSet<NSString *> *last;
+    SEL keep = sel_registerName("convertProcessTileToFileTileAsProcess:isRecent:"), drop = sel_registerName("convertFileTileToProcessTile:openIconCache:");
+    if (![dockBar respondsToSelector:keep] || ![dockBar respondsToSelector:drop]) return NO;
+    NSString *display = displayOf(dockBar);
+    NSMutableSet<NSString *> *here = [NSMutableSet set];
+    for (NSArray *entry in groups) if ([entry[3] isEqualToString:display]) [here addObject:entry[2]];
+    NSMutableSet<NSString *> *moved = nil;
+    if (last) {
+        moved = [here mutableCopy];
+        [moved minusSet:last];
+        NSMutableSet *left = [last mutableCopy];
+        [left minusSet:here];
+        [moved unionSet:left];
+    }
+    last = here;
+    NSArray<NSString *> *listed = DockOwnKeptApps();
+    BOOL changed = NO;
+    for (id tile in [tilesOf(dockBar) copy]) {
+        NSString *bundle = bundleOf(tile);
+        if (!bundle || (moved && ![moved containsObject:bundle])) continue;
+        // An app of a zone of another display is kept out of this bar (`keptOut`), so it is not given a kept tile here.
+        BOOL wanted = [here containsObject:bundle] || (![zoned containsObject:bundle] && [listed containsObject:bundle]);
+        if (isKind(tile, @"DOCKProcessTile") && wanted) {
+            os_log_info(groupsLog(), "groups: %{public}@ kept in the Dock", bundle);
+            ((void (*)(id, SEL, id, BOOL))objc_msgSend)(dockBar, keep, tile, NO);
+        } else if (isKind(tile, @"DOCKFileTile") && !wanted && flag(tile, "actingAsProcess")) {
+            os_log_info(groupsLog(), "groups: %{public}@ removed from the Dock", bundle);
+            ((void (*)(id, SEL, id, BOOL))objc_msgSend)(dockBar, drop, tile, YES);
+        } else continue;
+        changed = YES;
+    }
+    if (changed) dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); });
+    return changed;
+}
+
 static void arrange(PaneFlipBarGroups *state) {
     id bar = state->bar;
     if (!groups.count) { putBack(state); return; }
     if (state->failures >= 3) return;
+    if (bar == dockBar) {
+        NSMutableSet<NSString *> *zoned = [NSMutableSet set];
+        for (NSArray *entry in groups) if (![entry[2] isEqualToString:@"-"]) [zoned addObject:entry[2]];
+        DockOwnKeptOpen(YES);
+        DockOwnZonedNow(zoned);
+        if (keepZonedApps(zoned)) return;
+        NSMutableArray<NSString *> *kept = [DockOwnKeptApps() mutableCopy];
+        [kept removeObjectsInArray:zoned.allObjects];
+        userKept = kept;
+    }
     NSArray *before = [tilesOf(bar) copy];
     if (!state->original) state->original = before;
     freeFinder(bar, YES);
@@ -918,6 +988,8 @@ static void arrange(PaneFlipBarGroups *state) {
     placeTiles(bar, wanted);
     layOut(bar, before);
     drawLines(state);
+    // Into PaneFlip's list (the call does nothing for a second bar, or without the redirection).
+    if (bar == dockBar) send0(bar, "makeDirty");
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 700 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ @try { drawLines(state); } @catch (id exception) {} });
     if (!standsAs(bar, wanted)) {
         state->failures++;
@@ -974,6 +1046,7 @@ static void addState(id bar) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("updateWithContext:showDockWindow:transaction:"));
         if (method) oldUpdate = (void *)method_setImplementation(method, (IMP)update);
     }
+    watchTileMenus();
     for (PaneFlipBarGroups *state in states) if (state->bar == bar) return;
     PaneFlipBarGroups *state = [PaneFlipBarGroups new];
     state->bar = bar;
@@ -1006,7 +1079,7 @@ static void arrangeNow(void) {
     @try {
         id bar = findDockBar();
         if (!bar) return;
-        if (groups.count && !DockBarsStopSaving(barAt, writeGateAt)) return;
+        if (groups.count && !(DockBarsStopSaving(barAt, writeGateAt) && DockOwnKeptRedirect())) return;
         addState(bar);
         if (groups.count) for (id second in DockSecondBars(barAt, writeGateAt)) addState(second);
     } @catch (id exception) { os_log_error(groupsLog(), "groups: bars threw %{public}@", exception); }
@@ -1358,6 +1431,84 @@ static void dressHeads(PaneFlipBarGroups *state) {
     }
 }
 
+/// A tile's menu is a MenuGroup (a Swift object) of MenuItems, each with the command number of the DockMenus.plist template. A zoned app's Options submenu offers
+/// "Keep in Dock" and "Remove from Dock" as if its tile were an ordinary Dock icon: the two are taken out of the group, so the submenu never shows them.
+static const int keepInDock = 1002, removeFromDock = 1004, optionsCommand = 10000;
+/// The items of a MenuGroup: at +16 a Swift array (count at +16 of its storage, elements from +32, one word each, the top bit set for a MenuGroup);
+/// a MenuItem's command is the number at +44 and its submenu at +72. From this Dock build, as the rest of the file.
+/// Every address is read through the kernel first: a pointer that is not a real object leaves the menu as it is, never a crash.
+static BOOL readWord(uintptr_t address, uintptr_t *word) {
+    vm_size_t size = 0;
+    if (address < 0x1000) return NO;
+    return vm_read_overwrite(mach_task_self(), (vm_address_t)address, sizeof *word, (vm_address_t)word, &size) == KERN_SUCCESS && size == sizeof *word;
+}
+static void filterItems(id group) {
+    uintptr_t store = 0, count = 0;
+    if (!readWord((uintptr_t)(__bridge void *)group + 16, &store) || !store) return;
+    if (!readWord(store + 16, &count) || !count || count > 100) return;
+    Class itemClass = objc_getClass("DockCore.MenuItem");
+    uintptr_t kept = 0;
+    uintptr_t options[16];
+    NSUInteger optionCount = 0;
+    for (uintptr_t i = 0; i < count; i++) {
+        uintptr_t word = 0;
+        if (!readWord(store + 32 + i * 8, &word)) continue;
+        __unsafe_unretained id object = (__bridge id)(void *)(word & 0x7FFFFFFFFFFF);
+        uintptr_t isa = 0;
+        if (object && readWord((uintptr_t)(__bridge void *)object, &isa)) {
+            if (object_getClass(object) == itemClass) {
+                uintptr_t fields = 0;
+                int command = readWord((uintptr_t)(__bridge void *)object + 40, &fields) ? (int)(fields >> 32) : 0;
+                if (command == keepInDock || command == removeFromDock) continue;
+                if (command == optionsCommand && optionCount < 16) options[optionCount++] = (uintptr_t)(__bridge void *)object;
+            }
+        }
+        if (kept != i) *(uintptr_t *)(void *)(store + 32 + kept * 8) = word;
+        kept++;
+    }
+    if (kept != count) {
+        *(uintptr_t *)(void *)(store + 16) = kept;
+        os_log_info(groupsLog(), "groups: %lu items of a zoned app's menu hidden", (unsigned long)(count - kept));
+    }
+    // The Options submenu is one level down; nothing deeper is followed, as only these two items are wanted.
+    for (NSUInteger i = 0; i < optionCount; i++) {
+        uintptr_t sub = 0, isa = 0;
+        if (!readWord(options[i] + 72, &sub)) continue;
+        sub &= 0x7FFFFFFFFFFF;
+        if (sub && readWord(sub, &isa)) filterItems((__bridge id)(void *)sub);
+    }
+}
+/// Whether a tile stands for an app of a zone: Finder's menu stays the system's.
+static BOOL tileInAZone(id tile) {
+    NSString *bundle = bundleOf(tile);
+    if (!bundle || [bundle isEqualToString:@"com.apple.finder"]) return NO;
+    for (NSArray *entry in groups) if ([entry[2] isEqualToString:bundle]) return YES;
+    return NO;
+}
+static id (*oldFileTileMenu)(id, SEL, unsigned long);
+static id (*oldProcessTileMenu)(id, SEL, unsigned long);
+static id fileTileMenu(id self, SEL _cmd, unsigned long options) {
+    id menu = oldFileTileMenu(self, _cmd, options);
+    if (groups.count && tileInAZone(self)) @try { filterItems(menu); } @catch (id exception) { os_log_error(groupsLog(), "groups: a zoned app's menu threw %{public}@", exception); }
+    return menu;
+}
+static id processTileMenu(id self, SEL _cmd, unsigned long options) {
+    id menu = oldProcessTileMenu(self, _cmd, options);
+    if (groups.count && tileInAZone(self)) @try { filterItems(menu); } @catch (id exception) { os_log_error(groupsLog(), "groups: a zoned app's menu threw %{public}@", exception); }
+    return menu;
+}
+/// The app tiles' menus, each class's own createMenu: hooked once (the spacer's is another method).
+static void watchTileMenus(void) {
+    if (!oldFileTileMenu) {
+        Method method = class_getInstanceMethod(objc_getClass("DOCKFileTile"), sel_registerName("createMenu:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "@24@0:8Q16")) oldFileTileMenu = (void *)method_setImplementation(method, (IMP)fileTileMenu);
+    }
+    if (!oldProcessTileMenu) {
+        Method method = class_getInstanceMethod(objc_getClass("DOCKProcessTile"), sel_registerName("createMenu:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "@24@0:8Q16")) oldProcessTileMenu = (void *)method_setImplementation(method, (IMP)processTileMenu);
+    }
+}
+
 /// Puts a line in the floor for each spacer. Where the Dock's own line stands tells the line's height and place in the floor.
 static void drawLines(PaneFlipBarGroups *state) {
     id bar = state->bar;
@@ -1459,6 +1610,7 @@ static void unwatchPointer(void) {
 
 /// The Dock writes its tiles' order, our spacers included, into its preferences when it ends: the app's end puts the order it found back first.
 void DockZoneGroupsRevert(void) {
+    DockOwnKeptOpen(NO);
     groups = @[];
     if (hideFinderDot) setFinderDotHidden(NO);
     unwatchPointer();

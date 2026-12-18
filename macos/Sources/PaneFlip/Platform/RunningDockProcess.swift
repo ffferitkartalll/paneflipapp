@@ -1,4 +1,5 @@
 import AppKit
+import OSLog
 
 /// Watches the Dock that is running (or another process of the system, by its bundle identifier: WindowManager), and finds the next one by asking
 /// again every half second while there is none.
@@ -10,8 +11,12 @@ final class RunningDockProcess: DockProcessWatching {
     private var restarted: (() -> Void)?
     private var stopped = false
 
-    init(bundleIdentifier: String = "com.apple.dock") {
+    private let preload: DockPreloadJob?
+
+    /// `preload`: a Dock restarted here starts with it (the app while it runs); without it the Dock is the system's (the watcher).
+    init(bundleIdentifier: String = "com.apple.dock", preload: DockPreloadJob? = nil) {
         self.bundleIdentifier = bundleIdentifier
+        self.preload = preload
     }
 
     deinit {
@@ -46,10 +51,15 @@ final class RunningDockProcess: DockProcessWatching {
         // The payload reads this left behind as a crash while it made its bars, and makes none for two minutes: an end asked for here is no crash.
         try? FileManager.default.removeItem(at: DockPayloadService.defaultOwnerFile.deletingLastPathComponent().appendingPathComponent("second-bar-starting"))
         let domain = "gui/\(getuid())"
+        var job = DockPreloadJob.system
+        do { job = try preload?.write() ?? job } catch {
+            // The Dock then reads the user's lists until the payload is in.
+            Logger(subsystem: "PaneFlip", category: "dockPayload").error("could not write the Dock's job: \(error.localizedDescription, privacy: .public)")
+        }
         guard launchctl(["bootout", "\(domain)/com.apple.Dock.agent"]) else { return }
         // The job may take a moment to be gone, and a Mac left without it has no Dock: asked until it is taken.
         for _ in 0..<50 {
-            if launchctl(["bootstrap", domain, "/System/Library/LaunchAgents/com.apple.Dock.plist"]) { break }
+            if launchctl(["bootstrap", domain, job.path]) { break }
             usleep(200_000)
         }
         _ = launchctl(["kickstart", "\(domain)/com.apple.Dock.agent"])

@@ -5,7 +5,8 @@
 /// (`bar` is its DockBar global, `writeGate` the byte whose bits make it skip saving its tile lists; both before the image's slide).
 NSArray *DockSecondBars(uintptr_t bar, uintptr_t writeGate);
 
-/// From this call on no bar of the Dock saves its tiles (the groups' spacers and copies, a display's part of the tiles): the Dock is restarted when the app ends.
+/// From this call on a second bar never saves its tiles (a display's part of them), and the Dock's own bar saves only into PaneFlip's list (`DockOwnKept`),
+/// not at all without it.
 /// NO when it cannot be made so.
 void DockBarsAim(BOOL force);
 BOOL DockBarsStopSaving(uintptr_t bar, uintptr_t writeGate);

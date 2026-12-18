@@ -110,6 +110,9 @@ final class AppContainer {
                                       apps: layoutApps, cards: island, catalog: apps, installed: FolderInstalledApps(), ignored: { [settings] in Set(settings.values.ignoredApps) })
         engine.add(presenter: launchers)
         // The apps of every zone of the layouts in use side by side in the Dock; each with the number its layout shows in it.
+        let dockProcess = RunningDockProcess(preload: DockPreloadJob(
+            library: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/PaneFlipDockPreload.dylib"),
+            directory: DockPayloadService.defaultOwnerFile.deletingLastPathComponent()))
         let dockGroups = DockZoneGroupsService(memory: memory, zones: { [repository, unowned engine] in
             engine.lastScreens.sorted { $0.cocoaFrame.minX < $1.cocoaFrame.minX }.flatMap { screen in
                 let display = String(screen.key.prefix { $0 != "|" })
@@ -118,7 +121,7 @@ final class AppContainer {
             }
         }, grouping: DockZoneGrouper(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent()),
            displays: { [screens] in Set(screens.screens().map { String($0.key.prefix { $0 != "|" }) }) },
-           restartDock: { DispatchQueue.global(qos: .userInitiated).async { RunningDockProcess().restartDock() } },
+           restartDock: { DispatchQueue.global(qos: .userInitiated).async { dockProcess.restartDock() } },
            place: { [layoutApps] drop, from, to, zones in layoutApps.place(app: drop.bundleID, from: from, to: to, after: drop.after, inZones: zones) },
            open: { [zoneWindows] in zoneWindows.toggleReaching(zone: $0) },
            openAll: { layoutMissionControl.toggle() })
@@ -295,7 +298,7 @@ final class AppContainer {
         let mover = WindowMover(windows: windows, background: { DispatchQueue.global(qos: .userInteractive).async(execute: $0) })
         // The payload goes into the Dock once the app starts (the system's protection is off then). It clears its warps by itself when this process ends (and the watcher then restarts the Dock and WindowManager); a new Dock is found and
         // gets the payload again, a new WindowManager the loader's changes.
-        let payload = DockPayloadService(installer: ProcessDockPayloadInstaller(), dock: RunningDockProcess(),
+        let payload = DockPayloadService(installer: ProcessDockPayloadInstaller(), dock: dockProcess,
                                          windowManager: RunningDockProcess(bundleIdentifier: "com.apple.WindowManager"),
                                          owner: DockPayloadOwner(processIdentifier: ProcessInfo.processInfo.processIdentifier,
                                                                  executable: Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""),
@@ -368,6 +371,8 @@ final class AppContainer {
             let watcher: RestoreWatching = RestoreWatcherLink()   // before anything of the system is changed
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in watcher.send(homes()) }
             payload.start()
+            // The Dock that runs has read the user's lists: another one, which reads PaneFlip's from the start.
+            DispatchQueue.global(qos: .userInitiated).async { dockProcess.restartDock() }
             Self.followTrackpadMethod(settings: settings, payload: payload, gesture: gesture, zoneWindows: zoneWindows)
             navigation.isUnlocked = true
             menuBar.install()

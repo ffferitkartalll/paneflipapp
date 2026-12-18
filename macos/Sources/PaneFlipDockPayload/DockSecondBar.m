@@ -1,5 +1,7 @@
 // Runs inside the Dock. See DockSecondBar.h. A bar made here cannot be unmade: it ends with the Dock, which the app restarts when it ends.
 #import "DockSecondBar.h"
+#import "DockImage.h"
+#import "DockOwnKept.h"
 #import <AppKit/AppKit.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -190,10 +192,13 @@ static uintptr_t enter(id self, SEL _cmd, uintptr_t event, uintptr_t context) {
 }
 
 // No bar saves its tiles while there are several: the preference keys are the session's, and each bar holds only its own display's list.
-static void noWrite(id self, SEL _cmd) {}
+// The Dock's own bar saves once its kept apps go to PaneFlip's list; a second bar never does.
+static BOOL saves(id bar) { return DockOwnKeptRedirected() && (__bridge void *)bar == home; }
+static void (*oldMakeDirty)(id, SEL);
+static void makeDirty(id self, SEL _cmd) { if (saves(self)) oldMakeDirty(self, _cmd); }
 static void (*oldTerminate)(id, SEL);
 static void terminate(id self, SEL _cmd) {
-    *gate |= 0x1f;
+    if (!saves(self)) *gate |= 0x1f;
     oldTerminate(self, _cmd);
 }
 
@@ -249,7 +254,7 @@ static id make(id mainBar, CGDirectDisplayID display) {
 
 BOOL DockBarsStopSaving(uintptr_t barAt, uintptr_t gateAt) {
     if (oldTerminate) return YES;
-    intptr_t slide = _dyld_get_image_vmaddr_slide(0);
+    intptr_t slide = DockSlide();
     global = (void **)(barAt + slide);
     gate = (uint8_t *)(gateAt + slide);
     id mainBar = (__bridge id)(home = *global);
@@ -257,7 +262,8 @@ BOOL DockBarsStopSaving(uintptr_t barAt, uintptr_t gateAt) {
     Class barClass = object_getClass(mainBar);
     if (!class_getInstanceMethod(barClass, sel_registerName("makeDirty"))) return NO;
     oldTerminate = (void *)replace(barClass, "terminate", (IMP)terminate);
-    return oldTerminate && replace(barClass, "makeDirty", (IMP)noWrite);
+    oldMakeDirty = oldTerminate ? (void *)replace(barClass, "makeDirty", (IMP)makeDirty) : NULL;
+    return oldMakeDirty != NULL;
 }
 
 NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
