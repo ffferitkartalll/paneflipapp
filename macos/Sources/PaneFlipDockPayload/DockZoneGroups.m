@@ -1329,28 +1329,31 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 }
 /// One line and number for each of these tiles. A tile keeps the ones it has; a change of what is in sight is a fade.
 - (void)follow:(NSArray<CALayer *> *)tiles numbers:(NSArray<NSString *> *)numbers veils:(NSArray<NSNumber *> *)veils {
-    NSArray<CALayer *> *oldLines, *oldTexts;
+    NSArray<CALayer *> *oldTiles, *oldLines, *oldTexts;
+    // Under the lock only the lists are read and changed. The layers are made and touched outside it: the animation thread takes this lock while the Dock holds a layer's lock (a tile's position changes there), so no thread may want a layer's lock while holding this one.
+    @synchronized (self) {
+        oldTiles = [self.tileLayers copy];
+        oldLines = [self.lines copy];
+        oldTexts = [self.texts copy];
+    }
     NSMutableArray<CALayer *> *lines = [NSMutableArray array];
     NSMutableArray<CATextLayer *> *texts = [NSMutableArray array];
     BOOL added = NO;
-    // Under the lock only the lists change. The layers are touched outside it: the animation thread takes this lock while the Dock holds a layer's lock (a tile's position changes there), so the main thread must never want a layer's lock while holding this one.
+    for (CALayer *tile in tiles) {
+        NSUInteger had = [oldTiles indexOfObjectIdenticalTo:tile];
+        if (had != NSNotFound) { [lines addObject:oldLines[had]]; [texts addObject:oldTexts[had]]; continue; }
+        CALayer *line = [CALayer layer];
+        line.opacity = 0;
+        [lines addObject:line];
+        CATextLayer *text = [CATextLayer layer];
+        text.opacity = 0;
+        text.font = (__bridge CFTypeRef)[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
+        text.alignmentMode = kCAAlignmentCenter;
+        text.contentsScale = self.textScale;
+        [texts addObject:text];
+        added = YES;
+    }
     @synchronized (self) {
-        oldLines = [self.lines copy];
-        oldTexts = [self.texts copy];
-        for (CALayer *tile in tiles) {
-            NSUInteger had = [self.tileLayers indexOfObjectIdenticalTo:tile];
-            if (had != NSNotFound) { [lines addObject:self.lines[had]]; [texts addObject:self.texts[had]]; continue; }
-            CALayer *line = [CALayer layer];
-            line.opacity = 0;
-            [lines addObject:line];
-            CATextLayer *text = [CATextLayer layer];
-            text.opacity = 0;
-            text.font = (__bridge CFTypeRef)[NSFont systemFontOfSize:12 weight:NSFontWeightSemibold];
-            text.alignmentMode = kCAAlignmentCenter;
-            text.contentsScale = self.textScale;
-            [texts addObject:text];
-            added = YES;
-        }
         [self.tileLayers setArray:tiles];
         [self.lines setArray:lines];
         [self.texts setArray:texts];
@@ -1418,16 +1421,19 @@ static void labelUpdate(id self, SEL _cmd) {
     CALayer *label = self, *layer = layerOfTile(tile);
     for (PaneFlipBarGroups *state in states) {
         PaneFlipLineFollower *follower = state->follower;
+        CATextLayer *text = nil;
         @synchronized (follower) {
             NSUInteger at = follower ? [follower.tileLayers indexOfObjectIdenticalTo:layer] : NSNotFound;
-            if (at == NSNotFound) continue;
-            CGFloat middle = [follower.floor convertPoint:follower.texts[at].position toLayer:label.superlayer].x;
-            CGRect frame = label.frame;
-            // The Dock draws a name's arrow a point right of the middle of an even width, half a point of an odd one.
-            frame.origin.x = floor(middle - frame.size.width / 2) - !((long)frame.size.width & 1);
-            label.frame = frame;
-            return;
+            if (at != NSNotFound) text = follower.texts[at];
         }
+        if (!text) continue;
+        // Outside the follower's lock: the animation thread takes it while the Dock holds a layer's lock (see follow:).
+        CGFloat middle = [follower.floor convertPoint:text.position toLayer:label.superlayer].x;
+        CGRect frame = label.frame;
+        // The Dock draws a name's arrow a point right of the middle of an even width, half a point of an odd one.
+        frame.origin.x = floor(middle - frame.size.width / 2) - !((long)frame.size.width & 1);
+        label.frame = frame;
+        return;
     }
 }
 /// A zone's head, and the one before the tiles without a zone, have no menu (a press would offer to take them out of the Dock) and have a name, which the Dock shows over it as it shows an app's.
