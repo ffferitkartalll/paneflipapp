@@ -9,6 +9,7 @@
 #import "DockHeadCentre.h"
 #import "DockRoomWidth.h"
 #import "DockFinderDrag.h"
+#import "DockParkedTile.h"
 #import "DockSecondBar.h"
 #import <objc/message.h>
 #import <AppKit/AppKit.h>
@@ -277,7 +278,9 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     for (id extra in state->made.allValues) [extras addObject:extra];
     for (id tile in current) {
         NSString *bundle = bundleOf(tile);
-        if (bundle && ![extras containsObject:tile]) originals[bundle] = tile;
+        if (!bundle || [extras containsObject:tile]) continue;
+        originals[bundle] = tile;
+        DockParkedTileStanding(state->hidden, bundle, tile);
     }
     NSMutableArray *spacers = [NSMutableArray array];
     NSMutableArray<NSString *> *numbers = [NSMutableArray array];
@@ -307,7 +310,8 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         }
         zone = [entry[0] integerValue];
         [wanted addObject:tile];
-        if (state->hidden[bundle]) { showTile(state->hidden[bundle], YES); [state->hidden removeObjectForKey:bundle]; }
+        id parked = DockParkedTileTaken(state->hidden, bundle, tile);
+        if (parked) showTile(parked, YES);
         if ([entry[1] boolValue]) [keep addObject:key];
     }
     if (bar != dockBar) {
