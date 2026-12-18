@@ -49,6 +49,12 @@ targets:
         codeSign: false
         copy:
           destination: executables
+      - target: PaneFlipDockPreload
+        link: false
+        embed: true
+        codeSign: false
+        copy:
+          destination: executables
     settings:
       base:
         PRODUCT_NAME: PaneFlip
@@ -148,6 +154,27 @@ targets:
         ENABLE_HARDENED_RUNTIME: NO
         OTHER_LDFLAGS: "-framework AppKit -framework CoreGraphics"
 
+  # Inserted into a Dock as it starts: its lists are PaneFlip's from the first read.
+  PaneFlipDockPreload:
+    type: library.dynamic
+    platform: macOS
+    sources:
+      - path: Sources/PaneFlipDockPreload
+      - path: Sources/PaneFlipDockPayload/DockOwnKept.m
+      - path: Sources/PaneFlipDockPayload/DockOwnKeptEntries.m
+    settings:
+      base:
+        PRODUCT_NAME: PaneFlipDockPreload
+        EXECUTABLE_PREFIX: ""
+        ARCHS: arm64e
+        ONLY_ACTIVE_ARCH: NO
+        CLANG_ENABLE_OBJC_ARC: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "PaneFlip Local Development"
+        ENABLE_HARDENED_RUNTIME: NO
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipDockPayload
+        OTHER_LDFLAGS: "-framework Foundation"
+
   # Logic tests of the app layer. The app is not launched: the tests compile the services and the ports they use
   # directly and drive them with fakes (Tests/PaneFlipTests/Fakes).
   PaneFlipTests:
@@ -159,6 +186,7 @@ targets:
       - path: Tests/PaneFlipTests
       - path: Sources/PaneFlip/Stacks
       - path: Sources/PaneFlip/Platform/ArrivalHolding.swift
+      - path: Sources/PaneFlip/Platform/DockPreloadJob.swift
       - path: Sources/PaneFlip/Platform/WindowReopenWatching.swift
       - path: Sources/PaneFlip/Platform/WindowSystem.swift
       - path: Sources/PaneFlip/Platform/WindowRef.swift
@@ -285,6 +313,7 @@ targets:
       - path: Sources/PaneFlip/Platform/CGEventFlags+Chord.swift
       - path: Sources/PaneFlip/Platform/CapsLockKeyState.swift
       - path: Sources/PaneFlip/Settings/SettingsContentKeeper.swift
+      - path: Sources/PaneFlipDockPayload/DockOwnKeptEntries.m
     dependencies:
       - package: PaneFlip
         product: PaneFlipCore
