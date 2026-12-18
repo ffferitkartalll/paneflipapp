@@ -315,7 +315,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         for (id tile in current) {
             if ([wanted indexOfObjectIdenticalTo:tile] != NSNotFound || [extras containsObject:tile]) continue;
             NSString *bundle = bundleOf(tile);
-            if (bundle && ![here containsObject:bundle]) state->hidden[bundle] = tile;
+            if (bundle && ![here containsObject:bundle] && !(bar != dockBar && isKind(tile, @"DOCKProcessTile"))) state->hidden[bundle] = tile;
             removeTile(bar, tile);
         }
     } else if (wanted.count) {   // the other tiles after the groups, as they stand
@@ -498,7 +498,11 @@ static void markRunning(id bar) {
             changed = YES;
         }
     }
-    if (changed) ((void (*)(id, SEL))objc_msgSend)(bar, sel_registerName("modeChangedFromHiddenToNormal"));
+    if (changed) {
+        ((void (*)(id, SEL))objc_msgSend)(bar, sel_registerName("modeChangedFromHiddenToNormal"));
+        // A second bar's animation thread is not woken by that call, and the dot would stay on screen until the pointer came.
+        ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup"));
+    }
 }
 
 static void arrangeNow(void);
@@ -811,7 +815,8 @@ static BOOL keptOut(id bar, id tile) {
     if (!bundle || here || !groups.count || (bar == dockBar && !foreign)) return NO;
     for (PaneFlipBarGroups *state in states) {
         if (state->bar != bar) continue;
-        if (!state->hidden[bundle]) state->hidden[bundle] = tile;
+        // A process tile is the Dock's to end (a second bar keeps a stale one): it is not parked for a zone to take up later.
+        if (!state->hidden[bundle] && !(bar != dockBar && isKind(tile, @"DOCKProcessTile"))) state->hidden[bundle] = tile;
         showTile(tile, NO);
         return YES;
     }
@@ -910,6 +915,17 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
         DockBarsDragFrom(self);
         dispatch_async(dispatch_get_main_queue(), ^{ dragBegan(); });
     }
+    // A second bar's tile of one of its display's zone apps is the kept-like tile the arrangement makes: the Dock's process tile is not let in at all,
+    // as even one taken out right after makes the bar open a place for it. On the Dock's own bar the arrangement turns it into that tile.
+    if (why != reason && self != dockBar && isKind(tile, @"DOCKProcessTile")) {
+        NSString *bundle = bundleOf(tile), *display = displayOf(self);
+        for (NSArray *entry in groups)
+            if ([entry[2] isEqualToString:bundle] && [entry[3] isEqualToString:display]) {
+                showTile(tile, NO);
+                dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); });
+                return;
+            }
+    }
     if (why != reason && NSThread.isMainThread && keptOut(self, tile)) {
         // The app has started: a second bar's running dot comes with an arrangement.
         dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); });
@@ -919,6 +935,12 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     long long count = (long long)tilesOf(self).count;
     if (index < 0 || index > count) index = count;
     oldInsert(self, _cmd, tile, index, why);
+    // A zone's app never stands as the Dock's process tile: the arrangement turns it into its kept-like tile.
+    if (why != reason && isKind(tile, @"DOCKProcessTile")) {
+        NSString *bundle = bundleOf(tile);
+        for (NSArray *entry in groups)
+            if ([entry[2] isEqualToString:bundle]) { dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); }); break; }
+    }
 }
 
 /// Makes the running apps' tiles of the Dock's own bar those PaneFlip's list would have, before anything is saved into it: an app of a zone or of the list
@@ -945,9 +967,11 @@ static BOOL keepZonedApps(NSSet<NSString *> *zoned) {
     BOOL changed = NO;
     for (id tile in [tilesOf(dockBar) copy]) {
         NSString *bundle = bundleOf(tile);
-        if (!bundle || (moved && ![moved containsObject:bundle])) continue;
-        // An app of a zone of another display is kept out of this bar (`keptOut`), so it is not given a kept tile here.
-        BOOL wanted = [here containsObject:bundle] || (![zoned containsObject:bundle] && [listed containsObject:bundle]);
+        // An app of a zone is always seen to, wherever it is zoned; the others only as they join or leave a zone, so the user's own Keep and Remove stand.
+        if (!bundle || (moved && ![moved containsObject:bundle] && ![zoned containsObject:bundle])) continue;
+        // An app of a zone keeps its kept tile on every bar, also on a display it has no zone on (the arrangement keeps it out of that bar): every
+        // bar makes its tiles from this list, and a tile that lasts while the app runs and after it ends is what a second bar has none of otherwise.
+        BOOL wanted = [zoned containsObject:bundle] || [listed containsObject:bundle];
         if (isKind(tile, @"DOCKProcessTile") && wanted) {
             os_log_info(groupsLog(), "groups: %{public}@ kept in the Dock", bundle);
             ((void (*)(id, SEL, id, BOOL))objc_msgSend)(dockBar, keep, tile, NO);
