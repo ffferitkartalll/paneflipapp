@@ -215,7 +215,7 @@ swift test
 
 The app is an agent app (menu bar only, no Dock icon). The first launch asks for the Accessibility permission.
 
-- [`macos/ARCHITECTURE.md`](macos/ARCHITECTURE.md): layers, folders, responsibilities.
+- [`macos/ARCHITECTURE.md`](macos/ARCHITECTURE.md): layers, folders, responsibilities; the file-by-file tree is in [`ARCHITECTURE-LAYOUT.md`](macos/ARCHITECTURE-LAYOUT.md).
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): how changes are made.
 
 ## Good to know

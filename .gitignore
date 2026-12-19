@@ -15,8 +15,7 @@ xcuserdata/
 # Your own bundle identifier (copy Config/Local.xcconfig.example)
 macos/Config/Local.xcconfig
 
-# Working rules and notes kept on the owner's machine only
-CLAUDE.md
+# Local assistant settings and notes
 .claude/
 
 # Editors
