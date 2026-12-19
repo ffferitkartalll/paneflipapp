@@ -181,6 +181,10 @@ static void setSqueeze(float *squeeze, float units) { squeeze[0] = squeeze[1] = 
 /// How wide a head is, in tiles: room for the button with the same gaps as between a picture and the line. The Dock sets its small spacer to half a tile in every `update`, through the tile's `_squeeze` (three floats: now, from, to).
 static const CGFloat headUnits = 0.86;
 static char headKey;
+/// A second bar's last tile, of no width. The Dock takes a bar's width from where its last tile is on its way, so that tile has to be one that stays: the Dock's own
+/// bar has the Trash. Without it a head or room put in or taken out at the end makes the background shrink to the new tile's old place and grow from there.
+static char tailKey;
+static id tailOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -1"]; }
 static void (*oldSpacerUpdate)(id, SEL);
 static void spacerUpdate(id self, SEL _cmd) {
     static IMP tileUpdate;
@@ -188,7 +192,7 @@ static void spacerUpdate(id self, SEL _cmd) {
     dispatch_once(&once, ^{ tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd); });
     float *squeeze = objc_getAssociatedObject(self, &headKey) ? squeezeOf(self) : NULL;
     if (!squeeze) return oldSpacerUpdate(self, _cmd);
-    setSqueeze(squeeze, headUnits);
+    setSqueeze(squeeze, objc_getAssociatedObject(self, &tailKey) ? 0 : headUnits);
     // Past the spacer's own update, which would set the half.
     ((void (*)(id, SEL))tileUpdate)(self, _cmd);
 }
@@ -279,6 +283,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     for (id extra in state->copies.allValues) [extras addObject:extra];
     for (id extra in state->spacers) [extras addObject:extra];
     for (id extra in state->made.allValues) [extras addObject:extra];
+    if (tailOf(state)) [extras addObject:tailOf(state)];
     for (id tile in current) {
         NSString *bundle = bundleOf(tile);
         if (!bundle || [extras containsObject:tile]) continue;
@@ -325,6 +330,10 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
             if (bundle && ![here containsObject:bundle] && !(bar != dockBar && isKind(tile, @"DOCKProcessTile"))) state->hidden[bundle] = tile;
             removeTile(bar, tile);
         }
+        id tail = spacerFor(state, @-1, NO);
+        if (!tail) return nil;
+        objc_setAssociatedObject(tail, &tailKey, @YES, OBJC_ASSOCIATION_RETAIN);
+        [wanted addObject:tail];
     } else if (wanted.count) {   // the other tiles after the groups, as they stand
         id spacer = spacerFor(state, @0, NO);
         if (!spacer) return nil;
@@ -389,6 +398,7 @@ static void takeBackExtras(PaneFlipBarGroups *state) {
     removeLines(state);
     for (id tile in state->copies.allValues) removeTile(state->bar, tile);
     for (id tile in [state->spacers arrayByAddingObjectsFromArray:state->rooms]) removeTile(state->bar, tile);
+    if (tailOf(state)) removeTile(state->bar, tailOf(state));
     @synchronized (state) { [state->rooms removeAllObjects]; }
     for (NSString *bundle in state->made)
         if (![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) removeTile(state->bar, state->made[bundle]);
@@ -919,6 +929,8 @@ static void dragBegan(void) {
                 NSUInteger k = 0;
                 while (k < state->zones.count && state->zones[k].integerValue && state->zones[k].integerValue < [entry[0] integerValue]) k++;
                 NSUInteger at = k < state->zones.count ? [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]] : tilesOf(bar).count;
+                // Nothing goes after a second bar's tail.
+                if (k == state->zones.count && tailOf(state) && [tilesOf(bar) lastObject] == tailOf(state)) at--;
                 id spacer = at == NSNotFound ? nil : spacerFor(state, entry[0], NO);
                 if (!spacer) continue;
                 @synchronized (state) { [state->spacers insertObject:spacer atIndex:k]; }
@@ -1010,6 +1022,9 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     // A second bar has no separator, so the Dock asks for a place (NSNotFound) that its own call traps on.
     long long count = (long long)tilesOf(self).count;
     if (index < 0 || index > count) index = count;
+    // Nor does a tile the Dock puts in itself (the place a dragged icon opens).
+    PaneFlipBarGroups *into = why != reason && self != dockBar ? stateOf(self) : nil;
+    if (into && index == count && count && tilesOf(self).lastObject == tailOf(into)) index--;
     oldInsert(self, _cmd, tile, index, why);
     if (returning) {
         // The tile is let in with its layer still at its place and the flight's first frame comes later: it would show there for that moment.
