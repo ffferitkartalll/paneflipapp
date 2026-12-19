@@ -30,7 +30,7 @@ Read [`macos/ARCHITECTURE.md`](macos/ARCHITECTURE.md) first: it is the map. In s
   the adapter in its own file; dependencies come through initializers and are wired only in `AppContainer`.
 - No global state and no singletons.
 - Every text the user sees is in `Localizable.xcstrings` (English), and the catalog holds exactly the keys the
-  build extracts. Do not edit other languages by hand there; they come from Crowdin.
+  build extracts.
 - Every call into another app's windows is cheap and bounded; timers do not rebuild system window lists when
   nothing changed.
 - No names of other applications in code, comments, tests or docs (the bundle identifiers in `AppGlyphs.json` are

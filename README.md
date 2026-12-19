@@ -8,7 +8,6 @@
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/ffferitkartalll/paneflipapp?color=4c1" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/macOS-27-4c1" alt="macOS 27">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4c1" alt="MIT license"></a>
-  <a href="https://crowdin.com/project/paneflipapp"><img src="https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fbadges.crowdin.net%2Fpaneflipapp%2Flocalized.svg&query=%2F%2F*%5Blocal-name()%3D'text'%5D%5B4%5D&label=localized&color=4c1" alt="Share of the texts translated in Crowdin"></a>
 </p>
 
 <p align="center">
@@ -229,10 +228,8 @@ The app is an agent app (menu bar only, no Dock icon). The first launch asks for
 ## Translations
 
 The app's texts are in `macos/Sources/PaneFlip/Resources/Localizable.xcstrings`, and a language is added by
-translating that catalog: no code changes. Translations are made in the public Crowdin project
-**[PaneFlip on Crowdin](https://crowdin.com/project/paneflipapp)**: pick your language (or ask for a new one),
-translate there, and Crowdin sends a pull request with the result. You can also edit the catalog directly in a
-pull request. A language appears in `Settings ▸ General ▸ Language` as soon as the catalog has it.
+translating that catalog: no code changes. Edit the catalog in a pull request. A language
+appears in `Settings ▸ General ▸ Language` as soon as the catalog has it.
 
 ## Contributing and security
 
