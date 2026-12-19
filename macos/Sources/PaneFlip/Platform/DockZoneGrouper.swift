@@ -15,9 +15,10 @@ final class DockZoneGrouper: DockZoneGrouping {
 
     init(folder: URL) {
         file = folder.appendingPathComponent("groups")
-        // The names the Dock shows over a zone's number and over the line after the groups: the payload has no strings of its own.
+        // The names the Dock shows over a zone's number, over the line after the groups and under a zone's icon dragged out of it: the payload has no strings of its own.
         try? String(localized: "Show the open windows in this zone").write(to: folder.appendingPathComponent("label"), atomically: true, encoding: .utf8)
         try? String(localized: "Show open windows in all zones").write(to: folder.appendingPathComponent("label-all"), atomically: true, encoding: .utf8)
+        try? String(localized: "Send back to its zone").write(to: folder.appendingPathComponent("label-back"), atomically: true, encoding: .utf8)
         let dropFile = folder.appendingPathComponent("drop")
         notify_register_dispatch("dev.paneflip.dockPayload.drop", &token, .main) { [weak self] _ in
             guard let drop = (try? String(contentsOf: dropFile, encoding: .utf8)).flatMap(DockZoneDrop.init(text:)) else { return }

@@ -20,6 +20,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     MACOSX_DEPLOYMENT_TARGET: "27.0"
+    # No target has App Intents: the metadata step says so as a warning on every build.
+    LM_FILTER_WARNINGS: YES
 
 targets:
   PaneFlip:

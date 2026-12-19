@@ -208,6 +208,9 @@ static id spacerFor(PaneFlipBarGroups *state, NSNumber *zone, BOOL room) {
     }
     spacer = ((id (*)(id, SEL, id))objc_msgSend)(((id (*)(Class, SEL))objc_msgSend)(objc_getClass("DOCKSpacerTile"), sel_registerName("alloc")), sel_registerName("initWithDock:"), state->bar);
     if (!spacer) return nil;
+    // A zone's line and number stay where they are. `canBeDragged` is the seventh of the bit fields that share this byte, the bit the Dock's own undraggable tiles clear.
+    Ivar drags = class_getInstanceVariable(object_getClass(spacer), "_canBeDragged");
+    if (drags) *((uint8_t *)(__bridge void *)spacer + ivar_getOffset(drags)) &= ~0x40;
     if (!room) {
         if (!oldSpacerUpdate) {
             Method method = class_getInstanceMethod(objc_getClass("DOCKSpacerTile"), sel_registerName("update"));
@@ -595,8 +598,15 @@ static NSInteger zoneAtDropPoint(PaneFlipBarGroups *state, CGPoint screenPoint, 
 static id leftBar;
 static NSInteger leftZone;
 static NSString *leftAfter;
+/// Until the empty zones' heads stand, a bar keeps the place of the icon that left it: the Dock closing it while the heads go in throws the tiles about.
+static const CFTimeInterval headsTime = 0.55;
+static CFTimeInterval dragStart;
+static unsigned enters;
+/// The tile before the dragged icon's place when the drag began (nil: it stood first).
+static id placeAfter;
 static void (*oldDragEnter)(id, SEL, void *);
 static void dragEnter(id self, SEL _cmd, void *event) {
+    enters++;
     @synchronized (states) { leftBar = nil; leftAfter = nil; }
     oldDragEnter(self, _cmd, event);
 }
@@ -604,7 +614,18 @@ static void noteLeft(id self);
 static void (*oldDragLeave)(id, SEL, void *);
 static void dragLeave(id self, SEL _cmd, void *event) {
     noteLeft(self);
-    oldDragLeave(self, _cmd, event);
+    CFTimeInterval wait = dragStart + headsTime - CACurrentMediaTime();
+    if (wait <= 0) return oldDragLeave(self, _cmd, event);
+    unsigned entered = enters;
+    typedef struct { BOOL flag; unsigned value; } Leave;
+    __block Leave left = *(Leave *)event;   // the Dock's event is gone by then, and with zeros the place stays open
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(wait * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        // Back in a bar, or the drop has closed the place itself: nothing is left to close.
+        if (entered != enters || !((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock"))) return;
+        DockBarsAs(self, ^{ oldDragLeave(self, _cmd, &left); });
+        // With the pointer at rest the Dock's animation thread may be asleep.
+        ((void (*)(id, SEL))objc_msgSend)(send0(self, "animationThread"), sel_registerName("wakeup"));
+    });
 }
 static void noteLeft(id self) {
     @try {
@@ -641,6 +662,7 @@ static void dropped(id bar, NSString *sourceDisplay, NSInteger source, id tile, 
 }
 /// The Dock's FloatRect stores its two corners rather than origin and size.
 typedef struct { float minX, minY, maxX, maxY; } DockFloatRect;
+
 static void (*oldDrop)(id, SEL, DockFloatRect, id, unsigned, void *);
 static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned position, void *context) {
     // The Dock may deliver a cross-display drop to either the source bar or the bar under the pointer.
@@ -828,6 +850,21 @@ static BOOL keptOut(id bar, id tile) {
 }
 /// How long the Dock takes to make room for tiles, and a head to fade.
 static const int64_t roomTime = 350 * NSEC_PER_MSEC, fadeTime = 180 * NSEC_PER_MSEC;
+/// How long an icon let go takes to fly back to its tile; a tile that moves meanwhile makes it turn on the way.
+static const CFTimeInterval flightTime = 0.8;
+/// The tile of the icon let go outside the Dock, whose flight back is not over yet: the heads and rooms wait for it, so the bar does not move under it.
+static id returningTile;
+static CFTimeInterval returnTime;
+static id rectProperty(id tile) {
+    static Ivar rect;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ Class tileClass = objc_getClass("Tile"); rect = tileClass ? class_getInstanceVariable(tileClass, "_rect") : NULL; });
+    return rect && tile ? object_getIvar(tile, rect) : nil;
+}
+static BOOL rectFlying(id tile) {
+    id property = rectProperty(tile);
+    return property && (*((unsigned char *)(__bridge void *)property + 0x8) & 1);
+}
 /// Once the icon is let go and its drop is taken: the heads of the zones that are still empty go out of sight, and then their room closes.
 static void afterDrag(void) {
     static int waited;
@@ -845,6 +882,12 @@ static void afterDrag(void) {
             return afterDrag();
         }
         waited = 0;
+        if (CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGEventLeftMouseUp) < flightTime) return afterDrag();
+        // The flight starts when the Dock takes the drop, which can be well after the button went up: the bar is not touched while the icon is in the air.
+        if (returningTile) {
+            if (rectFlying(returningTile) && CACurrentMediaTime() < returnTime + 3) return afterDrag();
+            returningTile = nil;
+        }
         for (PaneFlipBarGroups *state in states)
             @try {
                 [state->veiled removeAllObjects];
@@ -913,10 +956,39 @@ static void dragBegan(void) {
         } @catch (id exception) { os_log_error(groupsLog(), "groups: drag threw %{public}@", exception); }
     }
 }
+/// The Dock moves a tile to its new place over time (`_x`: from, now and to, in tiles), and the flight back aims at wherever the tile is on that way: the
+/// returning tile, which stood at another place before the heads went in, is put at its place at once, so it flies straight there.
+static void placeAtOnce(id tile) {
+    static Ivar x;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        x = class_getInstanceVariable(objc_getClass("Tile"), "_x");
+        if (x && !strstr(ivar_getTypeEncoding(x) ?: "", "DockFloatAnimatedProperty")) x = NULL;
+    });
+    char *property = x && tile ? (__bridge void *)object_getIvar(tile, x) : NULL;
+    if (!property) return;
+    float *value = (float *)(property + 0xc);
+    value[0] = value[1] = value[2];
+}
 static void insert(id self, SEL _cmd, id tile, long long index, id why) {
+    // While the heads go in the Dock picks the place anew from tiles that are still on their way: it stays where it was.
+    // An icon let go outside the Dock comes back by its old number, which the heads put in since have made another place's: it would fly there and then on.
+    BOOL returning = self == dragSourceBar && [why isEqual:@"TileMouseDragged() found"];
+    if (self == dragSourceBar) {
+        if (returning || (CACurrentMediaTime() < dragStart + headsTime && [why isEqualToString:@"handleDragging() new dummy"])) {
+            NSUInteger at = placeAfter ? [tilesOf(self) indexOfObjectIdenticalTo:placeAfter] : NSNotFound;
+            // A place the Dock gives is kept when the tile that stood before the icon is gone (never the bar's start, which is another place).
+            long long place = at == NSNotFound ? index : (long long)at + 1;
+            index = place;
+            // The clean-up waits for this flight to end (rectFlying).
+            if (returning) { returningTile = tile; returnTime = CACurrentMediaTime(); }
+        }
+    }
     if ([why isKindOfClass:[NSString class]] && [why isEqualToString:@"TileMouseDragged() dummy tile"]) {
         @synchronized (states) { dragSourceBar = self; }
         DockBarsDragFrom(self);
+        dragStart = CACurrentMediaTime();
+        placeAfter = index ? tilesOf(self)[index - 1] : nil;
         dispatch_async(dispatch_get_main_queue(), ^{ dragBegan(); });
     }
     // A second bar's tile of one of its display's zone apps is the kept-like tile the arrangement makes: the Dock's process tile is not let in at all,
@@ -939,12 +1011,49 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     long long count = (long long)tilesOf(self).count;
     if (index < 0 || index > count) index = count;
     oldInsert(self, _cmd, tile, index, why);
+    if (returning) {
+        // The tile is let in with its layer still at its place and the flight's first frame comes later: it would show there for that moment.
+        if ([tile respondsToSelector:sel_registerName("updateRect")]) ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("updateRect"));
+        placeAtOnce(tile);
+        // The layout that sets the move runs on the Dock's animation thread, in one of the next frames.
+        for (int frame = 0; frame < 6; frame++)
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, frame * 16 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ placeAtOnce(tile); });
+    }
     // A zone's app never stands as the Dock's process tile: the arrangement turns it into its kept-like tile.
     if (why != reason && isKind(tile, @"DOCKProcessTile")) {
         NSString *bundle = bundleOf(tile);
         for (NSArray *entry in groups)
             if ([entry[2] isEqualToString:bundle]) { dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); }); break; }
     }
+}
+
+/// The window that carries a dragged icon outside the Dock writes "Remove" under it, as it is made. A zone's app is not removed by letting it go there: it goes back.
+static BOOL dragsZoned, draggedZoned;
+/// Let go outside the Dock, a zone's icon is not removed (the arrangement would only put it back, from the bar's end): it flies back to its place.
+/// Asked while the button is still down, the answer stays the Dock's, so it shows its label (setString).
+static BOOL (*oldCanRemove)(id, SEL);
+static BOOL canRemove(id self, SEL _cmd) {
+    if (draggedZoned && !CGEventSourceButtonState(kCGEventSourceStateCombinedSessionState, kCGMouseButtonLeft)) return NO;
+    return oldCanRemove(self, _cmd);
+}
+static void (*oldSetString)(id, SEL, id);
+static void setString(id self, SEL _cmd, id string) {
+    if (dragsZoned && [string isEqual:[NSBundle.mainBundle localizedStringForKey:@"Remove" value:nil table:nil]]) {
+        NSString *file = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/label-back"];
+        string = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil] ?: string;
+    }
+    oldSetString(self, _cmd, string);
+}
+typedef struct { double first, second; } Press;
+static id (*oldDragWindow)(id, SEL, CGRect, id, id, Press);
+static id dragWindow(id self, SEL _cmd, CGRect frame, id tile, id other, Press press) {
+    NSString *bundle = bundleOf(tile);
+    draggedZoned = NO;
+    for (NSArray *entry in groups)
+        if ([entry[0] integerValue] && [entry[2] isEqualToString:bundle]) dragsZoned = draggedZoned = YES;
+    self = oldDragWindow(self, _cmd, frame, tile, other, press);
+    dragsZoned = NO;
+    return self;
 }
 
 /// Makes the running apps' tiles of the Dock's own bar those PaneFlip's list would have, before anything is saved into it: an app of a zone or of the list
@@ -1043,6 +1152,14 @@ static void addState(id bar) {
     if (!oldDrop) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("handleDockEventDropInternal:tile:oldPos:context:"));
         if (method && !strcmp(method_getTypeEncoding(method), "v52@0:8{FloatRect=ffff}16@32I40^{?=BI}44")) oldDrop = (void *)method_setImplementation(method, (IMP)drop);
+    }
+    if (!oldDragWindow) {
+        Method made = class_getInstanceMethod(objc_getClass("TileDragWindow"), sel_registerName("initWithFrame:tile:display:press:"));
+        Method text = class_getInstanceMethod(CATextLayer.class, @selector(setString:));
+        if (made && text && !strcmp(method_getTypeEncoding(made), "@80@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16@48@56{DOCKTilePress=dd}64")) {
+            oldSetString = (void *)method_setImplementation(text, (IMP)setString);
+            oldDragWindow = (void *)method_setImplementation(made, (IMP)dragWindow);
+        }
     }
     if (!oldDragLeave) {
         Method enter = class_getInstanceMethod(object_getClass(bar), sel_registerName("handleDockEventDragEnter:"));
@@ -1341,7 +1458,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     BOOL added = NO;
     for (CALayer *tile in tiles) {
         NSUInteger had = [oldTiles indexOfObjectIdenticalTo:tile];
-        if (had != NSNotFound) { [lines addObject:oldLines[had]]; [texts addObject:oldTexts[had]]; continue; }
+        if (had != NSNotFound) { [lines addObject:oldLines[had]]; [texts addObject:(CATextLayer *)oldTexts[had]]; continue; }
         CALayer *line = [CALayer layer];
         line.opacity = 0;
         [lines addObject:line];
@@ -1684,4 +1801,8 @@ void DockZoneGroupsStart(void) {
     readGroups();
     // A Dock that has just started has no tiles yet.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ arrangeNow(); });
+    if (!oldCanRemove) {
+        Method method = class_getInstanceMethod(objc_getClass("DragController"), sel_registerName("internalDragCanRemove"));
+        if (method) oldCanRemove = (void *)method_setImplementation(method, (IMP)canRemove);
+    }
 }
