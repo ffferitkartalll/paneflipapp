@@ -4,6 +4,9 @@ public enum DockZoneGroups {
     /// `zones`: the apps of every zone (bundle identifiers, in the order of the zone's cards), the zones in the order they are numbered. An empty zone keeps its number and has one entry with `emptyZone` for an app: its group is shown only while an icon is dragged. With no app in any zone there is nothing.
     public static let emptyZone = "-"
 
+    /// What the payload tells the app for a click that is not a zone's number: the line after the groups, and the Settings and Quit buttons at the left end of a bar.
+    public static let allZones = -1, settings = -2, quit = -3
+
     public static func entries(zones: [(display: String, label: String, apps: [String])]) -> [DockZoneEntry] {
         var seen: [String: Set<String>] = [:]
         var result: [DockZoneEntry] = []
