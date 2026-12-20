@@ -1506,10 +1506,12 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     if (added) [self dress];
     [CATransaction commit];
     [CATransaction begin]; [CATransaction setAnimationDuration:0.18];
+    BOOL groupBefore = NO;
     for (NSUInteger i = 0; i < tiles.count; i++) {
         BOOL veiled = veils[i].boolValue;
-        // Only the line of the bar's first head is not drawn: a line stands before a head that has another group before it, also while that group's head is out of sight.
-        float line = veiled || i == 0 ? 0 : 1, text = veiled ? 0 : 1;
+        // A line stands before a head that has a shown group before it: the first head's line is not drawn, and it comes and goes with the veiled heads put before it while an icon is dragged.
+        float line = veiled || !groupBefore ? 0 : 1, text = veiled ? 0 : 1;
+        if (!veiled) groupBefore = YES;
         if (lines[i].opacity != line) lines[i].opacity = line;
         if (texts[i].opacity != text) texts[i].opacity = text;
     }
