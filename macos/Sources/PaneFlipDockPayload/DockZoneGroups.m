@@ -31,7 +31,7 @@ static const KnownDock knownDocks[] = {
 static NSString *const reason = @"PaneFlip";
 /// The tile lists are the Dock's UI objects: all of this runs on the main queue.
 static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, display, label], as the app's file says
-@class PaneFlipLineFollower;
+@class PaneFlipLineFollower, PaneFlipToolbar;
 /// What is done to one bar.
 @interface PaneFlipBarGroups : NSObject {
 @public
@@ -47,6 +47,7 @@ static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, d
     NSMutableArray *rooms;                       // while an icon is dragged, the icon-wide place after each empty zone's head
     NSArray *original;                           // the tiles in the order the bar had them before the first arrangement
     PaneFlipLineFollower *follower;
+    PaneFlipToolbar *toolbar;                    // the Settings and Quit buttons over the bar's first tile
     NSHashTable *allowed;                        // a second bar: the only tiles that may stand in it (read from its animation thread)
     int failures;                                // rounds that left the order not as wanted; the bar is left alone after a few until the file changes
 }
@@ -55,7 +56,11 @@ static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, d
 @end
 /// What the button before the tiles without a zone tells the app, in place of a zone's place.
 static const NSInteger allZones = -1;
+/// What a click on one of the two buttons at the bar's left end tells the app, in the same place as a zone's.
+static const NSInteger openSettingsButton = -2, quitButton = -3;
 static void drawLines(PaneFlipBarGroups *state);
+static void drawToolbar(PaneFlipBarGroups *state);
+static void removeToolbar(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
 static void watchPointer(void);
 static void unwatchPointer(void);
@@ -180,11 +185,17 @@ static float *squeezeOf(id tile) {
 static void setSqueeze(float *squeeze, float units) { squeeze[0] = squeeze[1] = squeeze[2] = units; }
 /// How wide a head is, in tiles: room for the button with the same gaps as between a picture and the line. The Dock sets its small spacer to half a tile in every `update`, through the tile's `_squeeze` (three floats: now, from, to).
 static const CGFloat headUnits = 0.86;
+/// How wide the first tile of every bar is, in tiles: the room of the Settings and Quit buttons side by side, each as wide as a zone's button (`headUnits` less 0.38), with a small gap between them and 0.11 of a tile
+/// (where an icon's picture starts) at each side: 0.48 + 0.06 + 0.48 + 0.22.
+static const CGFloat toolUnits = 1.24;
 static char headKey;
+static char toolKey;
 /// A second bar's last tile, of no width. The Dock takes a bar's width from where its last tile is on its way, so that tile has to be one that stays: the Dock's own
 /// bar has the Trash. Without it a head or room put in or taken out at the end makes the background shrink to the new tile's old place and grow from there.
 static char tailKey;
 static id tailOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -1"]; }
+/// The spacer that every bar begins with: the room of the Settings and Quit buttons, which stand over it.
+static id toolOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -2"]; }
 static void (*oldSpacerUpdate)(id, SEL);
 static void spacerUpdate(id self, SEL _cmd) {
     static IMP tileUpdate;
@@ -192,7 +203,7 @@ static void spacerUpdate(id self, SEL _cmd) {
     dispatch_once(&once, ^{ tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd); });
     float *squeeze = objc_getAssociatedObject(self, &headKey) ? squeezeOf(self) : NULL;
     if (!squeeze) return oldSpacerUpdate(self, _cmd);
-    setSqueeze(squeeze, objc_getAssociatedObject(self, &tailKey) ? 0 : headUnits);
+    setSqueeze(squeeze, objc_getAssociatedObject(self, &tailKey) ? 0 : objc_getAssociatedObject(self, &toolKey) ? toolUnits : headUnits);
     // Past the spacer's own update, which would set the half.
     ((void (*)(id, SEL))tileUpdate)(self, _cmd);
 }
@@ -278,12 +289,18 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         else [foreign addObject:entry[2]];
     [foreign minusSet:here];
     NSMutableArray *wanted = [NSMutableArray array];
+    // The bar's first tile, with or without zones.
+    id tool = spacerFor(state, @-2, NO);
+    if (!tool) return nil;
+    objc_setAssociatedObject(tool, &toolKey, @YES, OBJC_ASSOCIATION_RETAIN);
+    [wanted addObject:tool];
     NSMutableDictionary<NSString *, id> *originals = [state->hidden mutableCopy];
     NSHashTable *extras = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
     for (id extra in state->copies.allValues) [extras addObject:extra];
     for (id extra in state->spacers) [extras addObject:extra];
     for (id extra in state->made.allValues) [extras addObject:extra];
     if (tailOf(state)) [extras addObject:tailOf(state)];
+    if (toolOf(state)) [extras addObject:toolOf(state)];
     for (id tile in current) {
         NSString *bundle = bundleOf(tile);
         if (!bundle || [extras containsObject:tile]) continue;
@@ -334,7 +351,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         if (!tail) return nil;
         objc_setAssociatedObject(tail, &tailKey, @YES, OBJC_ASSOCIATION_RETAIN);
         [wanted addObject:tail];
-    } else if (wanted.count) {   // the other tiles after the groups, as they stand
+    } else if (wanted.count > 1) {   // the other tiles after the groups, as they stand (more than the buttons' room)
         id spacer = spacerFor(state, @0, NO);
         if (!spacer) return nil;
         [wanted addObject:spacer];
@@ -396,9 +413,11 @@ static void layOut(id bar, NSArray *before) {
 
 static void takeBackExtras(PaneFlipBarGroups *state) {
     removeLines(state);
+    removeToolbar(state);
     for (id tile in state->copies.allValues) removeTile(state->bar, tile);
     for (id tile in [state->spacers arrayByAddingObjectsFromArray:state->rooms]) removeTile(state->bar, tile);
     if (tailOf(state)) removeTile(state->bar, tailOf(state));
+    if (toolOf(state)) removeTile(state->bar, toolOf(state));
     @synchronized (state) { [state->rooms removeAllObjects]; }
     for (NSString *bundle in state->made)
         if (![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) removeTile(state->bar, state->made[bundle]);
@@ -807,6 +826,7 @@ static BOOL isInserting(id self, SEL _cmd) {
         id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock")) ? send0(self, "dummyTile") : nil;
         NSArray *tiles = [tilesOf(self) copy];
         NSUInteger first = tiles.count && tiles[0] == dummy ? 1 : 0;
+        if (first < tiles.count && tiles[first] == toolOf(state)) first++;
         if (first >= tiles.count || tiles[first] != head) return YES;
         CALayer *layer = layerOfTile(head), *root = send0(send0(self, "dockWindow"), "layer");
         if (!layer.superlayer || !root) return YES;
@@ -1115,7 +1135,6 @@ static BOOL keepZonedApps(NSSet<NSString *> *zoned) {
 
 static void arrange(PaneFlipBarGroups *state) {
     id bar = state->bar;
-    if (!groups.count) { putBack(state); return; }
     if (state->failures >= 3) return;
     if (bar == dockBar) {
         NSMutableSet<NSString *> *zoned = [NSMutableSet set];
@@ -1239,9 +1258,10 @@ static void arrangeNow(void) {
     @try {
         id bar = findDockBar();
         if (!bar) return;
-        if (groups.count && !(DockBarsStopSaving(barAt, writeGateAt) && DockOwnKeptRedirect())) return;
+        // Always: the Settings and Quit buttons stand in every bar, with zones or without.
+        if (!(DockBarsStopSaving(barAt, writeGateAt) && DockOwnKeptRedirect())) return;
         addState(bar);
-        if (groups.count) for (id second in DockSecondBars(barAt, writeGateAt)) addState(second);
+        for (id second in DockSecondBars(barAt, writeGateAt)) addState(second);
     } @catch (id exception) { os_log_error(groupsLog(), "groups: bars threw %{public}@", exception); }
     for (PaneFlipBarGroups *state in states) {
         @try { arrange(state); markRunning(state->bar); giveFinderDot(state->bar); }
@@ -1269,6 +1289,69 @@ static CALayer *layerOfTile(id tile) {
     return nil;
 }
 
+/// Pixels per point of a bar's display: the Dock's layers say 1 on every display, so each layer of ours is given the real one (`contentsScale`) and put on whole pixels with it.
+static CGFloat scaleOfBar(id bar) {
+    CGDisplayModeRef mode = CGDisplayCopyDisplayMode([[bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
+    CGFloat scale = mode && CGDisplayModeGetWidth(mode) ? (CGFloat)CGDisplayModeGetPixelWidth(mode) / CGDisplayModeGetWidth(mode) : 1;
+    if (mode) CGDisplayModeRelease(mode);
+    return scale;
+}
+/// A size of a layer centred on a point: even, so that its edges stand on the pixels when its centre does.
+static CGFloat evenPoints(CGFloat value) { return 2 * round(value / 2); }
+/// A point of the floor moved to the nearest whole pixel of the screen (counted on the root layer, which stands on the display's pixels).
+static CGPoint snapped(CALayer *floor, CGPoint point, CGFloat scale) {
+    CALayer *root = floor.superlayer;
+    CGPoint onRoot = [floor convertPoint:point toLayer:root];
+    return [root convertPoint:CGPointMake(round(onRoot.x * scale) / scale, round(onRoot.y * scale) / scale) toLayer:floor];
+}
+/// The size of a zone's button and where its bottom stands, from the Dock's line, in a floor whose tiles are `unit` points wide: as wide as the gaps leave, as high as fits between the bottom of the icon's
+/// picture and the number moved up (its digits end 0.97 of the font's size under the text's top). The Settings and Quit buttons are the same.
+static CGSize zoneButtonSize(CALayer *template, CGFloat unit, CGFloat *bottom) {
+    CGFloat fontSize = round(template.bounds.size.height * 0.3), wide = evenPoints(unit * (headUnits - 0.38));
+    *bottom = ceil(CGRectGetMidY(template.frame) - unit * 0.37);
+    return CGSizeMake(wide, evenPoints(MIN(wide, floor(CGRectGetMaxY(template.frame) - fontSize * 0.97 - round(fontSize * 0.15) - *bottom))));
+}
+static char symbolKey;
+/// The symbol of a button, drawn at the screen's own pixels: a bitmap as many pixels wide as the symbol's layer is on the screen, the glyph on whole pixels in it, shown one pixel to one pixel
+/// (`contentsScale`). Made again only when the name, the size or the look changes.
+static void dressSymbol(CALayer *button, NSString *name, CGFloat scale, BOOL dark) {
+    CALayer *symbol = button.sublayers.firstObject;
+    long fit = 2 * lround(MIN(button.bounds.size.width, button.bounds.size.height) * 0.68 * scale / 2);
+    NSString *key = [NSString stringWithFormat:@"%@ %ld %d", name, fit, dark];
+    if (!symbol || fit < 2 || [objc_getAssociatedObject(symbol, &symbolKey) isEqual:key]) return;
+    NSImage *base = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil], *image = nil;
+    CGImageRef glyph = NULL;
+    CGFloat points = fit;
+    for (int pass = 0; pass < 2 && base; pass++) {
+        NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:points weight:NSFontWeightMedium]
+            configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 1 : 0 alpha:0.8]]]];
+        image = [base imageWithSymbolConfiguration:look];
+        NSRect rect = NSMakeRect(0, 0, image.size.width, image.size.height);
+        glyph = [image CGImageForProposedRect:&rect context:nil hints:nil];
+        CGFloat biggest = glyph ? MAX(CGImageGetWidth(glyph), CGImageGetHeight(glyph)) : 0;
+        if (!biggest || biggest <= fit) break;
+        points = points * fit / biggest;
+    }
+    if (!glyph) return;
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef context = CGBitmapContextCreate(NULL, fit, fit, 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    if (!context) return;
+    CGFloat width = CGImageGetWidth(glyph), height = CGImageGetHeight(glyph);
+    CGContextDrawImage(context, CGRectMake(floor((fit - width) / 2), floor((fit - height) / 2), width, height), glyph);
+    CGImageRef canvas = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    symbol.contentsScale = scale;
+    symbol.contentsGravity = kCAGravityCenter;
+    symbol.contents = (__bridge id)canvas;
+    symbol.bounds = CGRectMake(0, 0, fit / scale, fit / scale);
+    symbol.position = CGPointMake(button.bounds.size.width / 2, button.bounds.size.height / 2);
+    [CATransaction commit];
+    CGImageRelease(canvas);
+    objc_setAssociatedObject(symbol, &symbolKey, key, OBJC_ASSOCIATION_RETAIN);
+}
+
 /// The Dock's separator line is a plain layer of its floor that the Dock dresses with one call, `setMaterialControl:appearance:` (control 2; appearance 1 on a light Dock, 0 on a dark one, from
 /// `darkDock`), and sets again when the look changes. Ours are made and dressed with that same call, one for each spacer, standing in the floor like the Dock's own. They are placed whenever a spacer's tile,
 /// the floor or the Dock's own line moves: the Dock moves the floor after the tiles in a frame of its animation, and its line last, so ours move in the frame its line does.
@@ -1291,6 +1374,8 @@ static CALayer *layerOfTile(id tile) {
 @property(nonatomic, strong) CALayer *button;
 /// Pixels per point of the bar's display (the Dock's layers say 1 on every display).
 @property(nonatomic) CGFloat textScale;
+/// The Dock's look the layers are dressed for.
+@property(nonatomic) BOOL dark;
 - (void)follow:(NSArray<CALayer *> *)tiles numbers:(NSArray<NSString *> *)numbers veils:(NSArray<NSNumber *> *)veils;
 - (void)dress;
 - (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)tile;
@@ -1303,7 +1388,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     CGPoint middle = [tile.superlayer convertPoint:tile.position toLayer:self.floor];
     CALayer *root = self.floor.superlayer;
     // On a whole pixel of the screen, as the Dock's own line is: between two it is blurred over both.
-    CGFloat scale = MAX(1, self.floor.contentsScale);
+    CGFloat scale = self.textScale;
     // Every head has a number (0: the tiles without a zone); after another group the line stands left of it.
     CGFloat width = [tile.superlayer convertRect:tile.frame toLayer:self.floor].size.width, lineX = middle.x;
     // In tiles: the line stands 0.09 into the spacer and an icon's picture starts 0.11 past its tile's edge, so the picture before the line is 0.2 from it. The number and its button stand 0.2 from the line and from the picture after them.
@@ -1316,9 +1401,13 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     middle.x = DockHeadCentre(lineX, tileWidth, dockLine);
     CATextLayer *text = self.texts[index];
     CGFloat fontSize = round(self.template.bounds.size.height * 0.3);
-    CGFloat textWidth = fontSize * 2, textHeight = ceil(fontSize * 1.25);
+    CGFloat textWidth = fontSize * 2, textHeight = evenPoints(ceil(fontSize * 1.25));
+    // A text layer draws its line from the top of its box: the baseline stands `ascender` under the top and the digits (as high as capitals) stand on it, so the middle of the digits is `ascender - capHeight / 2`
+    // under the top, not half the box's height. The box is put so that this middle is on the icons' middle, where the Settings and Quit buttons are centred.
+    NSFont *font = [NSFont systemFontOfSize:fontSize weight:NSFontWeightSemibold];
+    CGFloat digitsMiddle = font.ascender - font.capHeight / 2;
     // On whole pixels of the screen: text that starts between two is blurred.
-    CGPoint corner = [self.floor convertPoint:CGPointMake(middle.x - textWidth / 2, CGRectGetMidY(self.template.frame) - textHeight / 2) toLayer:root];
+    CGPoint corner = [self.floor convertPoint:CGPointMake(middle.x - textWidth / 2, CGRectGetMidY(self.template.frame) + digitsMiddle - textHeight) toLayer:root];
     corner = [root convertPoint:CGPointMake(round(corner.x * self.textScale) / self.textScale, round(corner.y * self.textScale) / self.textScale) toLayer:self.floor];
     CGPoint onRoot = [self.floor convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:root];
     onRoot.x = round(onRoot.x * scale) / scale;
@@ -1334,13 +1423,17 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     if (tile == self.hovered) {
         [CATransaction begin]; [CATransaction setDisableActions:YES];
         // As wide as the gaps leave; as high as fits between the bottom of the icon's picture and the number moved up (its digits end 0.97 of the font's size under the text's top).
-        CGFloat bottom = ceil(CGRectGetMidY(self.template.frame) - tileWidth * 0.37), wide = round(width - tileWidth * 0.38);
-        CGFloat high = MIN(wide, floor(CGRectGetMaxY(self.template.frame) - text.fontSize * 0.97 - round(text.fontSize * 0.15) - bottom));
-        CGFloat side = MIN(wide, high);
+        CGFloat bottom;
+        CGSize size = zoneButtonSize(self.template, tileWidth, &bottom);
+        // The risen number has the tops of its digits on the icon's picture top (`risenCentre`), so the button ends under the digits' bottoms (a cap height lower), as far from them as before.
+        NSFont *digits = [NSFont systemFontOfSize:fontSize weight:NSFontWeightSemibold];
+        CGFloat ends = CGRectGetMidY(self.template.frame) + tileWidth * 0.37 - digits.capHeight - round(fontSize * 0.15);
+        CGFloat wide = size.width, high = MIN(size.height, evenPoints(floor(ends - bottom))), side = MIN(wide, high);
         self.button.bounds = CGRectMake(0, 0, wide, high);
         self.button.cornerRadius = side * 0.32;
-        self.button.sublayers.firstObject.frame = CGRectInset(self.button.bounds, side * 0.16, side * 0.16);
-        self.button.position = CGPointMake(text.position.x, bottom + high / 2);
+        self.button.position = snapped(self.floor, CGPointMake(text.position.x, bottom + high / 2), scale);
+        NSInteger zone = index < self.zones.count ? self.zones[index].integerValue : 0;
+        dressSymbol(self.button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", scale, self.dark);
         [CATransaction commit];
     }
 }
@@ -1370,6 +1463,13 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         return zones[i].integerValue ?: allZones;
     }
     return 0;
+}
+/// Where the middle of a number's box stands while the number is risen: the tops of its digits (a cap height over the baseline, which is `ascender` under the box's top) on the top of the icon's picture, 0.37 of a tile
+/// over the Dock line's middle (as the buttons are measured), not the box's top on the Dock line's top, which put the digits above the picture.
+- (CGFloat)risenCentre:(CATextLayer *)text tile:(CALayer *)tile {
+    CGFloat unit = [tile.superlayer convertRect:tile.frame toLayer:self.floor].size.width / headUnits;
+    NSFont *font = [NSFont systemFontOfSize:text.fontSize weight:NSFontWeightSemibold];
+    return CGRectGetMidY(self.template.frame) + unit * 0.37 + font.ascender - font.capHeight - text.bounds.size.height / 2;
 }
 /// Under the pointer a number moves up to the icon's top with the button that opens its Mission Control under it; back when the pointer leaves (`tile` nil).
 - (void)hover:(CALayer *)tile pressed:(BOOL)pressed {
@@ -1405,8 +1505,9 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         if (made) {
             [CATransaction begin]; [CATransaction setDisableActions:YES];
             button.cornerCurve = kCACornerCurveContinuous;
+            button.contentsScale = self.textScale;
             CALayer *symbol = [CALayer layer];
-            symbol.contentsGravity = kCAGravityResizeAspect;
+            symbol.contentsScale = self.textScale;
             [button addSublayer:symbol];
             button.opacity = 0;
             button.transform = CATransform3DMakeScale(0.5, 0.5, 1);
@@ -1417,7 +1518,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
             [CATransaction flush];
         }
         [CATransaction begin]; [CATransaction setAnimationDuration:time];
-        text.transform = CATransform3DMakeTranslation(0, round(CGRectGetMaxY(self.template.frame) - text.bounds.size.height / 2 - text.position.y), 0);
+        text.transform = CATransform3DMakeTranslation(0, round([self risenCentre:text tile:tile] - text.position.y), 0);
         button.opacity = pressed ? 0.6 : 1;
         button.transform = pressed ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
         [CATransaction commit];
@@ -1437,6 +1538,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         if (at != NSNotFound) { button = self.button; zone = self.zones[at].integerValue; }
     }
     BOOL dark = ((BOOL (*)(id, SEL))objc_msgSend)(dockGlobals, sel_registerName("darkDock"));
+    self.dark = dark;
     for (CATextLayer *text in texts) {
         CGColorRef color = CGColorCreateGenericGray(dark ? 1 : 0, 0.55);
         text.foregroundColor = color;
@@ -1446,10 +1548,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, 0.16);
         button.backgroundColor = fill;
         CGColorRelease(fill);
-        NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:48 weight:NSFontWeightMedium]
-            configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 1 : 0 alpha:0.8]]]];
-        NSImage *image = [[NSImage imageWithSystemSymbolName:zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill" accessibilityDescription:nil] imageWithSymbolConfiguration:look];
-        button.sublayers.firstObject.contents = (__bridge id)[image CGImageForProposedRect:NULL context:nil hints:nil];
+        dressSymbol(button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", self.textScale, dark);
     }
     for (CALayer *line in lines) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
 }
@@ -1475,6 +1574,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         NSUInteger had = [oldTiles indexOfObjectIdenticalTo:tile];
         if (had != NSNotFound) { [lines addObject:oldLines[had]]; [texts addObject:(CATextLayer *)oldTexts[had]]; continue; }
         CALayer *line = [CALayer layer];
+        line.contentsScale = self.textScale;
         line.opacity = 0;
         [lines addObject:line];
         CATextLayer *text = [CATextLayer layer];
@@ -1539,6 +1639,172 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [self follow:@[] numbers:@[] veils:@[]];
 }
 @end
+/// The Settings button (left) and the Quit button (right) at the left end of every bar, stood in the floor over the first tile, the spacer `toolOf` made for them, with a line right of it like the one before a zone's number.
+/// They are layers like the heads' buttons and follow the tile whenever the Dock moves it. Each is as large and as round as a zone's button and is centred on the icons; each has a background only while the pointer is on it.
+/// A click on one is told to the app through `pointerAt`.
+@interface PaneFlipToolbar : NSObject
+@property(nonatomic, strong) CALayer *floor;
+@property(nonatomic, strong) CALayer *tile;
+/// The Dock's own separator line of the floor (its height and place are the icons'); nil when the floor has none.
+@property(nonatomic, strong) CALayer *template;
+/// Settings first, then Quit.
+@property(nonatomic, strong) NSArray<CALayer *> *buttons;
+@property(nonatomic, strong) CALayer *line;
+@property(nonatomic) CGFloat scale;
+@property(nonatomic) NSInteger hovered;
+/// The button the tile's name was last set for: the name fades out after the pointer has left, over the same button.
+@property(nonatomic) NSInteger named;
+@property(nonatomic) NSInteger pressed;
+@property(nonatomic) int dressedLook; // 0: not dressed yet, 1: light Dock, 2: dark Dock
+- (void)place;
+- (void)dress;
+- (void)hover:(NSInteger)code;
+- (NSInteger)buttonAt:(CGPoint)point;
+- (void)press:(NSInteger)code;
+- (void)stop;
+@end
+@implementation PaneFlipToolbar
+static NSInteger codeOfButton(NSUInteger index) { return index ? quitButton : openSettingsButton; }
+- (void)place {
+    CALayer *tile = self.tile, *ground = self.floor, *root = ground.superlayer;
+    if (!tile.superlayer || !root) return;
+    CGRect frame = [tile.superlayer convertRect:tile.frame toLayer:ground];
+    if (frame.size.width < 1) return;
+    CGFloat unit = frame.size.width / toolUnits, scale = self.scale, middle = self.template ? CGRectGetMidY(self.template.frame) : CGRectGetMidY(frame), bottom;
+    // The size of a zone's button; without the Dock's line, a square.
+    CGSize size = self.template ? zoneButtonSize(self.template, unit, &bottom) : CGSizeMake(evenPoints(unit * (headUnits - 0.38)), evenPoints(unit * (headUnits - 0.38)));
+    CGFloat side = MIN(size.width, size.height);
+    CGFloat lineX = CGRectGetMaxX(frame) + unit * 0.09;
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    for (NSUInteger i = 0; i < self.buttons.count; i++) {
+        CALayer *button = self.buttons[i];
+        button.bounds = CGRectMake(0, 0, size.width, size.height);
+        button.cornerRadius = side * 0.32;
+        // Settings at the left, Quit at the right, 0.11 of a tile from the tile's edges.
+        button.position = snapped(ground, CGPointMake(i ? CGRectGetMaxX(frame) - unit * 0.11 - size.width / 2 : CGRectGetMinX(frame) + unit * 0.11 + size.width / 2, middle), scale);
+    }
+    // On a whole pixel of the screen, as a zone's line is.
+    CGPoint onRoot = [ground convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:ground.superlayer];
+    onRoot.x = round(onRoot.x * scale) / scale;
+    self.line.bounds = CGRectMake(0, 0, 1, self.template ? self.template.bounds.size.height : unit);
+    self.line.position = CGPointMake([root convertPoint:onRoot toLayer:ground].x + 0.5, middle);
+    [CATransaction commit];
+    if (self.dressedLook) for (NSUInteger i = 0; i < self.buttons.count; i++) dressSymbol(self.buttons[i], i ? @"power" : @"gearshape.fill", scale, self.dressedLook == 2);
+}
+/// A button's background shows while the pointer is on it, fading in and out as the zone buttons do.
+- (void)paint:(BOOL)animated {
+    BOOL dark = self.dressedLook == 2;
+    NSTimeInterval time = animated && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0.22 : 0;
+    [CATransaction begin];
+    if (time) [CATransaction setAnimationDuration:time]; else [CATransaction setDisableActions:YES];
+    for (NSUInteger i = 0; i < self.buttons.count; i++) {
+        CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, self.hovered == codeOfButton(i) ? 0.16 : 0);
+        self.buttons[i].backgroundColor = fill;
+        CGColorRelease(fill);
+    }
+    [CATransaction commit];
+}
+- (void)hover:(NSInteger)code {
+    if (code == self.hovered) return;
+    self.hovered = code;
+    if (self.dressedLook) [self paint:YES];
+}
+- (void)dress {
+    BOOL dark = dockGlobals && ((BOOL (*)(id, SEL))objc_msgSend)(dockGlobals, sel_registerName("darkDock"));
+    if (self.dressedLook == (dark ? 2 : 1)) return;
+    self.dressedLook = dark ? 2 : 1;
+    [self paint:NO];
+    [self place];
+    SEL material = sel_registerName("setMaterialControl:appearance:");
+    if ([self.line respondsToSelector:material]) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(self.line, material, 2, dark ? 0 : 1);
+}
+/// The button under a point of the bar's display (x from its left edge, y up from its bottom edge, as `zoneAt:tile:`): its code, or 0.
+- (NSInteger)buttonAt:(CGPoint)point {
+    CALayer *root = self.floor.superlayer;
+    for (NSUInteger i = 0; i < self.buttons.count; i++) {
+        CGRect frame = CGRectInset([self.floor convertRect:self.buttons[i].frame toLayer:root], -1, -3);
+        if (CGRectContainsPoint(frame, point)) return codeOfButton(i);
+    }
+    return 0;
+}
+- (void)press:(NSInteger)code {
+    if (code == self.pressed) return;
+    self.pressed = code;
+    [CATransaction begin]; [CATransaction setAnimationDuration:0.1];
+    for (NSUInteger i = 0; i < self.buttons.count; i++) {
+        BOOL on = code == codeOfButton(i);
+        self.buttons[i].opacity = on ? 0.6 : 1;
+        self.buttons[i].transform = on ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
+    }
+    [CATransaction commit];
+}
+- (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
+    // The Dock's animation thread calls this.
+    [self place];
+}
+- (void)stop {
+    for (CALayer *layer in @[self.floor, self.tile]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
+    for (CALayer *layer in [self.buttons arrayByAddingObject:self.line]) [layer removeFromSuperlayer];
+}
+@end
+static void removeToolbar(PaneFlipBarGroups *state) {
+    [state->toolbar stop];
+    state->toolbar = nil;
+}
+/// Puts the two buttons and the line over the bar's first tile (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
+static void drawToolbar(PaneFlipBarGroups *state) {
+    id bar = state->bar;
+    id window = send0(bar, "dockWindow");
+    CALayer *root = [window respondsToSelector:sel_registerName("layer")] ? send0(window, "layer") : nil, *floor = nil;
+    for (CALayer *candidate in [root.sublayers copy]) if ([NSStringFromClass([candidate class]) containsString:@"Floor"]) floor = candidate;
+    id tool = toolOf(state);
+    CALayer *tile = tool ? layerOfTile(tool) : nil;
+    if (!floor || !tile || !tile.superlayer) { removeToolbar(state); return; }
+    PaneFlipToolbar *toolbar = state->toolbar;
+    if (!toolbar || toolbar.floor != floor || toolbar.tile != tile) {
+        removeToolbar(state);
+        toolbar = state->toolbar = [PaneFlipToolbar new];
+        toolbar.floor = floor;
+        toolbar.tile = tile;
+        toolbar.scale = scaleOfBar(bar);
+        NSMutableArray<CALayer *> *buttons = [NSMutableArray array];
+        [CATransaction begin]; [CATransaction setDisableActions:YES];
+        for (int i = 0; i < 2; i++) {
+            CALayer *button = [CALayer layer], *symbol = [CALayer layer];
+            button.cornerCurve = kCACornerCurveContinuous;
+            button.contentsScale = symbol.contentsScale = toolbar.scale;
+            [button addSublayer:symbol];
+            [floor addSublayer:button];
+            [buttons addObject:button];
+        }
+        toolbar.buttons = buttons;
+        toolbar.line = [CALayer layer];
+        toolbar.line.contentsScale = toolbar.scale;
+        [floor addSublayer:toolbar.line];
+        [CATransaction commit];
+        for (CALayer *layer in @[floor, tile]) {
+            [layer addObserver:toolbar forKeyPath:@"position" options:0 context:NULL];
+            [layer addObserver:toolbar forKeyPath:@"bounds" options:0 context:NULL];
+        }
+    }
+    toolbar.template = nil;
+    for (CALayer *line in [floor.sublayers copy])
+        if (isLine(line) && line != toolbar.line && (!state->follower || [state->follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) toolbar.template = line;
+    [toolbar place];
+    [toolbar dress];
+    watchPointer();
+}
+/// The Dock shows the name of the tile under the pointer, so the tile is named for the button the pointer is over (the words are the app's, from files like the heads').
+static void nameToolbar(PaneFlipBarGroups *state, NSInteger code) {
+    id tool = toolOf(state);
+    SEL set = sel_registerName("setLabel:stripAppSuffix:");
+    if (!tool || !code || ![tool respondsToSelector:set]) return;
+    state->toolbar.named = code;
+    NSString *file = [NSHomeDirectory() stringByAppendingPathComponent:code == quitButton ? @"Library/Application Support/PaneFlip/Dock/label-quit" : @"Library/Application Support/PaneFlip/Dock/label-settings"];
+    NSString *label = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];
+    if (label.length && ![send0(tool, "label") isEqual:label]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(tool, set, label, NO);
+}
+
 /// Takes every line of ours in the bar away at once, with no fade.
 static void removeLines(PaneFlipBarGroups *state) {
     [state->follower stop];
@@ -1554,6 +1820,17 @@ static void labelUpdate(id self, SEL _cmd) {
     if (!tile || !objc_getAssociatedObject(tile, &headKey)) return;
     CALayer *label = self, *layer = layerOfTile(tile);
     for (PaneFlipBarGroups *state in states) {
+        PaneFlipToolbar *toolbar = state->toolbar;
+        if (toolbar && layer == toolbar.tile) {
+            // The two buttons stand in one tile: its name is put over the button it is for, not over the tile's middle.
+            NSInteger code = toolbar.hovered ?: toolbar.named;
+            if (!code || toolbar.buttons.count < 2) return;
+            CGFloat middle = [toolbar.floor convertPoint:toolbar.buttons[code == quitButton].position toLayer:label.superlayer].x;
+            CGRect frame = label.frame;
+            frame.origin.x = floor(middle - frame.size.width / 2) - !((long)frame.size.width & 1);
+            label.frame = frame;
+            return;
+        }
         PaneFlipLineFollower *follower = state->follower;
         CATextLayer *text = nil;
         @synchronized (follower) {
@@ -1574,7 +1851,7 @@ static void labelUpdate(id self, SEL _cmd) {
 static id (*oldSpacerMenu)(id, SEL, NSUInteger);
 static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
     for (PaneFlipBarGroups *state in states) {
-        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
+        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || toolOf(state) == self) return nil;
     }
     return oldSpacerMenu(self, _cmd, options);
 }
@@ -1680,6 +1957,7 @@ static void watchTileMenus(void) {
 /// Puts a line in the floor for each spacer. Where the Dock's own line stands tells the line's height and place in the floor.
 static void drawLines(PaneFlipBarGroups *state) {
     id bar = state->bar;
+    drawToolbar(state);
     PaneFlipLineFollower *follower = state->follower;
     if (!dockGlobals || ![CALayer instancesRespondToSelector:sel_registerName("setMaterialControl:appearance:")]) return;
     id window = send0(bar, "dockWindow");
@@ -1688,15 +1966,13 @@ static void drawLines(PaneFlipBarGroups *state) {
     for (CALayer *candidate in [root.sublayers copy])
         if ([NSStringFromClass([candidate class]) containsString:@"Floor"])
             // Ours look like the Dock's own: taken for it, every line would be made again.
-            for (CALayer *line in [candidate.sublayers copy]) if (isLine(line) && (!follower || [follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) { floor = candidate; template = line; }
+            for (CALayer *line in [candidate.sublayers copy]) if (isLine(line) && (!follower || [follower.lines indexOfObjectIdenticalTo:line] == NSNotFound) && line != state->toolbar.line) { floor = candidate; template = line; }
     if (!template || follower.template != template || follower.floor != floor) {
         removeLines(state);
         if (!template) return;
         follower = state->follower = [PaneFlipLineFollower new];
         follower.template = template;
-        CGDisplayModeRef mode = CGDisplayCopyDisplayMode([[bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
-        follower.textScale = mode && CGDisplayModeGetWidth(mode) ? (CGFloat)CGDisplayModeGetPixelWidth(mode) / CGDisplayModeGetWidth(mode) : 1;
-        CGDisplayModeRelease(mode);
+        follower.textScale = scaleOfBar(bar);
         follower.floor = floor;
         follower.tileLayers = [NSMutableArray array];
         follower.lines = [NSMutableArray array];
@@ -1735,12 +2011,18 @@ static void pointerAt(CGEventType type, CGEventRef event) {
     NSInteger zone = 0;
     for (PaneFlipBarGroups *state in states) {
         PaneFlipLineFollower *follower = state->follower;
-        if (!follower) continue;
         CALayer *tile = nil;
         NSInteger here = 0;
         CGRect display = CGDisplayBounds([[state->bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
-        if (free && CGRectContainsPoint(display, at) && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], at))
-            here = [follower zoneAt:CGPointMake(at.x - display.origin.x, CGRectGetMaxY(display) - at.y) tile:&tile];
+        BOOL inBar = free && CGRectContainsPoint(display, at) && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], at);
+        CGPoint onDisplay = CGPointMake(at.x - display.origin.x, CGRectGetMaxY(display) - at.y);
+        PaneFlipToolbar *toolbar = state->toolbar;
+        NSInteger button = inBar ? [toolbar buttonAt:onDisplay] : 0;
+        if (button) zone = button;
+        if (button != toolbar.hovered) { [toolbar hover:button]; nameToolbar(state, button); }
+        [toolbar press:button && (down || (type == kCGEventLeftMouseDragged && button == pressedZone)) ? button : 0];
+        if (!follower) continue;
+        if (inBar) here = [follower zoneAt:onDisplay tile:&tile];
         if (here) zone = here;
         BOOL pressed = here && (down || (type == kCGEventLeftMouseDragged && here == pressedZone));
         if (tile != follower.hovered || (tile && type != kCGEventMouseMoved)) [follower hover:tile pressed:pressed];
@@ -1811,7 +2093,7 @@ void DockZoneGroupsStart(void) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ tilesThere = YES; readDot(0); });
     // The lines are dressed by the Dock's look (light or dark): dress them again when it changes, once the Dock has taken it.
     [[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"AppleInterfaceThemeChangedNotification" object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
-        void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) [state->follower dress]; };
+        void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) { [state->follower dress]; [state->toolbar dress]; } };
         dress();
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), dress);
     }];

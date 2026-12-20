@@ -19,6 +19,9 @@ final class DockZoneGrouper: DockZoneGrouping {
         try? String(localized: "Show the open windows in this zone").write(to: folder.appendingPathComponent("label"), atomically: true, encoding: .utf8)
         try? String(localized: "Show open windows in all zones").write(to: folder.appendingPathComponent("label-all"), atomically: true, encoding: .utf8)
         try? String(localized: "Send back to its zone").write(to: folder.appendingPathComponent("label-back"), atomically: true, encoding: .utf8)
+        // The names of the two buttons at the left end of a bar, the same words as the island's buttons.
+        try? String(localized: "Settings").write(to: folder.appendingPathComponent("label-settings"), atomically: true, encoding: .utf8)
+        try? String(localized: "Quit").write(to: folder.appendingPathComponent("label-quit"), atomically: true, encoding: .utf8)
         let dropFile = folder.appendingPathComponent("drop")
         notify_register_dispatch("dev.paneflip.dockPayload.drop", &token, .main) { [weak self] _ in
             guard let drop = (try? String(contentsOf: dropFile, encoding: .utf8)).flatMap(DockZoneDrop.init(text:)) else { return }
