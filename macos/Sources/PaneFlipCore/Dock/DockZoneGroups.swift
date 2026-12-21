@@ -4,8 +4,12 @@ public enum DockZoneGroups {
     /// `zones`: the apps of every zone (bundle identifiers, in the order of the zone's cards), the zones in the order they are numbered. An empty zone keeps its number and has one entry with `emptyZone` for an app: its group is shown only while an icon is dragged. With no app in any zone there is nothing.
     public static let emptyZone = "-"
 
-    /// What the payload tells the app for a click that is not a zone's number: the line after the groups, and the PaneFlip button at the left end of a bar (it opens Settings).
-    public static let allZones = -1, settings = -2
+    /// What the payload tells the app for a click that is not a zone's number: the line after the groups, and the PaneFlip button at the left end of a bar
+    /// (a left click opens Settings; a right click is the Dock's own tile menu, whose items are these codes).
+    public static let allZones = -1, settings = -2, editLayout = -3, quit = -4
+    /// A scene item's code: the scene at `index` of the list the app wrote is `scene - index`.
+    public static let scene = -100
+    public static func sceneIndex(_ code: Int) -> Int? { code <= scene ? scene - code : nil }
 
     public static func entries(zones: [(display: String, label: String, apps: [String])]) -> [DockZoneEntry] {
         var seen: [String: Set<String>] = [:]

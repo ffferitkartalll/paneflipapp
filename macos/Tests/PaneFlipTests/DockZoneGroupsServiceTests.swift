@@ -103,6 +103,35 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testThePaneFlipButtonsMenuItemsDoTheirOwnThingAndNothingElse() {
+        let grouping = FakeDockZoneGrouping()
+        var opened: [UUID] = [], settings = 0, edit = 0, quit = 0, scene: [Int] = []
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {}, open: { opened.append($0) },
+                                            openSettings: { settings += 1 }, editLayout: { edit += 1 }, quit: { quit += 1 },
+                                            selectScene: { scene.append($0) })
+
+        for code in [DockZoneGroups.settings, DockZoneGroups.editLayout, DockZoneGroups.quit, DockZoneGroups.scene - 2] { grouping.onOpen?(code) }
+
+        XCTAssertEqual(settings, 1)
+        XCTAssertEqual(edit, 1)
+        XCTAssertEqual(quit, 1)
+        XCTAssertEqual(scene, [2])
+        XCTAssertEqual(opened, [])
+        withExtendedLifetime(service) {}
+    }
+
+    func testThePaneFlipButtonsMenuItemsAreWrittenWithTheGroups() {
+        let grouping = FakeDockZoneGrouping()
+        let items = [DockMenuItem(title: "Settings", code: DockZoneGroups.settings)]
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: grouping,
+                                            displays: { [] }, restartDock: {}, menuItems: { items })
+
+        service.zonesDidChange()
+
+        XCTAssertEqual(grouping.menus.last, items)
+    }
+
     func testTheSettingsWindowIsToldToTheDock() {
         let grouping = FakeDockZoneGrouping()
         let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: grouping, displays: { [] }, restartDock: {})

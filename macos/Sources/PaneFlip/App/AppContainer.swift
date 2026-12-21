@@ -108,6 +108,8 @@ final class AppContainer {
                                       launcherZones: { [repository, screens] in screens.screens().reduce(into: Set<UUID>()) { $0.formUnion(repository.activeLayout(for: $1.key)?.launcherZones ?? []) } },
                                       apps: layoutApps, cards: island, catalog: apps, installed: FolderInstalledApps(), ignored: { [settings] in Set(settings.values.ignoredApps) })
         engine.add(presenter: launchers)
+        let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings)
+        self.editor = editor
         // The apps of every zone of the layouts in use side by side in the Dock; each with the number its layout shows in it.
         let dockProcess = RunningDockProcess(preload: DockPreloadJob(
             library: Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/PaneFlipDockPreload.dylib"),
@@ -124,7 +126,15 @@ final class AppContainer {
            place: { [layoutApps] drop, from, to, zones in layoutApps.place(app: drop.bundleID, from: from, to: to, after: drop.after, inZones: zones) },
            open: { [zoneWindows] in zoneWindows.toggleReaching(zone: $0) },
            openAll: { layoutMissionControl.toggle() },
-           openSettings: SettingsWindowOpener.open)
+           openSettings: SettingsWindowOpener.open,
+           editLayout: { [editor] in editor.toggleAtPointer() },
+           quit: { NSApp.terminate(nil) },
+           selectScene: { [scenes, sceneService] index in
+               let all = scenes.scenes
+               guard all.indices.contains(index) else { return }
+               sceneService.select(id: all[index].id)
+           },
+           menuItems: { [scenes] in AppMenu.dockItems(scenes: scenes.scenes, active: scenes.activeScene.id) })
         engine.add(presenter: dockGroups)
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.
@@ -164,8 +174,6 @@ final class AppContainer {
         self.updates = UpdatesModel(
             currentVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
             checker: GitHubReleaseChecker(repository: "ffferitkartalll/paneflipapp"), installer: DiskImageUpdateInstaller())
-        let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings)
-        self.editor = editor
         island.isSuppressed = { [unowned editor] in editor.isShown }
         let menuContent = MenuContent(scenes: scenes, sceneManager: sceneService, editor: editor,
                                                        openSettings: SettingsWindowOpener.open)

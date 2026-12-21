@@ -14,6 +14,11 @@ final class DockZoneGroupsService: ZonePresenting {
     private let open: (UUID) -> Void
     private let openAll: () -> Void
     private let openSettings: () -> Void
+    private let editLayout: () -> Void
+    private let quit: () -> Void
+    private let selectScene: (Int) -> Void
+    /// The items of the PaneFlip button's right-click menu, from the same list as the menu bar's.
+    private let menuItems: () -> [DockMenuItem]
     private var timer: Timer?
     /// The displays the Dock's bars were made for, and for how many looks others have been connected.
     private var barsFor: Set<String> = []
@@ -24,15 +29,22 @@ final class DockZoneGroupsService: ZonePresenting {
     /// `open`: a zone's number was clicked.
     /// `openAll`: the line after the groups was clicked.
     /// `openSettings`: the PaneFlip button at the left end of a bar was clicked (it opens the settings window).
+    /// `editLayout`, `quit`, `selectScene`: items of the button's right-click menu were chosen; `selectScene` by the scene's place in the list.
+    /// `menuItems`: what that menu shows, written to the Dock folder with the zones.
     /// `displays`: the displays connected. `restartDock`: a display's bar cannot be made or taken away in a running Dock, so other displays mean another Dock.
     init(memory: StackMemory, zones: @escaping () -> [(display: String, id: UUID, label: String)], grouping: DockZoneGrouping,
          displays: @escaping () -> Set<String>, restartDock: @escaping () -> Void,
          place: @escaping (DockZoneDrop, UUID, UUID, [UUID]) -> Void = { _, _, _, _ in },
          open: @escaping (UUID) -> Void = { _ in }, openAll: @escaping () -> Void = {},
-         openSettings: @escaping () -> Void = {}) {
+         openSettings: @escaping () -> Void = {}, editLayout: @escaping () -> Void = {}, quit: @escaping () -> Void = {},
+         selectScene: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] }) {
         self.open = open
         self.openAll = openAll
         self.openSettings = openSettings
+        self.editLayout = editLayout
+        self.quit = quit
+        self.selectScene = selectScene
+        self.menuItems = menuItems
         self.place = place
         self.displays = displays
         self.restartDock = restartDock
@@ -47,8 +59,11 @@ final class DockZoneGroupsService: ZonePresenting {
         switch place {
         case DockZoneGroups.allZones: return openAll()
         case DockZoneGroups.settings: return openSettings()
+        case DockZoneGroups.editLayout: return editLayout()
+        case DockZoneGroups.quit: return quit()
         default: break
         }
+        if let index = DockZoneGroups.sceneIndex(place) { return selectScene(index) }
         let zones = zones()
         guard zones.indices.contains(place - 1) else { return }
         open(zones[place - 1].id)
@@ -97,5 +112,6 @@ final class DockZoneGroupsService: ZonePresenting {
         let zones = zones()
         let apps = memory.apps(inZones: zones.map(\.id))
         grouping.arrange(DockZoneGroups.entries(zones: zones.map { zone in (zone.display, zone.label, apps.filter { $0.zoneID == zone.id }.map(\.bundleID)) }))
+        grouping.menu(menuItems())
     }
 }

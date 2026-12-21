@@ -1919,10 +1919,30 @@ static void labelUpdate(id self, SEL _cmd) {
     }
 }
 /// A zone's head, and the one before the tiles without a zone, have no menu (a press would offer to take them out of the Dock) and have a name, which the Dock shows over it as it shows an app's.
+/// The PaneFlip button keeps the Dock's own menu, filled with the app's items (DockMenu.swift), so the Dock draws, runs and hides the label for it as for any tile.
+extern void *PaneFlipFillDockMenu(void *group, void *template);
 static id (*oldSpacerMenu)(id, SEL, NSUInteger);
+static id (*oldFileTileMenu)(id, SEL, unsigned long);
 static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
     for (PaneFlipBarGroups *state in states) {
-        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || isToolTile(state, self)) return nil;
+        if (isToolTile(state, self)) {
+            id group = oldSpacerMenu(self, _cmd, options);
+            // The app tile's menu is the source of an item without a mark, and of the Dock's own separator item.
+            id template = nil;
+            if (oldFileTileMenu) {
+                id tile = madeTile(state, @"com.apple.finder");
+                if (tile) template = oldFileTileMenu(tile, sel_registerName("createMenu:"), options);
+            }
+            if (!group) group = template;
+            if (!group) return nil;
+            @try {
+                id filled = (__bridge id)PaneFlipFillDockMenu((__bridge void *)group, (__bridge void *)(template ?: group));
+                return filled;
+            }
+            @catch (id exception) { os_log_error(groupsLog(), "groups: the button's menu threw %{public}@", exception); }
+            return nil;
+        }
+        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
     }
     return oldSpacerMenu(self, _cmd, options);
 }
@@ -2001,7 +2021,6 @@ static BOOL tileInAZone(id tile) {
     for (NSArray *entry in groups) if ([entry[2] isEqualToString:bundle]) return YES;
     return NO;
 }
-static id (*oldFileTileMenu)(id, SEL, unsigned long);
 static id (*oldProcessTileMenu)(id, SEL, unsigned long);
 static id fileTileMenu(id self, SEL _cmd, unsigned long options) {
     id menu = oldFileTileMenu(self, _cmd, options);
@@ -2073,6 +2092,24 @@ static CFMachPortRef pointerTap;
 static CFRunLoopSourceRef pointerSource;
 static NSInteger pressedZone;
 static CGPoint pressedAt;
+/// Tells the app a code, through the open file and its notification.
+static void tellApp(NSInteger code) {
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/open"];
+    if ([[NSString stringWithFormat:@"%ld", (long)code] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) notify_post("dev.paneflip.dockPayload.open");
+}
+/// The menu helper sends the chosen item back here, by its identifier: ours are the app's codes (DockMenu.swift keeps them), told to the app as the open file does.
+extern unsigned int PaneFlipDockMenuHandles(unsigned int identifier);
+static void (*oldMenuAction)(id, SEL, unsigned int, unsigned int);
+static void menuAction(id self, SEL _cmd, unsigned int identifier, unsigned int modifiers) {
+    if (PaneFlipDockMenuHandles(identifier)) { tellApp((NSInteger)(int32_t)identifier); return; }
+    oldMenuAction(self, _cmd, identifier, modifiers);
+}
+static void watchMenuActions(void) {
+    if (oldMenuAction) return;
+    Class helper = objc_getClass("DockCore.MenuHelperClient");
+    Method method = helper ? class_getInstanceMethod(helper, sel_registerName("menuActionWithIdentifier:modifiers:")) : NULL;
+    if (method && !strcmp(method_getTypeEncoding(method), "v24@0:8I16I20")) oldMenuAction = (void *)method_setImplementation(method, (IMP)menuAction);
+}
 static void pointerAt(CGEventType type, CGEventRef event) {
     CGPoint at = CGEventGetLocation(event);
     BOOL down = type == kCGEventLeftMouseDown && !(CGEventGetFlags(event) & kCGEventFlagMaskControl);
@@ -2101,10 +2138,7 @@ static void pointerAt(CGEventType type, CGEventRef event) {
     }
     if (down) { pressedZone = zone; pressedAt = at; }
     if (type != kCGEventLeftMouseUp) return;
-    if (zone && zone == pressedZone) {
-        NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/open"];
-        if ([[NSString stringWithFormat:@"%ld", (long)zone] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil]) notify_post("dev.paneflip.dockPayload.open");
-    }
+    if (zone && zone == pressedZone) tellApp(zone);
     pressedZone = 0;
 }
 static CGEventRef pointerEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *info) {
@@ -2186,6 +2220,7 @@ static void whenTilesStand(int looks, NSUInteger before, int same, void (^ready)
 
 void DockZoneGroupsStart(void) {
     states = [NSMutableArray array];
+    watchMenuActions();
     static int groupsToken;
     notify_register_dispatch("dev.paneflip.dockPayload.groups", &groupsToken, dispatch_get_main_queue(), ^(int token) {
         readGroups();
