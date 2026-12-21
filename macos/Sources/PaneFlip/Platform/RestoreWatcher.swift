@@ -8,6 +8,9 @@ struct RestoreWatcher {
     let gesture: MissionControlGestureControlling
     let dock: DockProcessWatching
     private let log = Logger(subsystem: "PaneFlip", category: "restore")
+    /// How long after the app's end a new copy is waited for before anything is restored.
+    // shortcut: a copy that comes later than this is restored under and restarts the Dock once more; have the new copy signal the watcher if a slow launch shows it.
+    private static let handoff: TimeInterval = 2
 
     func run() {
         let appProcess = getppid()   // the app started this process
@@ -20,8 +23,11 @@ struct RestoreWatcher {
             let lists = String(decoding: told, as: UTF8.self).components(separatedBy: "end\n")
             if lists.count > 2 { told = Data((lists[lists.count - 2] + "end\n" + lists[lists.count - 1]).utf8) }
         }
+        let ended = Date()
         let slid = DarwinDockSlideWaiter()   // from the app's end on: the payload slides the Dock's bars off the screen and says so
-        guard RestoreLock.takeAsWatcher() else {   // another copy of the app runs: what is changed is its own
+        // Read now: a copy started in this one's place writes its own.
+        let owner = try? String(contentsOf: DockPayloadService.defaultOwnerFile, encoding: .utf8)
+        guard RestoreLock.takeAsWatcher(notBefore: ended + Self.handoff) else {   // another copy of the app runs: what is changed is its own
             log.notice("the app is gone, another copy runs: nothing restored")
             return
         }
@@ -30,7 +36,6 @@ struct RestoreWatcher {
         _ = gesture.set(on: false)
         // The bars slide off the screen before WindowManager goes (its restart blanks the other displays for a moment).
         // (Only when the payload is in this app's Dock: the owner file names this app. Without the payload nothing says the bars slid.)
-        let owner = try? String(contentsOf: DockPayloadService.defaultOwnerFile, encoding: .utf8)
         if owner?.components(separatedBy: "\n").first == String(appProcess) { slid.wait(timeout: 1.6) }
         restart("WindowManager")
         capsLock.giveBack()
