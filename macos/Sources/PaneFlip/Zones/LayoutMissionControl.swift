@@ -114,7 +114,7 @@ final class LayoutMissionControl: LayoutGridLeading {
     }
 
     func show() {
-        guard !missionControl.isShown, planner.settings.values.placementEnabled else { return }
+        guard !missionControl.isShown else { return }
         let now = current()
         placeBar(at: now)
         offsets = now
@@ -140,7 +140,7 @@ final class LayoutMissionControl: LayoutGridLeading {
 
     /// Four fingers came down: the layout is readied, so that the system's gesture opens it following them.
     func ready() {
-        guard offsets == nil, planner.settings.values.placementEnabled else { return }
+        guard offsets == nil else { return }
         let now = current()
         readied = now
         placeBar(at: now)

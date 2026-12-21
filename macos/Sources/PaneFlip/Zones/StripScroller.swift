@@ -20,7 +20,6 @@ final class StripScroller {
     private let screens: ScreenProviding
     private let planner: ZonePlanner
     private let viewport: StripViewport
-    private let settings: AppSettings
     private let coordinator: StackCoordinator
     private let mover: WindowMover
     private let stage: ScrollStaging
@@ -53,14 +52,13 @@ final class StripScroller {
 
     /// `isBusy`: something else holds the windows (Stage Manager, Mission Control): no scrolling then.
     init(screens: ScreenProviding, planner: ZonePlanner, viewport: StripViewport,
-         settings: AppSettings, coordinator: StackCoordinator, mover: WindowMover,
+         coordinator: StackCoordinator, mover: WindowMover,
          stage: ScrollStaging, metronome: @escaping Metronome, refresher: ZoneRefreshing,
          reduceMotion: @escaping () -> Bool, isBusy: @escaping () -> Bool,
          now: @escaping () -> TimeInterval = { CFAbsoluteTimeGetCurrent() }) {
         self.screens = screens
         self.planner = planner
         self.viewport = viewport
-        self.settings = settings
         self.coordinator = coordinator
         self.mover = mover
         self.stage = stage
@@ -93,7 +91,7 @@ final class StripScroller {
     /// The scroll itself; `wanted` is the rest position to go to (the next one toward `edge` when there is none). `led`: the fingers lead
     /// it, from where the layout is now.
     private func scroll(toward edge: ScreenEdge, on screen: ScreenInfo, to wanted: CGFloat?, led: Bool = false) -> Bool {
-        guard settings.values.placementEnabled, !isBusy() else { return false }
+        guard !isBusy() else { return false }
         if let current = scrolling {
             if current.phase == .landing, current.screen.key == screen.key, takeOverLanding(led: false) {
                 let carried = carryOn(toward: edge, on: screen)

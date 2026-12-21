@@ -82,7 +82,7 @@ show them. Your layouts and settings stay on your Mac, and the app is free and o
   next as they stand. Unplug a display and its windows spread over the others; plug it in and they go back to their zones.
 - Closed, hidden and minimized windows leave their zone and return when they do.
 - Caps Lock can be a modifier key: every shortcut then has a one-key version on <kbd>⇪</kbd>.
-- Launch at login, one switch that turns everything off, updates from inside the app or with Homebrew, 46 languages.
+- Launch at login, updates from inside the app or with Homebrew, 46 languages.
 
 ## Shortcuts
 

@@ -143,9 +143,6 @@ final class AppContainer {
             layoutMissionControl.heldChanged()
         }
 
-        settings.onPlacementChanged = { [weak engine, weak settings] in
-            if let settings { engine?.placementChanged(enabled: settings.values.placementEnabled) }
-        }
         settings.onIgnoredAppsChanged = { [weak coordinator, weak engine] in
             coordinator?.releaseIgnoredApps()
             engine?.refreshZones()
@@ -170,7 +167,7 @@ final class AppContainer {
         let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings)
         self.editor = editor
         island.isSuppressed = { [unowned editor] in editor.isShown }
-        let menuContent = MenuContent(scenes: scenes, sceneManager: sceneService, settings: settings, editor: editor,
+        let menuContent = MenuContent(scenes: scenes, sceneManager: sceneService, editor: editor,
                                                        openSettings: SettingsWindowOpener.open)
         // A menu does not take the app's language by itself: the one the app started with, as the scenes have it.
         let menu = NSHostingMenu(rootView: menuContent.environment(\.locale, Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")))
@@ -210,9 +207,9 @@ final class AppContainer {
         }
         let capsLock: CapsLockControlling = HIDCapsLockControl()
         let capsLockKey = EventTapCapsLockKey(state: capsLockState, isOn: { [settings] in settings.values.capsLockAsModifier }, toggle: capsLock.toggleLock)
-        let placement = ZonePlacement(repository: repository, screens: screens, windows: windows, coordinator: coordinator, settings: settings, island: island,
+        let placement = ZonePlacement(repository: repository, screens: screens, windows: windows, coordinator: coordinator, island: island,
                                       isBlocked: { [editor] in editor.isShown })
-        let deskPointer = DeskPointerRouter(screens: screens, arrangement: { [settings] in settings.values.deskArrangement }, isOn: { [settings] in settings.values.placementEnabled })
+        let deskPointer = DeskPointerRouter(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         let pointerCrossing = EventTapPointerCrossing(crossing: { deskPointer.target(from: $0, delta: $1) })
         let placementKeys = EventTapPlacementKeys(capsLock: capsLockState, chord: { [settings] in KeyChord(settings.values.sendToZoneKeys) }, isChoosing: { placement.isChoosing }, canBegin: { placement.canBegin })
         // The arrow keys and Return in the zone's Mission Control; held with a modifier key they stay the shortcuts they are.
@@ -236,13 +233,13 @@ final class AppContainer {
             return missionControlAsked.active
         }
         // Where a grid may be opened or closed from now: nothing else is being placed, edited or shown, and the pointer is on the zone that has the focus (not on the island).
-        let canLeadGrid: () -> Bool = { [settings, coordinator, editor, island] in
-            settings.values.placementEnabled && !coordinator.placementOnly() && !editor.isShown && !island.covers(NSEvent.mouseLocation) && !missionControl()
+        let canLeadGrid: () -> Bool = { [coordinator, editor, island] in
+            !coordinator.placementOnly() && !editor.isShown && !island.covers(NSEvent.mouseLocation) && !missionControl()
                 && zoneWindows.pointedZone != nil
         }
         // The Mission Control of the whole layout needs no zone under the pointer; it is for the whole desk.
-        let canLeadLayoutGrid: () -> Bool = { [settings, coordinator, editor, island] in
-            settings.values.placementEnabled && !coordinator.placementOnly() && !editor.isShown && !island.covers(NSEvent.mouseLocation) && !missionControl() && !zoneWindows.isShown
+        let canLeadLayoutGrid: () -> Bool = { [coordinator, editor, island] in
+            !coordinator.placementOnly() && !editor.isShown && !island.covers(NSEvent.mouseLocation) && !missionControl() && !zoneWindows.isShown
         }
         let fingerSwipes = MultitouchSwipes(gain: { [settings] in SystemTrackpadSpeed().scrollGain(multiplier: settings.values.trackpadSpeed) },
                                                        isOn: { [settings, island] in settings.values.trackpadMethod == .threeAndFourFingers && !island.covers(NSEvent.mouseLocation) }, grid: canLeadGrid,
@@ -257,8 +254,8 @@ final class AppContainer {
         fingerSwipes.onFingers = { [settings, layoutMissionControl] in
             if $0 == 4, settings.values.trackpadMethod == .threeAndFourFingers, canLeadLayoutGrid() { layoutMissionControl.ready() }
         }
-        zoneWindows.isAllowed = { [settings, coordinator, editor] in
-            settings.values.placementEnabled && !coordinator.placementOnly() && !editor.isShown
+        zoneWindows.isAllowed = { [coordinator, editor] in
+            !coordinator.placementOnly() && !editor.isShown
         }
         // The wheel button with the keys of the zone held opens the Mission Control of the zone under the pointer; with the keys of the screens' scroll, that of the whole layout.
         let middleClick: MiddleClickListening = EventTapMiddleClick(request: { [settings, keys] in
@@ -271,12 +268,11 @@ final class AppContainer {
         })
         let scrollSwitch: ScrollSwitchListening = EventTapScrollSwitch(gain: { [settings] in SystemTrackpadSpeed().scrollGain(multiplier: settings.values.trackpadSpeed) },
                                                        twoFingers: { [settings] in settings.values.trackpadMethod == .keysAndTwoFingers },
-                                                       overIsland: { [settings, coordinator, editor, island] in
+                                                       overIsland: { [coordinator, editor, island] in
             if layoutMissionControl.isOpen { return .strip }   // two fingers with no key held scroll its display, as the wheel does
             // The cheap test first: nearly every scroll event of the system is not over the island.
             guard let target = island.scrollTarget(at: NSEvent.mouseLocation) else { return nil }
-            let v = settings.values
-            guard v.placementEnabled, !coordinator.placementOnly(), !editor.isShown else { return nil }
+            guard !coordinator.placementOnly(), !editor.isShown else { return nil }
             // Asked last, only over the island: it costs a window list, and every scroll event of the system comes through here.
             return missionControl() ? nil : target
         }, fingers: { fingerSwipes.fingers },
@@ -286,7 +282,7 @@ final class AppContainer {
             if layoutMissionControl.isOpen { return .strip }   // the wheel turns the display under the pointer, with no key held
             let v = settings.values
             // With the keys held, nothing is opened or scrolled with the pointer on the island: there the wheel and two fingers with no key held are the layout's.
-            guard v.placementEnabled, !coordinator.placementOnly(), !editor.isShown, !island.covers(NSEvent.mouseLocation) else { return nil }
+            guard !coordinator.placementOnly(), !editor.isShown, !island.covers(NSEvent.mouseLocation) else { return nil }
             let strip = v.stripScrollKeys.isHeld(using: keys)
             let windows = v.windowScrollKeys.isHeld(using: keys)
             // The keys of the one are those of the other and more (Command, Option, Control against Option and Control): the longer wins.
@@ -310,14 +306,13 @@ final class AppContainer {
         let warpStage = warps.map { WarpScrollStage(warps: $0) }
         let stage: ScrollStaging = warpStage.map { FallbackScrollStage(preferred: $0, fallback: plainStage) { payload.isPayloadReady } } ?? plainStage
         let scroller = StripScroller(screens: screens, planner: planner, viewport: viewport,
-                                     settings: settings, coordinator: coordinator, mover: mover,
+                                     coordinator: coordinator, mover: mover,
                                      stage: stage,
                                      metronome: { DisplayLinkMetronome.start(on: $0, $1) }, refresher: engine,
                                      reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion },
                                      isBusy: { coordinator.placementOnly() || editor.isShown || missionControl() || zoneWindows.isShown })
-        let scrollSwitchHandler = ScrollSwitchHandler(scroller: scroller, grid: zoneWindows, layoutGrid: layoutMissionControl) { [settings, coordinator, editor] target in
-            let v = settings.values
-            return v.placementEnabled && !coordinator.placementOnly() && !editor.isShown && (!missionControl() || target == .grid && zoneWindows.isOpen || target == .layoutGrid && layoutMissionControl.isOpen)
+        let scrollSwitchHandler = ScrollSwitchHandler(scroller: scroller, grid: zoneWindows, layoutGrid: layoutMissionControl) { [coordinator, editor] target in
+            return !coordinator.placementOnly() && !editor.isShown && (!missionControl() || target == .grid && zoneWindows.isOpen || target == .layoutGrid && layoutMissionControl.isOpen)
         }
         // The frame of the screen in the island's picture, dragged with the mouse, leads the layout as fingers do.
         island.onFrameSwipe = { scrollSwitchHandler.handle($0) }
@@ -346,7 +341,7 @@ final class AppContainer {
         let reopens = SkyLightReopenWatcher()
         finderDot = FinderDotTeller(watcher: reopens)
         let arrivals = ArrivalHolds(holder: DockPayloadArrivals(), reopens: reopens, windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer) {
-            coordinator.slide != nil && settings.values.placementEnabled && !coordinator.placementOnly() && maySlide()
+            coordinator.slide != nil && !coordinator.placementOnly() && maySlide()
         } isHidden: { NSRunningApplication(processIdentifier: $0)?.isHidden == true }
         closedMonitor.onGone = { arrivals.left($0, zone: $1) }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didUnhideApplicationNotification, object: nil, queue: .main) { note in
@@ -429,7 +424,7 @@ final class AppContainer {
         nonisolated(unsafe) let settings = settings, payload = payload, gesture = gesture
         nonisolated(unsafe) weak let zoneWindows = zoneWindows
         let on = withObservationTracking {
-            payload.isZoneAreaReady && settings.values.placementEnabled && settings.values.trackpadMethod == .threeAndFourFingers
+            payload.isZoneAreaReady && settings.values.trackpadMethod == .threeAndFourFingers
         } onChange: {
             DispatchQueue.main.async { if let zoneWindows { followTrackpadMethod(settings: settings, payload: payload, gesture: gesture, zoneWindows: zoneWindows) } }
         }

@@ -13,7 +13,6 @@ struct ZonesPane: View {
                     Toggle("Restore window size", isOn: $settings.values.restoreSizeOnLeave).labelsHidden()
                 }
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Moving between zones") {
                 SettingRow(title: "Move between zones with the keyboard",
@@ -21,7 +20,6 @@ struct ZonesPane: View {
                     Toggle("Move between zones with the keyboard", isOn: $settings.values.zoneNavigationEnabled).labelsHidden()
                 }
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Screens beyond the screen") {
                 SettingRow(title: "Stop at the lines between zones",
@@ -29,7 +27,6 @@ struct ZonesPane: View {
                     Toggle("Stop at the lines between zones", isOn: $settings.values.scrollStopsAtZones).labelsHidden()
                 }
             }
-            .disabled(!settings.values.placementEnabled)
         }
         .formStyle(.grouped)
     }

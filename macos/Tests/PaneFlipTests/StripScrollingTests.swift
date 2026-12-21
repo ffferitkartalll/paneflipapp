@@ -59,7 +59,7 @@ final class StripScrollingTests: XCTestCase {
     }
 
     private func scroller(busy: Bool = false) -> StripScroller {
-        StripScroller(screens: screens, planner: planner, viewport: viewport, settings: settings,
+        StripScroller(screens: screens, planner: planner, viewport: viewport,
                       coordinator: coordinator, mover: WindowMover(windows: windows, background: { $0() }),
                       stage: stage, metronome: { [unowned self] _, tick in frames.append(tick) }, refresher: refresher,
                       reduceMotion: { [unowned self] in reduceMotion }, isBusy: { busy }, now: { [unowned self] in clock })

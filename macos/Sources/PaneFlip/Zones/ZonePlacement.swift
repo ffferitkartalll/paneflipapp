@@ -9,19 +9,17 @@ final class ZonePlacement {
     private let screens: ScreenProviding
     private let windows: WindowSystem
     private let coordinator: StackCoordinator
-    private let settings: AppSettings
     private let island: ZonePicking
     private let isBlocked: () -> Bool
     /// The window being sent, the zone it is in (nil: none), and the zone lit now.
     private var choice: (window: WindowRef, own: UUID?, lit: UUID)?
 
-    init(repository: LayoutRepository, screens: ScreenProviding, windows: WindowSystem, coordinator: StackCoordinator, settings: AppSettings, island: ZonePicking,
+    init(repository: LayoutRepository, screens: ScreenProviding, windows: WindowSystem, coordinator: StackCoordinator, island: ZonePicking,
          isBlocked: @escaping () -> Bool) {
         self.repository = repository
         self.screens = screens
         self.windows = windows
         self.coordinator = coordinator
-        self.settings = settings
         self.island = island
         self.isBlocked = isBlocked
     }
@@ -40,7 +38,7 @@ final class ZonePlacement {
 
     /// Whether the shortcut would open the choice now: the key is taken from the app in front only then.
     var canBegin: Bool {
-        choice == nil && !isBlocked() && settings.values.placementEnabled && !coordinator.placementOnly()
+        choice == nil && !isBlocked() && !coordinator.placementOnly()
             && coordinator.focusedWindowCached().flatMap(layout(of:)) != nil
     }
 

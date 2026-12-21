@@ -288,7 +288,7 @@ final class StackCoordinator {
 
     /// Snaps a window into a zone and remembers it there.
     func snap(_ ref: WindowRef, into zoneID: UUID, raise: Bool = true) {
-        guard settings.values.placementEnabled, let zone = stacks[zoneID], !isIgnored(ref) else { return }
+        guard let zone = stacks[zoneID], !isIgnored(ref) else { return }
         guard !placementOnly() else {
             if let glide { glide.glide(ref, to: zone.rect) } else { windows.setFrame(zone.rect, of: ref) }
             return
@@ -760,11 +760,6 @@ final class StackCoordinator {
             }
             onActivity?(stack.id)
         }
-    }
-
-    /// Placement switched off: let go of every window (the memory stays).
-    func releaseAll() {
-        for stack in stacks.values { for id in Array(stack.refs.keys) { release(window: id) } }
     }
 
     // MARK: Keeping in step with the system
