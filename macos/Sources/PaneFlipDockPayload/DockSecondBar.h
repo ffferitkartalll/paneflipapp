@@ -15,3 +15,8 @@ BOOL DockBarsStopSaving(uintptr_t bar, uintptr_t writeGate);
 void DockBarsDragFrom(id bar);
 /// Runs `work`, a call into `bar` that is made off any event: the Dock's handlers ask the global for their bar, and it is `bar` meanwhile.
 void DockBarsAs(id bar, void (NS_NOESCAPE ^work)(void));
+
+/// The second bars made so far (none before the first call of `DockSecondBars`).
+NSArray *DockBarsMade(void);
+/// The displays of the second bars made so far, as numbers.
+NSArray<NSNumber *> *DockBarsDisplays(void);

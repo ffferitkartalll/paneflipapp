@@ -22,9 +22,14 @@ final class DockPayloadService {
     @ObservationIgnored private let log = Logger(subsystem: "PaneFlip", category: "dockPayload")
     @ObservationIgnored private var started = false
     @ObservationIgnored private var restartedDock = false
+    /// Returns once the Dock the payload sits in has slid off the screen (or after a bound).
+    @ObservationIgnored private let waitForSlide: () -> Void
+    /// The first payload went into the Dock that runs (the one the app restarts): it slides that Dock off the screen.
+    @ObservationIgnored private var slidesDock = false
+    @ObservationIgnored private var installedOnce = false
 
     init(installer: DockPayloadInstalling, dock: DockProcessWatching, windowManager: DockProcessWatching, owner: DockPayloadOwner, ownerFile: URL,
-         fileManager: FileManager = .default,
+         fileManager: FileManager = .default, waitForSlide: @escaping () -> Void,
          background: @escaping (@escaping () -> Void) -> Void = DockPayloadService.serialQueue(),
          main: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }) {
         self.installer = installer
@@ -35,6 +40,7 @@ final class DockPayloadService {
         self.fileManager = fileManager
         self.background = background
         self.main = main
+        self.waitForSlide = waitForSlide
     }
 
     /// One queue for every install, so two loaders never write into WindowManager at once.
@@ -68,9 +74,18 @@ final class DockPayloadService {
         install()
     }
 
+    /// Restarts the Dock the payload was put in (queued after that install): the payload slides that Dock off the screen first, and the new Dock comes with its own.
+    func restartDockSlidingAway() {
+        background { [self, dock] in
+            if slidesDock { waitForSlide() }
+            dock.restartDock()
+        }
+    }
+
     private func install() {
         background { [self, installer, log] in
             let payload = installer.install()
+            if !installedOnce { installedOnce = true; slidesDock = payload }
             let zoneArea = payload && installer.installZoneArea()
             main { self.isZoneAreaReady = zoneArea }
             if payload {

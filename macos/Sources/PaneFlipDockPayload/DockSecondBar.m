@@ -252,6 +252,13 @@ static id make(id mainBar, CGDirectDisplayID display) {
     return bar;
 }
 
+NSArray *DockBarsMade(void) { return [bars copy] ?: @[]; }
+NSArray<NSNumber *> *DockBarsDisplays(void) {
+    NSMutableArray *displays = [NSMutableArray array];
+    for (id bar in bars) [displays addObject:@(displayOf(bar))];
+    return displays;
+}
+
 BOOL DockBarsStopSaving(uintptr_t barAt, uintptr_t gateAt) {
     if (oldTerminate) return YES;
     intptr_t slide = DockSlide();

@@ -4,7 +4,10 @@
 // A group's number under the pointer moves up and a button stands under it (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control. The head of the tiles without a zone has the number 0, and its button is for the Mission Control of all zones.
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
+#import "DockHide.h"
+#import <notify.h>
 #import "DockImage.h"
+#import "DockKnown.h"
 #import "DockOwnKept.h"
 #import "DockHeadCentre.h"
 #import "DockRoomWidth.h"
@@ -20,13 +23,6 @@
 #import <dlfcn.h>
 #include <notify.h>
 
-/// The Dock builds this payload was made for: the DockBar, the object that holds the tiles, is a global of the Dock at `bar` (before the image's slide), found with
-/// Ghidra on a copy of the Dock; `globals` is the Dock's `DockCore` object whose `darkDock` the floor's separator is dressed by; `outsideDrag` is where the Dock's dragging code returns from turning off the place it opens for a dragged icon left of Finder or right of the Trash. Another Dock has other addresses, so it is left alone.
-typedef struct { uint8_t uuid[16]; uintptr_t bar; uintptr_t globals; uintptr_t writeGate; uintptr_t outsideDrag; } KnownDock;
-static const KnownDock knownDocks[] = {
-    {{0xC5, 0x39, 0x75, 0xB1, 0x29, 0x56, 0x3E, 0xD4, 0xB6, 0x99, 0xD4, 0xCE, 0x2E, 0x6A, 0x60, 0x2C}, 0x100329ba8, 0x100329c20, 0x100329c32},
-    {{0xD0, 0x63, 0x1A, 0x88, 0x21, 0x75, 0x37, 0x1A, 0xA9, 0x4A, 0xE7, 0x10, 0xE2, 0x8C, 0x5F, 0xA0}, 0x10033b048, 0x10033b0c0, 0x10033b0d2, 0x100077b14}, // macOS 26C62
-};
 
 static NSString *const reason = @"PaneFlip";
 /// The tile lists are the Dock's UI objects: all of this runs on the main queue.
@@ -93,7 +89,6 @@ static BOOL takes(id object, const char *selector, unsigned arguments, const cha
 /// The Dock's own DockBar, only when this is a Dock that is known and what the calls need is there with the argument types they are made with.
 static id findDockBar(void) {
     if (checked) return dockBar;
-    checked = YES;
     const struct mach_header_64 *header = (const struct mach_header_64 *)DockHeader();
     uintptr_t at = 0, globalsAt = 0;
     const struct load_command *command = (const struct load_command *)(header + 1);
@@ -105,9 +100,12 @@ static id findDockBar(void) {
         if (!at) os_log_info(groupsLog(), "groups: not a known Dock (%02X%02X%02X%02X...), left alone", u[0], u[1], u[2], u[3]);
     }
     Class barClass = objc_getClass("DockBar");
-    if (!at || !barClass || !objc_getClass("DOCKSpacerTile") || !objc_getClass("DOCKFileTile")) return nil;
+    if (!at) { checked = YES; return nil; }   // not a known Dock: final
+    if (!barClass || !objc_getClass("DOCKSpacerTile") || !objc_getClass("DOCKFileTile")) return nil;   // not yet: looked for again
     id bar = (__bridge id)*(void **)(at + (uintptr_t)DockSlide());
-    if (!bar || object_getClass(bar) != barClass) {
+    if (!bar) return nil;   // the Dock has not made its bar yet: looked for again (the payload may be in before it)
+    checked = YES;
+    if (object_getClass(bar) != barClass) {
         os_log_info(groupsLog(), "groups: the Dock's bar global does not hold a DockBar, left alone");
         return nil;
     }
@@ -1245,9 +1243,11 @@ static BOOL inABar(id tile) {
     for (PaneFlipBarGroups *state in states) if ([tilesOf(state->bar) indexOfObjectIdenticalTo:tile] != NSNotFound) return YES;
     return NO;
 }
+/// The app has ended and the Dock is going: nothing is arranged (laying a second bar out again would bring it back from where it slid to).
+static BOOL goodbye;
 static void arrangeNow(void) {
     // While the empty zones' heads stand, the end of the drag arranges.
-    if (dragging) return;
+    if (dragging || goodbye) return;
     if (!held()) land();
     if (held()) {
         static BOOL waiting;
@@ -2061,6 +2061,7 @@ static void unwatchPointer(void) {
 /// The Dock writes its tiles' order, our spacers included, into its preferences when it ends: the app's end puts the order it found back first.
 void DockZoneGroupsRevert(void) {
     DockOwnKeptOpen(NO);
+    DockSlideBack();
     groups = @[];
     if (hideFinderDot) setFinderDotHidden(NO);
     unwatchPointer();
@@ -2069,6 +2070,46 @@ void DockZoneGroupsRevert(void) {
         @catch (id exception) { os_log_error(groupsLog(), "groups: revert threw %{public}@", exception); }
     }
     os_log_info(groupsLog(), "groups: the app is gone, the Dock's order is back");
+}
+
+/// Runs `ready` once the Dock's bar holds the same tiles on three looks 0.1 s apart (they are made in a moment after the bar); also when the looks (at most `looks`)
+/// or the Dock being unknown end it, as the fixed second did.
+void DockZoneGroupsSlideAway(void) {
+    id bar = findDockBar();
+    if (bar) DockSlideAway([@[bar] arrayByAddingObjectsFromArray:DockBarsMade()]);
+}
+void DockZoneGroupsSlideBack(void) { DockSlideBack(); }
+void DockZoneGroupsGoodbye(void) {
+    goodbye = YES;
+    id bar = findDockBar();
+    // The Dock hides a bar with the pointer in it at once, with no slide (the Quit button is clicked with the pointer there): that one is slid by hand, as the second bars are.
+    NSMutableArray<NSNumber *> *byHand = [DockBarsDisplays() mutableCopy];
+    BOOL pointerIn = NO;
+    @try { pointerIn = bar && [[bar valueForKey:@"myInBar"] boolValue]; } @catch (id exception) {}
+    if (pointerIn) {
+        @try { [byHand addObject:[[bar valueForKey:@"display"] valueForKey:@"identifier"]]; } @catch (id exception) { pointerIn = NO; }
+    }
+    if (bar && !pointerIn) DockSlideAway(@[bar]);
+    DockSlideAwayByHand(byHand);
+    // The slide takes about a third of a second; then the windows go clear (no stale picture once the Dock is killed) and the app is told that the Dock may be restarted.
+    // The note comes half a second after the windows went clear: a Dock killed sooner shows a stale picture of its bars for a moment.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 600 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ DockVeilWindows(); });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ notify_post("dev.paneflip.dockPayload.slid"); });
+}
+
+static void whenTilesStand(int looks, NSUInteger before, int same, void (^ready)(void)) {
+    id bar = findDockBar();
+    static BOOL slid;
+    if (bar && !slid) {
+        // The Dock goes off the screen while its tiles are arranged; the bound is for a payload that never says it is done.
+        slid = YES;
+        DockZoneGroupsSlideAway();
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ DockSlideBack(); });
+    }
+    NSUInteger count = bar ? [tilesOf(bar) count] : 0;
+    same = count > 0 && count == before ? same + 1 : 0;
+    if (same >= 2 || looks <= 0 || (checked && !bar)) { ready(); return; }
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ whenTilesStand(looks - 1, count, same, ready); });
 }
 
 void DockZoneGroupsStart(void) {
@@ -2089,8 +2130,6 @@ void DockZoneGroupsStart(void) {
         @catch (id exception) { os_log_error(groupsLog(), "groups: Finder's dot threw %{public}@", exception); }
     };
     notify_register_dispatch("dev.paneflip.dockPayload.finderDot", &dotToken, dispatch_get_main_queue(), readDot);
-    // A Dock that has just started has no tiles yet.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ tilesThere = YES; readDot(0); });
     // The lines are dressed by the Dock's look (light or dark): dress them again when it changes, once the Dock has taken it.
     [[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"AppleInterfaceThemeChangedNotification" object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
         void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) { [state->follower dress]; [state->toolbar dress]; } };
@@ -2098,8 +2137,18 @@ void DockZoneGroupsStart(void) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), dress);
     }];
     readGroups();
-    // A Dock that has just started has no tiles yet.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ arrangeNow(); });
+    // A Dock that has just started has no bar or tiles yet (the payload goes in as the Dock stands): arranged as soon as they are all there.
+    whenTilesStand(200, 0, 0, ^{
+        tilesThere = YES;
+        readDot(0);
+        arrangeNow();
+        DockZoneGroupsSlideAway();   // a second bar made by the arrangement goes with the others
+        // The Dock has been kept out of sight until now (`PaneFlipDockPreload`): slid back once its tiles have moved to their places.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+            DockSlideBack();
+            notify_post("dev.paneflip.dockPayload.reveal");
+        });
+    });
     if (!oldCanRemove) {
         Method method = class_getInstanceMethod(objc_getClass("DragController"), sel_registerName("internalDragCanRemove"));
         if (method) oldCanRemove = (void *)method_setImplementation(method, (IMP)canRemove);

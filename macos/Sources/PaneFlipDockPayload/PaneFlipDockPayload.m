@@ -440,7 +440,11 @@ static void watchOwnerEnd(void) {
     if (source) dispatch_source_cancel(source);
     watched = owner;
     source = dispatch_source_create(DISPATCH_SOURCE_TYPE_PROC, watched, DISPATCH_PROC_EXIT, queue);
-    dispatch_source_set_event_handler(source, ^{ owner = 0; unbindAll(); });
+    dispatch_source_set_event_handler(source, ^{
+        owner = 0;
+        unbindAll();
+        dispatch_async(dispatch_get_main_queue(), ^{ DockZoneGroupsGoodbye(); });   // the Dock goes off the screen at once; the watcher restarts it
+    });
     dispatch_resume(source);
 }
 
@@ -1274,6 +1278,13 @@ static void exposeZone(void) {
     if (!holdZone(content, YES)) setHeld(heldZone != nil);
 }
 
+/// Seconds since this process started.
+static double dockAge(void) {
+    struct proc_bsdinfo info;
+    if (proc_pidinfo(getpid(), PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info)) return 0;
+    return [NSDate date].timeIntervalSince1970 - info.pbi_start_tvsec;
+}
+
 __attribute__((constructor)) static void start(void) {
     @autoreleasepool {
         void *skyLight = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW);
@@ -1317,7 +1328,17 @@ __attribute__((constructor)) static void start(void) {
                 watchOwnerEnd();
                 readZoneOnly();
                 if (alive) return;
-                dispatch_async(dispatch_get_main_queue(), ^{ DockZoneGroupsRevert(); });
+                // The groups, buttons and second bars go with the Dock's restart (the watcher kills this Dock about a second after the app's end), so the Dock changes once;
+                // a Dock still here after the wait (no watcher) gets them taken off here.
+                static BOOL revertWaits;
+                if (!revertWaits) {
+                    revertWaits = YES;
+                    dispatch_async(dispatch_get_main_queue(), ^{ DockZoneGroupsGoodbye(); });
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 3 * NSEC_PER_SEC), queue, ^{
+                        revertWaits = NO;
+                        if (!owner) dispatch_async(dispatch_get_main_queue(), ^{ DockZoneGroupsRevert(); });
+                    });
+                }
                 arrivals = nil;
                 unbindAll();
                 clearAllWarps();
@@ -1353,7 +1374,15 @@ __attribute__((constructor)) static void start(void) {
             giveBackLeftovers();
             prepareZone();
             setHeld(NO);
-            dispatch_async(dispatch_get_main_queue(), ^{ watchRestores(); DockZoneGroupsStart(); });
+            dispatch_async(dispatch_get_main_queue(), ^{
+                watchRestores();
+                // A Dock that has run for a while is the one the app is about to restart: it only slides off the screen (and back, if no restart comes).
+                // A Dock that has just started is the one the payload arranges.
+                if (dockAge() > 20) {
+                    DockZoneGroupsGoodbye();
+                    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ DockZoneGroupsSlideBack(); });
+                } else DockZoneGroupsStart();
+            });
             os_log_info(payloadLog(), "started in Dock (pid %d)", getpid());
         });
     }
