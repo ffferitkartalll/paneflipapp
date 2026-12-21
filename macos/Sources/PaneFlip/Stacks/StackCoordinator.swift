@@ -831,7 +831,10 @@ final class StackCoordinator {
     private func follow(_ focused: WindowRef?) {
         // A zone a shortcut brings into view counts as focused from the moment the layout starts to scroll to it.
         if let chosen = chosenFocus, chosen.until < Date() || focused?.id == chosen.window { chosenFocus = nil }
+        let wasFocused = focusedZoneID
         focusedZoneID = focusPending.flatMap { $0.flashed && $0.until > Date() ? $0.zone : nil } ?? chosenFocus?.zone ?? focused.flatMap { stack(containing: $0.id)?.id }
+        // The island and the Dock bands follow this; without it only their timers would.
+        if focusedZoneID != wasFocused { onFocusMoved?() }
         // Only a focus that has just moved there asks for the scroll: a window the user scrolled away from keeps the focus without
         // the layout scrolling back to it.
         let moved = focused?.id != lastFocusedID

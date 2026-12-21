@@ -11,6 +11,7 @@
 #import "DockOwnKept.h"
 #import "DockHeadCentre.h"
 #import "DockRoomWidth.h"
+#import "DockZoneRun.h"
 #import "DockFinderDrag.h"
 #import "DockParkedTile.h"
 #import "DockSecondBar.h"
@@ -27,6 +28,16 @@
 static NSString *const reason = @"PaneFlip";
 /// The tile lists are the Dock's UI objects: all of this runs on the main queue.
 static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, display, label], as the app's file says
+/// Per zone number, its lights: 1 in view, 2 focused (3 both). A zone not there has no band. As the app's lights file says.
+static NSDictionary<NSNumber *, NSNumber *> *lights;
+/// The focus colour the app wrote, for a dark and a light Dock: red, green, blue (three numbers each; nil: none).
+static NSArray<NSNumber *> *accentDark, *accentLight;
+/// How long the bands take to reach a new span: the island's glide while the layout glides, shorter as it follows.
+static NSTimeInterval moveTime = 0.15;
+/// Per zone, the part of it in view as fractions of its width (@[from, to]): the edges of a run move inside the group of its first and last zone.
+static NSDictionary<NSNumber *, NSArray<NSNumber *> *> *lightSpans;
+/// Per zone, its column: zones one above the other share one, and the part in view is a part of the column's groups together.
+static NSDictionary<NSNumber *, NSNumber *> *lightColumns;
 /// Whether the app's Settings window is open: the PaneFlip button keeps its hover then.
 static BOOL settingsOpen;
 @class PaneFlipLineFollower, PaneFlipToolbar;
@@ -323,7 +334,18 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     NSInteger zone = 0;
     for (NSArray *entry in mine) {
         NSString *bundle = entry[2];
-        if ([bundle isEqualToString:@"-"]) continue;   // an empty zone: its head comes with a drag (dragBegan)
+        if ([bundle isEqualToString:@"-"]) {
+            // An empty zone: its head only (no room, which a drag brings), always, so that no scroll changes the tiles.
+            if ([entry[0] integerValue] == zone) continue;
+            id head = spacerFor(state, entry[0], NO);
+            if (!head) return nil;
+            [wanted addObject:head];
+            [spacers addObject:head];
+            [numbers addObject:entry[4]];
+            [zones addObject:entry[0]];
+            zone = [entry[0] integerValue];
+            continue;
+        }
         id original = originals[bundle];
         if (!original && (original = madeTile(state, bundle))) [keepMade addObject:bundle];
         if (!original) continue;
@@ -927,10 +949,6 @@ static void afterDrag(void) {
         for (PaneFlipBarGroups *state in states)
             @try {
                 [state->veiled removeAllObjects];
-                for (NSArray *entry in groups) {
-                    NSUInteger at = [entry[2] isEqualToString:@"-"] ? [state->zones indexOfObject:entry[0]] : NSNotFound;
-                    if (at != NSNotFound) [state->veiled addObject:state->spacers[at]];
-                }
                 drawLines(state);
             } @catch (id exception) { os_log_error(groupsLog(), "groups: drag end threw %{public}@", exception); }
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, fadeTime), dispatch_get_main_queue(), ^{
@@ -970,6 +988,16 @@ static void dragBegan(void) {
                 if (!room) continue;
                 @synchronized (state) { [state->rooms addObject:room]; }
                 @synchronized (state) { [state->allowed addObject:room]; }
+                ((void (*)(id, SEL, id, long long, id))objc_msgSend)(bar, sel_registerName("insertTile:atIndex:forReason:"), room, (long long)at + 1, reason);
+            }
+            // The empty zones' heads stand: their room comes now.
+            for (NSArray *entry in groups) {
+                if (![entry[2] isEqualToString:@"-"] || ![entry[3] isEqualToString:display] || ![state->zones containsObject:entry[0]]) continue;
+                NSUInteger k = [state->zones indexOfObject:entry[0]];
+                NSUInteger at = [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]];
+                id room = at == NSNotFound ? nil : spacerFor(state, entry[0], YES);
+                if (!room || [state->rooms indexOfObjectIdenticalTo:room] != NSNotFound) continue;
+                @synchronized (state) { [state->rooms addObject:room]; [state->allowed addObject:room]; }
                 ((void (*)(id, SEL, id, long long, id))objc_msgSend)(bar, sel_registerName("insertTile:atIndex:forReason:"), room, (long long)at + 1, reason);
             }
             // A zone with one icon is empty while that icon is dragged away: its room stands at no width until then (fitRooms).
@@ -1195,6 +1223,36 @@ static void readGroups(void) {
     for (PaneFlipBarGroups *state in states) state->failures = 0;
 }
 
+/// The lights file: "accent r g b r g b" for the dark and the light Dock, "move seconds", then "zone visible focused from to column" per zone (the part in view as fractions of its width).
+static void readLights(void) {
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/lights"];
+    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    NSMutableDictionary<NSNumber *, NSNumber *> *read = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSNumber *, NSArray<NSNumber *> *> *spans = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSNumber *, NSNumber *> *columns = [NSMutableDictionary dictionary];
+    NSArray<NSNumber *> *dark = nil, *light = nil;
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSArray *words = [line componentsSeparatedByString:@" "];
+        if (words.count == 7 && [words[0] isEqualToString:@"accent"]) {
+            dark = @[@([words[1] doubleValue]), @([words[2] doubleValue]), @([words[3] doubleValue])];
+            light = @[@([words[4] doubleValue]), @([words[5] doubleValue]), @([words[6] doubleValue])];
+        } else if (words.count == 2 && [words[0] isEqualToString:@"move"]) {
+            moveTime = MIN(MAX([words[1] doubleValue], 0), 1);
+        } else if (words.count == 6 && [words[0] length]) {
+            NSInteger zone = [words[0] integerValue];
+            if (zone <= 0) continue;
+            read[@(zone)] = @([words[1] integerValue] | ([words[2] integerValue] << 1));
+            spans[@(zone)] = @[@(MIN(MAX([words[3] doubleValue], 0), 1)), @(MIN(MAX([words[4] doubleValue], 0), 1))];
+            columns[@(zone)] = @([words[5] integerValue]);
+        }
+    }
+    lightSpans = spans;
+    lightColumns = columns;
+    lights = read;
+    accentDark = dark;
+    accentLight = light;
+}
+
 static void addState(id bar) {
     if (!oldDrop) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("handleDockEventDropInternal:tile:oldPos:context:"));
@@ -1329,6 +1387,18 @@ static CGSize zoneButtonSize(CALayer *template, CGFloat unit, CGFloat *bottom) {
     *bottom = ceil(CGRectGetMidY(template.frame) - unit * 0.37);
     return CGSizeMake(wide, evenPoints(MIN(wide, floor(CGRectGetMaxY(template.frame) - fontSize * 0.97 - round(fontSize * 0.15) - *bottom))));
 }
+static char lookKey;
+static CGColorRef colour(CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha) {
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGFloat parts[4] = {red, green, blue, alpha};
+    CGColorRef made = space ? CGColorCreate(space, parts) : NULL;
+    if (space) CGColorSpaceRelease(space);
+    return made;
+}
+/// The band of the zones in view: white in a dark Dock, black in a light one.
+static CGColorRef bandColour(BOOL dark, CGFloat alpha) CF_RETURNS_RETAINED {
+    return CGColorCreateGenericGray(dark ? 1 : 0, alpha);
+}
 static char symbolKey;
 /// The symbol of a button, drawn at the screen's own pixels: a bitmap as many pixels wide as the symbol's layer is on the screen, the glyph on whole pixels in it, shown one pixel to one pixel
 /// (`contentsScale`). Made again only when the name, the size or the look changes.
@@ -1445,6 +1515,23 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
 @property(nonatomic, strong) NSHashTable *observed;
 @property(nonatomic, strong) NSMutableArray<CALayer *> *lines;
 @property(nonatomic, strong) NSMutableArray<CATextLayer *> *texts;
+/// One band for each run of zones in view, the first run first.
+@property(nonatomic, strong) NSMutableArray<CALayer *> *runBands;
+/// Per run, the first and last head of it.
+@property(nonatomic, copy) NSArray<NSNumber *> *runStarts;
+@property(nonatomic, copy) NSArray<NSNumber *> *runEnds;
+/// The Dock's visible background in the floor's coordinates, read once per follow.
+@property(nonatomic) CGRect barArea;
+/// Holds the bands, clipped to the Dock's background shape; it stands under the first app tile.
+@property(nonatomic, strong) CALayer *bandContainer;
+/// Holds the bands inside `bandContainer`; a mask cuts a hole for Finder's icon, whose glass backing shows what is under it (a band would pale it).
+@property(nonatomic, strong) CALayer *bandInner;
+/// Finder's tile layer, watched like the heads: the hole follows it.
+@property(nonatomic, strong) CALayer *holeTile;
+/// The one band of the focused zone, above those of the zones in view.
+@property(nonatomic, strong) CALayer *focusBand;
+/// The first app tile: the bands stand in its layer, just before it, so under every icon.
+@property(nonatomic, weak) CALayer *bandAnchor;
 @property(nonatomic, copy) NSArray<NSString *> *numbers;
 /// Per spacer, whether its line and number are out of sight.
 @property(nonatomic, copy) NSArray<NSNumber *> *veils;
@@ -1459,11 +1546,32 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
 @property(nonatomic) BOOL dark;
 - (void)follow:(NSArray<CALayer *> *)tiles numbers:(NSArray<NSString *> *)numbers veils:(NSArray<NSNumber *> *)veils;
 - (void)dress;
+- (void)lightsChanged;
+- (BOOL)inView:(NSUInteger)index;
+- (void)mergeRuns;
+- (CGFloat)endXOf:(NSUInteger)index;
+- (void)arrangeRunBands;
+- (void)fitContainer;
+- (NSRange)columnOf:(NSUInteger)head;
+- (void)placeRunsAnimated:(BOOL)animated;
+- (void)applyRun:(NSUInteger)index;
+- (void)placeFocusAnimated:(BOOL)animated;
+- (void)placeHole;
+- (void)setHoleTile:(CALayer *)tile;
 - (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)tile;
 - (void)hover:(CALayer *)tile pressed:(BOOL)pressed;
 @end
 @implementation PaneFlipLineFollower
 static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && layer.bounds.size.height > 20; }
+/// The x of the boundary line before a head, in the floor's coordinates: the same measure `place:` uses.
+- (CGFloat)lineXOf:(NSUInteger)index {
+    CALayer *tile = self.tileLayers[index];
+    if (!tile.superlayer) return 0;
+    CGPoint middle = [tile.superlayer convertPoint:tile.position toLayer:self.floor];
+    CGFloat width = [tile.superlayer convertRect:tile.frame toLayer:self.floor].size.width;
+    return middle.x + width / headUnits * 0.09 - width / 2;
+}
+
 - (void)place:(NSUInteger)index {
     CALayer *tile = self.tileLayers[index], *line = self.lines[index];
     CGPoint middle = [tile.superlayer convertPoint:tile.position toLayer:self.floor];
@@ -1471,10 +1579,9 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     // On a whole pixel of the screen, as the Dock's own line is: between two it is blurred over both.
     CGFloat scale = self.textScale;
     // Every head has a number (0: the tiles without a zone); after another group the line stands left of it.
-    CGFloat width = [tile.superlayer convertRect:tile.frame toLayer:self.floor].size.width, lineX = middle.x;
+    CGFloat width = [tile.superlayer convertRect:tile.frame toLayer:self.floor].size.width;
     // In tiles: the line stands 0.09 into the spacer and an icon's picture starts 0.11 past its tile's edge, so the picture before the line is 0.2 from it. The number and its button stand 0.2 from the line and from the picture after them.
-    CGFloat tileWidth = width / headUnits;
-    lineX += tileWidth * 0.09 - width / 2;
+    CGFloat tileWidth = width / headUnits, lineX = [self lineXOf:index];
     CGFloat dockLine = INFINITY;
     if ([self.numbers[index] isEqualToString:@"0"])
         for (CALayer *other in [self.floor.sublayers copy])
@@ -1518,6 +1625,257 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         [CATransaction commit];
     }
 }
+/// Whether a head's zone is in view and the head is not veiled: it takes part in a run.
+- (BOOL)inView:(NSUInteger)index {
+    if (index >= self.zones.count || index >= self.veils.count) return NO;
+    NSInteger bits = lights[@(self.zones[index].integerValue)].integerValue;
+    return (bits & 1) && !self.veils[index].boolValue;
+}
+/// One rectangle for each run of zones in view: its first head and its last.
+- (void)mergeRuns {
+    NSUInteger count = self.tileLayers.count;
+    BOOL shown[count ? count : 1];
+    for (NSUInteger i = 0; i < count; i++) shown[i] = [self inView:i];
+    NSMutableArray<NSNumber *> *starts = [NSMutableArray array], *ends = [NSMutableArray array];
+    for (NSUInteger i = 0; i < count; i++) {
+        NSUInteger last = 0;
+        if (!DockZoneRun(shown, count, i, &last)) continue;
+        [starts addObject:@(i)];
+        [ends addObject:@(last)];
+    }
+    self.runStarts = starts;
+    self.runEnds = ends;
+}
+/// Where a head's group ends: the next head's line, or the Dock's glass where nothing follows (a second bar's tail stands inside it).
+- (CGFloat)endXOf:(NSUInteger)index {
+    if (index + 1 < self.tileLayers.count) return [self lineXOf:index + 1];
+    return CGRectIsEmpty(self.barArea) ? [self lineXOf:index] : CGRectGetMaxX(self.barArea);
+}
+/// The band of the focused zone, one rectangle of its group, sharp, over that of the zones in view, in the app's accent.
+- (void)placeFocusAnimated:(BOOL)animated {
+    CALayer *band = self.focusBand;
+    if (!band) return;
+    NSUInteger at = NSNotFound;
+    for (NSUInteger i = 0; i < self.zones.count && i < self.veils.count; i++)
+        if ((lights[@(self.zones[i].integerValue)].integerValue & 2) && !self.veils[i].boolValue) { at = i; break; }
+    NSArray<NSNumber *> *accent = self.dark ? accentDark : accentLight;
+    BOOL show = at != NSNotFound && accent.count == 3;
+    [CATransaction begin];
+    if (animated && moveTime > 0.1 && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
+        [CATransaction setAnimationDuration:moveTime];
+        [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithControlPoints:0.215 :0.61 :0.355 :1]];
+    } else [CATransaction setDisableActions:YES];
+    if (show) {
+        CGFloat scale = self.textScale;
+        CGFloat x0 = snapped(self.floor, CGPointMake([self lineXOf:at] - 0.5, 0), scale).x;   // a line stands on a whole pixel from here, 1 pt wide: the band takes it whole
+        CGFloat x1 = snapped(self.floor, CGPointMake([self endXOf:at] - 0.5, 0), scale).x + 1;
+        CGRect area = self.barArea;
+        CGRect rect = CGRectMake(x0, CGRectGetMinY(area), MAX(x1 - x0, 0), CGRectGetHeight(area));
+        if (band.superlayer && band.superlayer != self.floor) rect = [self.floor convertRect:rect toLayer:band.superlayer];
+        // A band that was out of sight is set in place before it fades in (a new one stands outside the Dock: it must not slide in).
+        BOOL appearing = band.opacity == 0;
+        if (appearing) { [CATransaction begin]; [CATransaction setDisableActions:YES]; }
+        band.bounds = CGRectMake(0, 0, rect.size.width, rect.size.height);
+        band.position = CGPointMake(CGRectGetMidX(rect), CGRectGetMidY(rect));
+        band.cornerRadius = 0;
+        NSString *key = [NSString stringWithFormat:@"focus %lu %d %@", (unsigned long)at, self.dark, accent];
+        if (![objc_getAssociatedObject(band, &lookKey) isEqual:key]) {
+            objc_setAssociatedObject(band, &lookKey, key, OBJC_ASSOCIATION_RETAIN);
+            CGColorRef fill = colour(accent[0].doubleValue, accent[1].doubleValue, accent[2].doubleValue, 0.20);
+            band.backgroundColor = fill;
+            CGColorRelease(fill);
+        }
+        if (appearing) [CATransaction commit];
+        band.opacity = 1;
+    } else {
+        band.opacity = 0;
+    }
+    [CATransaction commit];
+}
+
+/// A band's frame in the floor's coordinates, put in the band's own layer.
+- (CGRect)bandRect:(CALayer *)band from:(CGFloat)start to:(CGFloat)end {
+    CGFloat scale = self.textScale;
+    // The lines at a band's borders are inside it: a line stands on the whole pixel from `edge - 0.5`, 1 pt wide.
+    CGFloat x0 = snapped(self.floor, CGPointMake(start - 0.5, 0), scale).x, x1 = snapped(self.floor, CGPointMake(end - 0.5, 0), scale).x + 1;
+    CGRect area = self.barArea;
+    CGRect rect = CGRectMake(x0, CGRectGetMinY(area), MAX(x1 - x0, 0), CGRectGetHeight(area));
+    if (band.superlayer && band.superlayer != self.floor) rect = [self.floor convertRect:rect toLayer:band.superlayer];
+    return rect;
+}
+/// The heads of the column a head is in: zones one above the other have their groups side by side in the Dock, and what is in view of their column is a part of those groups together.
+- (NSRange)columnOf:(NSUInteger)head {
+    NSNumber *column = head < self.zones.count ? lightColumns[@(self.zones[head].integerValue)] : nil;
+    NSUInteger first = head, last = head;
+    if (column) {
+        while (first > 0 && [lightColumns[@(self.zones[first - 1].integerValue)] isEqual:column]) first--;
+        while (last + 1 < self.zones.count && [lightColumns[@(self.zones[last + 1].integerValue)] isEqual:column]) last++;
+    }
+    return NSMakeRange(first, last - first + 1);
+}
+/// The x of a run's edge in the floor: inside the groups of the column of its first (or last) zone, as far as that column is in view, so the edge moves with the scroll as the island's screen frame does.
+- (CGFloat)edgeOfRun:(NSUInteger)run end:(BOOL)end {
+    NSUInteger head = (end ? self.runEnds : self.runStarts)[run].unsignedIntegerValue;
+    NSRange column = [self columnOf:head];
+    CGFloat from = [self lineXOf:column.location], to = [self endXOf:NSMaxRange(column) - 1];
+    NSArray<NSNumber *> *span = head < self.zones.count ? lightSpans[@(self.zones[head].integerValue)] : nil;
+    CGFloat fraction = span.count == 2 ? span[end ? 1 : 0].doubleValue : (end ? 1 : 0);
+    return from + (to - from) * fraction;
+}
+/// The bands of the zones in view, one per run: each layer keeps its place in the list, so a run that changes slides from where it was.
+- (void)placeRunsAnimated:(BOOL)animated {
+    [CATransaction begin];
+    // The fingers' steps (a short move time) are set as they come, as the island's frame follows them; a glide or a focus change slides, with the island's own curve.
+    if (animated && moveTime > 0.1 && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
+        [CATransaction setAnimationDuration:moveTime];
+        [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithControlPoints:0.215 :0.61 :0.355 :1]];
+    } else [CATransaction setDisableActions:YES];
+    // The layers stay for the whole scroll: one that has no run is faded out, and one that gets a run is set in place before it fades in.
+    for (NSUInteger i = 0; i < self.runBands.count; i++) {
+        CALayer *band = self.runBands[i];
+        if (i >= self.runStarts.count) { band.opacity = 0; continue; }
+        CGRect rect = [self bandRect:band from:[self edgeOfRun:i end:NO] to:[self edgeOfRun:i end:YES]];
+        BOOL appearing = band.opacity == 0;
+        if (appearing) { [CATransaction begin]; [CATransaction setDisableActions:YES]; }
+        band.bounds = CGRectMake(0, 0, rect.size.width, rect.size.height);
+        band.position = CGPointMake(CGRectGetMidX(rect), CGRectGetMidY(rect));
+        band.cornerRadius = 0;
+        [self applyRun:i];
+        if (appearing) [CATransaction commit];
+        band.opacity = 1;
+    }
+    [CATransaction commit];
+}
+/// A run band's colour, once per look.
+- (void)applyRun:(NSUInteger)index {
+    if (index >= self.runBands.count) return;
+    CALayer *band = self.runBands[index];
+    BOOL dark = self.dark;
+    NSString *key = [NSString stringWithFormat:@"run %d", dark];
+    if ([objc_getAssociatedObject(band, &lookKey) isEqual:key]) return;
+    objc_setAssociatedObject(band, &lookKey, key, OBJC_ASSOCIATION_RETAIN);
+    CGColorRef fill = bandColour(dark, 0.10);
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    band.backgroundColor = fill;
+    [CATransaction commit];
+    CGColorRelease(fill);
+}
+/// The Dock's visible background: the topmost full-width layer of the floor (the dump shows the glass above the larger glow), else the floor itself.
+- (CALayer *)visibleBackground {
+    CALayer *anchor = self.bandAnchor, *found = nil;
+    CGFloat wide = CGRectGetWidth(self.floor.bounds);
+    for (CALayer *layer in self.floor.sublayers) {
+        if (layer == self.template || layer == self.focusBand || layer == self.bandContainer
+            || [self.lines indexOfObjectIdenticalTo:layer] != NSNotFound) continue;
+        BOOL holdsAnchor = NO;
+        for (CALayer *up = anchor; up; up = up.superlayer) if (up == layer) { holdsAnchor = YES; break; }
+        if (holdsAnchor) continue;
+        CGRect frame = layer.frame;
+        // The glass is as wide as the floor and as tall as the bar (a head's button is neither).
+        if (frame.size.width < wide * 0.8 || frame.size.height < CGRectGetHeight(self.floor.bounds) * 0.7 || !CGRectIntersectsRect(frame, self.floor.bounds)) continue;
+        found = layer;
+    }
+    return found;
+}
+/// Makes the bands stand just under the first app tile, in a container clipped to the Dock's visible background, the focus band above the others.
+- (void)arrangeRunBands {
+    if (!self.runBands) self.runBands = [NSMutableArray array];
+    while (self.runBands.count < self.runStarts.count) {
+        CALayer *band = [CALayer layer];
+        band.cornerCurve = kCACornerCurveContinuous;
+        band.opacity = 0;
+        [self.runBands addObject:band];
+    }
+    if (!self.tileLayers.count) {
+        [self.bandContainer removeFromSuperlayer];
+        self.bandContainer = nil;
+        self.bandInner = nil;
+        [self.focusBand removeFromSuperlayer];
+        self.focusBand = nil;
+        return;
+    }
+    CALayer *anchor = self.bandAnchor;
+    CALayer *parent = anchor.superlayer ?: self.floor;
+    NSUInteger index = anchor.superlayer ? [[parent sublayers] indexOfObjectIdenticalTo:anchor] : NSNotFound;
+    if (!self.bandContainer) {
+        self.bandContainer = [CALayer layer];
+        self.bandContainer.cornerCurve = kCACornerCurveContinuous;
+        self.bandContainer.backgroundColor = NULL;
+        self.bandContainer.masksToBounds = YES;
+    }
+    CALayer *container = self.bandContainer;
+    if (container.superlayer != parent) [container removeFromSuperlayer];
+    if (index != NSNotFound) {
+        container.zPosition = anchor.zPosition;
+        [parent insertSublayer:container atIndex:(unsigned)index];
+    } else {
+        [self.floor addSublayer:container];
+    }
+    if (!self.bandInner) {
+        self.bandInner = [CALayer layer];
+        self.bandInner.mask = [CAShapeLayer layer];
+        ((CAShapeLayer *)self.bandInner.mask).fillRule = kCAFillRuleEvenOdd;
+        ((CAShapeLayer *)self.bandInner.mask).fillColor = CGColorGetConstantColor(kCGColorBlack);
+    }
+    CALayer *inner = self.bandInner;
+    if (inner.superlayer != container) [container addSublayer:inner];
+    [self fitContainer];
+    for (CALayer *band in self.runBands) if (band.superlayer != inner) [inner addSublayer:band];
+    if (!self.focusBand) {
+        self.focusBand = [CALayer layer];
+        self.focusBand.cornerCurve = kCACornerCurveContinuous;
+        self.focusBand.opacity = 0;
+    }
+    if (self.focusBand.superlayer != inner || inner.sublayers.lastObject != self.focusBand) [inner insertSublayer:self.focusBand atIndex:(unsigned)inner.sublayers.count];
+    [self placeHole];
+}
+/// The container stands on the Dock's glass: the floor moves and grows while the Dock lays out and slides (a second bar's too), so this runs again whenever the floor changes.
+- (void)fitContainer {
+    CALayer *container = self.bandContainer, *parent = container.superlayer, *inner = self.bandInner;
+    if (!parent || !inner) return;
+    CALayer *background = [self visibleBackground];
+    CGRect area = background ? background.frame : CGRectZero;
+    if (CGRectIsEmpty(area)) return;   // the floor has no glass yet: the container stays as it was
+    self.barArea = area;
+    CGRect frame = [self.floor convertRect:area toLayer:parent];
+    // The Dock's own round ends: the glass is a shape layer with no corner radius to read; measured on screen it is a third of the bar's height (20 pt of 60), not the capsule's half.
+    CGFloat radius = MIN(background.cornerRadius > 0 ? background.cornerRadius : CGRectGetHeight(frame) / 3, CGRectGetHeight(frame) / 2);
+    if (CGRectEqualToRect(container.frame, frame) && container.cornerRadius == radius) return;
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    container.frame = frame;
+    container.cornerRadius = radius;
+    inner.frame = container.bounds;
+    inner.mask.frame = inner.bounds;
+    [CATransaction commit];
+    [self placeHole];
+}
+/// The mask of the bands: the whole container less Finder's icon (its art, a squircle inside the tile).
+- (void)placeHole {
+    CAShapeLayer *mask = (CAShapeLayer *)self.bandInner.mask;
+    if (!mask) return;
+    CGMutablePathRef path = CGPathCreateMutable();
+    CGPathAddRect(path, NULL, self.bandInner.bounds);
+    CALayer *tile = self.holeTile;
+    if (tile.superlayer && !tile.hidden && tile.opacity > 0) {
+        CGRect frame = [tile.superlayer convertRect:tile.frame toLayer:self.bandInner];
+        CGFloat inset = frame.size.width * 0.11;
+        CGRect art = CGRectInset(frame, inset, inset);
+        CGPathAddRoundedRect(path, NULL, art, art.size.width * 0.225, art.size.width * 0.225);
+    }
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    mask.path = path;
+    [CATransaction commit];
+    CGPathRelease(path);
+}
+- (void)setHoleTile:(CALayer *)tile {
+    if (_holeTile == tile) return;
+    for (NSString *key in @[@"position", @"bounds"]) {
+        [_holeTile removeObserver:self forKeyPath:key];
+        [tile addObserver:self forKeyPath:key options:0 context:NULL];
+    }
+    _holeTile = tile;
+}
+
 /// The zone whose number is under a point of the bar's display, or `allZones` for the 0 before the tiles without a zone (x from its left edge, y up from its bottom edge); 0: none. The bar's window covers its display, and its
 /// layers count from the display's bottom left corner; the root layer's own bounds are empty.
 - (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)found {
@@ -1632,11 +1990,26 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         dressSymbol(button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", self.textScale, dark);
     }
     for (CALayer *line in lines) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
+    for (NSUInteger i = 0; i < self.runBands.count; i++) [self applyRun:i];
+    [self placeFocusAnimated:NO];
+}
+
+/// The app's lights changed: re-dress the bands and fade them in or out, the tiles standing where they are.
+- (void)lightsChanged {
+    [self mergeRuns];
+    // The bands are made again only when there are more runs than bands (this runs for every step of a scroll).
+    if (self.runBands.count < self.runStarts.count || !self.focusBand) [self arrangeRunBands];
+    [self placeRunsAnimated:YES];
+    [self placeFocusAnimated:YES];
 }
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     // The Dock's animation thread calls this, the main thread changes the lists.
     @synchronized (self) {
         for (NSUInteger i = 0; i < self.lines.count; i++) [self place:i];
+        [self fitContainer];
+        [self placeRunsAnimated:NO];
+        [self placeFocusAnimated:NO];
+        [self placeHole];
     }
 }
 /// One line and number for each of these tiles. A tile keeps the ones it has; a change of what is in sight is a fade.
@@ -1680,10 +2053,14 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     }
     for (CALayer *line in oldLines) if ([lines indexOfObjectIdenticalTo:line] == NSNotFound) [line removeFromSuperlayer];
     for (CATextLayer *text in oldTexts) if ([texts indexOfObjectIdenticalTo:text] == NSNotFound) [text removeFromSuperlayer];
+    [self mergeRuns];
+    [self arrangeRunBands];
+    [self placeRunsAnimated:NO];
     for (NSUInteger i = 0; i < texts.count; i++) {
         if (![texts[i].string isEqual:numbers[i]]) texts[i].string = numbers[i];
         [self place:i];
     }
+    [self placeFocusAnimated:NO];
     if (added) [self dress];
     [CATransaction commit];
     [CATransaction begin]; [CATransaction setAnimationDuration:0.18];
@@ -1716,6 +2093,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     CALayer *button;
     @synchronized (self) { button = self.button; self.button = nil; self.hovered = nil; }
     [button removeFromSuperlayer];
+    self.holeTile = nil;
     for (CALayer *layer in @[self.floor, self.template]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     [self follow:@[] numbers:@[] veils:@[]];
 }
@@ -2067,6 +2445,7 @@ static void drawLines(PaneFlipBarGroups *state) {
         follower.tileLayers = [NSMutableArray array];
         follower.lines = [NSMutableArray array];
         follower.texts = [NSMutableArray array];
+        follower.runBands = [NSMutableArray array];
         for (CALayer *layer in @[floor, template]) {
             [layer addObserver:follower forKeyPath:@"position" options:0 context:NULL];
             [layer addObserver:follower forKeyPath:@"bounds" options:0 context:NULL];
@@ -2083,6 +2462,19 @@ static void drawLines(PaneFlipBarGroups *state) {
     }
     if (follower.hovered && [tiles indexOfObjectIdenticalTo:follower.hovered] == NSNotFound) [follower hover:nil pressed:NO];
     @synchronized (follower) { follower.zones = zones; }
+    // The bands go under the first app tile (not under a head, which may stand in a layer above the icons).
+    CALayer *anchor = nil;
+    id tail = bar != dockBar ? tailOf(state) : nil;
+    for (id tile in tilesOf(bar)) {
+        if ([state->spacers indexOfObjectIdenticalTo:tile] != NSNotFound || [state->rooms indexOfObjectIdenticalTo:tile] != NSNotFound
+            || tile == toolOf(state) || tile == tail) continue;
+        anchor = layerOfTile(tile);
+        if (anchor) break;
+    }
+    follower.bandAnchor = anchor;
+    CALayer *finder = nil;
+    for (id tile in tilesOf(bar)) if (isKind(tile, @"DOCKDesktopTile")) { finder = layerOfTile(tile); break; }
+    follower.holeTile = finder;
     [follower follow:tiles numbers:numbers veils:veils];
     if (groups.count) watchPointer();
 }
@@ -2227,6 +2619,14 @@ void DockZoneGroupsStart(void) {
         readSettings();
         arrangeNow();
     });
+    static int lightsToken;
+    notify_register_dispatch("dev.paneflip.dockPayload.lights", &lightsToken, dispatch_get_main_queue(), ^(int token) {
+        if (goodbye) return;
+        readLights();
+        for (PaneFlipBarGroups *state in states)
+            @try { [state->follower lightsChanged]; }
+            @catch (id exception) { os_log_error(groupsLog(), "groups: lights threw %{public}@", exception); }
+    });
     static int dotToken;
     static BOOL tilesThere;
     void (^readDot)(int) = ^(int token) {
@@ -2246,6 +2646,7 @@ void DockZoneGroupsStart(void) {
     }];
     readGroups();
     readSettings();
+    readLights();
     // A Dock that has just started has no bar or tiles yet (the payload goes in as the Dock stands): arranged as soon as they are all there.
     whenTilesStand(200, 0, 0, ^{
         tilesThere = YES;

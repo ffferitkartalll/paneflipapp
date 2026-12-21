@@ -19,6 +19,18 @@ final class DockZoneGroupsService: ZonePresenting {
     private let selectScene: (Int) -> Void
     /// The items of the PaneFlip button's right-click menu, from the same list as the menu bar's.
     private let menuItems: () -> [DockMenuItem]
+    /// The zone with the focus, and the part of each zone in view on a display (its layout's own offset, or the one given): what the Dock's bands show.
+    private let focusedZone: () -> UUID?
+    private let zoneSpans: (String, CGFloat?) -> [UUID: ClosedRange<CGFloat>]
+    /// The column of each zone of a display (zones one above the other share one): where they stand in the strip does not change with a scroll.
+    private let zoneColumns: (String) -> [UUID: Int]
+    /// The accent in a dark and a light Dock.
+    private let accent: () -> (dark: (red: CGFloat, green: CGFloat, blue: CGFloat), light: (red: CGFloat, green: CGFloat, blue: CGFloat))
+    /// What is in view: at the last full look, or where the last scroll step puts it (the layout takes a moment to stand there, and a look in that moment would send the bands back).
+    private var steadySpans: [UUID: ClosedRange<CGFloat>] = [:]
+    /// The last step of a scroll: looks within `scrollGrace` of it keep `steadySpans`.
+    private var scrolledAt = Date.distantPast
+    private let scrollGrace: TimeInterval = 1.5
     private var timer: Timer?
     /// The displays the Dock's bars were made for, and for how many looks others have been connected.
     private var barsFor: Set<String> = []
@@ -37,7 +49,17 @@ final class DockZoneGroupsService: ZonePresenting {
          place: @escaping (DockZoneDrop, UUID, UUID, [UUID]) -> Void = { _, _, _, _ in },
          open: @escaping (UUID) -> Void = { _ in }, openAll: @escaping () -> Void = {},
          openSettings: @escaping () -> Void = {}, editLayout: @escaping () -> Void = {}, quit: @escaping () -> Void = {},
-         selectScene: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] }) {
+         selectScene: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] },
+         focusedZone: @escaping () -> UUID? = { nil },
+         zoneSpans: @escaping (String, CGFloat?) -> [UUID: ClosedRange<CGFloat>] = { _, _ in [:] },
+         zoneColumns: @escaping (String) -> [UUID: Int] = { _ in [:] },
+         accent: @escaping () -> (dark: (red: CGFloat, green: CGFloat, blue: CGFloat), light: (red: CGFloat, green: CGFloat, blue: CGFloat)) = {
+             (dark: AppAccent.rgb(dark: true), light: AppAccent.rgb(dark: false))
+         }) {
+        self.focusedZone = focusedZone
+        self.zoneSpans = zoneSpans
+        self.zoneColumns = zoneColumns
+        self.accent = accent
         self.open = open
         self.openAll = openAll
         self.openSettings = openSettings
@@ -93,6 +115,16 @@ final class DockZoneGroupsService: ZonePresenting {
 
     func zonesDidChange() { update() }
 
+    /// The focus moved: the bands of the Dock's groups change now, not at the next second.
+    func lightsDidChange() { lights(zones()) }
+
+    /// A display's layout glides to or follows `offset`: the bands get the part of each zone in view there, written when it changes (the edges of the grey band move as the island's screen frame does).
+    /// `glide`: the clock's 0.3 s glide, so the band takes the island's curve; else the fingers, whose steps the payload only smooths.
+    func followScroll(display: String, offset: CGFloat, glide: Bool = false) {
+        scrolledAt = Date()
+        lights(zones(), at: offset, on: display, move: glide ? 0.3 : 0.06)
+    }
+
     /// The Settings window opened or closed: the Dock's bars keep the PaneFlip button hovered while it is open.
     func settings(open: Bool) { grouping.settings(open: open) }
 
@@ -113,5 +145,30 @@ final class DockZoneGroupsService: ZonePresenting {
         let apps = memory.apps(inZones: zones.map(\.id))
         grouping.arrange(DockZoneGroups.entries(zones: zones.map { zone in (zone.display, zone.label, apps.filter { $0.zoneID == zone.id }.map(\.bundleID)) }))
         grouping.menu(menuItems())
+        lights(zones)
+    }
+
+    /// `offset` on `display`: that display's zones are where its layout stands at that offset, the other displays as they are.
+    private func lights(_ zones: [(display: String, id: UUID, label: String)], at offset: CGFloat? = nil, on display: String? = nil, move: TimeInterval = 0.15) {
+        var spans: [UUID: ClosedRange<CGFloat>]
+        if let offset, let display {
+            spans = steadySpans
+            for zone in zones where zone.display == display { spans[zone.id] = nil }
+            spans.merge(zoneSpans(display, offset)) { $1 }
+            steadySpans = spans
+        } else if Date().timeIntervalSince(scrolledAt) < scrollGrace {
+            spans = steadySpans
+        } else {
+            spans = [:]
+            for display in Set(zones.map(\.display)) { spans.merge(zoneSpans(display, nil)) { $1 } }
+            steadySpans = spans
+        }
+        let focused = focusedZone(), colour = accent()
+        // A column's number is its display's own plus the display's place, so that two displays' columns are never one.
+        var columns: [UUID: Int] = [:]
+        for (place, display) in Set(zones.map(\.display)).sorted().enumerated() { columns.merge(zoneColumns(display).mapValues { place * 10_000 + $0 }) { $1 } }
+        grouping.lights(DockZoneLights(accentDark: colour.dark, accentLight: colour.light,
+                                       zones: zones.enumerated().map { (zone: $0.offset + 1, visible: spans[$0.element.id], focused: focused == $0.element.id, column: columns[$0.element.id] ?? -($0.offset + 1)) },
+                                       move: move))
     }
 }

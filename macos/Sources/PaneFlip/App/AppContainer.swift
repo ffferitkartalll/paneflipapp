@@ -134,7 +134,22 @@ final class AppContainer {
                guard all.indices.contains(index) else { return }
                sceneService.select(id: all[index].id)
            },
-           menuItems: { [scenes] in AppMenu.dockItems(scenes: scenes.scenes, active: scenes.activeScene.id) })
+           menuItems: { [scenes] in AppMenu.dockItems(scenes: scenes.scenes, active: scenes.activeScene.id) },
+           focusedZone: { [coordinator] in coordinator.focusedZoneID },
+           zoneSpans: { [planner, unowned engine] display, offset in
+               guard let screen = engine.lastScreens.first(where: { String($0.key.prefix { $0 != "|" }) == display }),
+                     let (geometry, _) = planner.strip(of: screen, among: engine.lastScreens) else { return [:] }
+               let at = offset ?? geometry.clamped(planner.viewport.offset(for: screen.key))
+               return geometry.zones(offset: at).reduce(into: [:]) { spans, zone in
+                   if let span = DockZoneLights.span(of: zone.rect, in: screen.axVisible) { spans[zone.id] = span }
+               }
+           },
+           zoneColumns: { [planner, unowned engine] display in
+               guard let screen = engine.lastScreens.first(where: { String($0.key.prefix { $0 != "|" }) == display }),
+                     let (geometry, _) = planner.strip(of: screen, among: engine.lastScreens) else { return [:] }
+               let placed = geometry.zones(offset: 0)
+               return Dictionary(uniqueKeysWithValues: zip(placed.map(\.id), DockZoneLights.columns(of: placed.map(\.rect))))
+           })
         engine.add(presenter: dockGroups)
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.
@@ -147,7 +162,7 @@ final class AppContainer {
         coordinator.onActivity = { [weak zoneWindows] _ in zoneWindows?.prepare() }
         coordinator.deskRect = { desk.rect($0) }
         coordinator.displayOf = { desk.display(of: $0) }
-        coordinator.onFocusMoved = { [weak island, weak zoneWindows] in island?.focusDidMove(); zoneWindows?.prepare() }
+        coordinator.onFocusMoved = { [weak island, weak zoneWindows, weak dockGroups] in island?.focusDidMove(); zoneWindows?.prepare(); dockGroups?.lightsDidChange() }
         zoneWindows.onHeldChanged = { [weak island, layoutMissionControl] in
             island?.checkCover()
             layoutMissionControl.heldChanged()
@@ -361,8 +376,14 @@ final class AppContainer {
         coordinator.edgeMarginOf = { [planner] rect in screenOf(rect).map { planner.spacing(for: $0.key).margin } ?? 0 }
         coordinator.onFocusBeyondTheEdge = { [weak scroller] zone in scroller?.reveal(zone: zone) }
         coordinator.onReachBeyondTheEdge = { [weak scroller] zone, standsAt in scroller?.reveal(zone: zone, standsAt: standsAt) ?? false }
-        scroller.onFollow = { [weak island] screen, offset in island?.follow(on: screen, offset: offset) }
-        scroller.onGlide = { [weak island] screen, from, to in island?.glide(on: screen, from: from, to: to) }
+        scroller.onFollow = { [weak island, weak dockGroups] screen, offset in
+            island?.follow(on: screen, offset: offset)
+            dockGroups?.followScroll(display: String(screen.key.prefix { $0 != "|" }), offset: offset)
+        }
+        scroller.onGlide = { [weak island, weak dockGroups] screen, from, to in
+            island?.glide(on: screen, from: from, to: to)
+            dockGroups?.followScroll(display: String(screen.key.prefix { $0 != "|" }), offset: to, glide: true)
+        }
         scroller.onRide = { zoneFlash.ride(by: $0, duration: $1) }
         // A zone a shortcut asked for beyond the edge is focused once the scroll is over.
         scroller.onRest = { coordinator.finishFocusBeyondTheEdge() }
