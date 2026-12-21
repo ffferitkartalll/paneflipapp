@@ -190,6 +190,7 @@ targets:
       - path: Sources/PaneFlip/Settings/DisplayScene+Title.swift
       - path: Sources/PaneFlip/Stacks
       - path: Sources/PaneFlip/Platform/ArrivalHolding.swift
+      - path: Sources/PaneFlip/Platform/RestoreLock.swift
       - path: Sources/PaneFlip/Platform/DockPreloadJob.swift
       - path: Sources/PaneFlip/Platform/WindowReopenWatching.swift
       - path: Sources/PaneFlip/Platform/WindowSystem.swift
