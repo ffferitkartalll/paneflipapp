@@ -7,10 +7,12 @@ import PaneFlipCore
 final class DockZoneGrouper: DockZoneGrouping {
     private let file: URL
     private let settingsFile: URL
+    private let lightsFile: URL
     /// What was told last: the payload is told only when it changes.
     private var told: String?
     private var toldSettings: String?
     private var toldMenu: String?
+    private var toldLights: String?
 
     var onDrop: ((DockZoneDrop) -> Void)?
     var onOpen: ((Int) -> Void)?
@@ -20,6 +22,7 @@ final class DockZoneGrouper: DockZoneGrouping {
     init(folder: URL) {
         file = folder.appendingPathComponent("groups")
         settingsFile = folder.appendingPathComponent("settings")
+        lightsFile = folder.appendingPathComponent("lights")
         // A file left open by an earlier run would hide PaneFlip's tile for good.
         toldSettings = "0\n"
         try? "0\n".write(to: settingsFile, atomically: true, encoding: .utf8)
@@ -87,6 +90,14 @@ final class DockZoneGrouper: DockZoneGrouping {
         let text = DockMenuItem.text(items)
         guard text != toldMenu, (try? text.write(to: file.deletingLastPathComponent().appendingPathComponent("menu"), atomically: true, encoding: .utf8)) != nil else { return }
         toldMenu = text
+    }
+
+    /// The zone groups' lights: the payload only re-dresses its bands, so this has a word of its own, not `rearrange`.
+    func lights(_ lights: DockZoneLights) {
+        let text = lights.text
+        guard text != toldLights, (try? text.write(to: lightsFile, atomically: true, encoding: .utf8)) != nil else { return }
+        toldLights = text
+        notify_post("dev.paneflip.dockPayload.lights")
     }
 
     func rearrange() { notify_post("dev.paneflip.dockPayload.groups") }

@@ -142,6 +142,72 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         XCTAssertEqual(grouping.settingsTold, [true, false])
     }
 
+    func testTheZonesLightsSayWhichAreInViewAndWhichHasTheFocus() {
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "2")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            focusedZone: { [second = self.second] in second },
+                                            zoneSpans: { [first = self.first] _, _ in [first: 0...1] },
+                                            accent: { (dark: (1, 0, 0), light: (0, 1, 0)) })
+
+        service.zonesDidChange()
+
+        XCTAssertEqual(grouping.lightsTold.last?.text, "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 1 0 0.0 1.0 -1\n2 0 1 0.0 0.0 -2\n")
+        withExtendedLifetime(service) {}
+    }
+
+    func testAFocusChangeLightsTheDockWithoutRearrangingIt() {
+        let grouping = FakeDockZoneGrouping()
+        var focused: UUID? = nil
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            focusedZone: { focused }, zoneSpans: { [first = self.first] _, _ in [first: 0...1] },
+                                            accent: { (dark: (1, 0, 0), light: (0, 1, 0)) })
+        service.zonesDidChange()
+        let arranged = grouping.told.count
+        focused = first
+
+        service.lightsDidChange()
+
+        XCTAssertEqual(grouping.told.count, arranged)
+        XCTAssertEqual(grouping.lightsTold.last?.text, "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 1 1 0.0 1.0 -1\n")
+        withExtendedLifetime(service) {}
+    }
+
+    func testFollowingAScrollLightsTheDockEveryFrameAndAGlideKeepsItsTime() {
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            zoneSpans: { [first = self.first] display, offset in display == "L" ? [first: (offset ?? 0) > 0 ? 0.25...1 : 0...1] : [:] },
+                                            accent: { (dark: (1, 0, 0), light: (0, 1, 0)) })
+
+        service.followScroll(display: "L", offset: 0)
+        service.followScroll(display: "L", offset: 10, glide: true)
+        // A look while the layout has not yet come to stand where the last step put it keeps that step's spans.
+        service.lightsDidChange()
+
+        XCTAssertEqual(grouping.lightsTold.map { $0.text }, ["accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.06\n1 1 0 0.0 1.0 -1\n",
+                                                             "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.3\n1 1 0 0.25 1.0 -1\n",
+                                                             "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 1 0 0.25 1.0 -1\n"])
+        XCTAssertEqual(grouping.told.count, 0)
+        withExtendedLifetime(service) {}
+    }
+
+    func testZonesOneAboveTheOtherAreToldAsOneColumnPerDisplay() {
+        let grouping = FakeDockZoneGrouping()
+        let third = UUID()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()),
+                                            zones: { [first, second, third] in [("L", first, "1"), ("L", second, "2"), ("R", third, "3")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            zoneColumns: { [first = self.first, second = self.second] display in display == "L" ? [first: 0, second: 0] : [:] },
+                                            accent: { (dark: (1, 0, 0), light: (0, 1, 0)) })
+
+        service.zonesDidChange()
+
+        XCTAssertEqual(grouping.lightsTold.last?.text, "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 0 0 0.0 0.0 0\n2 0 0 0.0 0.0 0\n3 0 0 0.0 0.0 -3\n")
+        withExtendedLifetime(service) {}
+    }
+
     func testOtherDisplaysRestartTheDockOnceTheyHaveStayed() {
         var connected: Set<String> = ["L"], restarts = 0
         let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: FakeDockZoneGrouping(),

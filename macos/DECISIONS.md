@@ -18,6 +18,25 @@
   launchd job that inserts a preload, so that it reads PaneFlip's lists from its first read and loads the payload as soon as it stands (the Dock's bar windows are kept out of sight, at most two seconds, until the payload has arranged them, so that the Dock is seen once, with its groups, buttons, lines and second bars, as it will stay; a Dock the payload does not know is not hidden; at the start the old Dock slides down off the screen first and the new one slides in once arranged, at the end the bars of every display slide away and the system's Dock rises on its own (the Dock's own hiding, so on the Dock's edge, with the app waiting for the payload's note that the slide is done before it restarts the Dock, and the watcher before it restarts WindowManager, whose restart blanks the other displays for a moment; a bar with the pointer in it, and every second bar, is slid by hand by moving its window, as the Dock hides those at once; nothing but the veil when the Dock hides itself automatically); the helper loads the payload only when the preload did not within a few seconds). The folders and recent apps are copied from the user's once,
   the kept apps never: the apps of the zones stay in the Dock while closed, an app in no zone stands while it runs or is a recent one (or is kept in the
   Dock while PaneFlip runs), and the Options menu of a zone's app offers neither Keep in Dock nor Remove from Dock.
+- In the Dock, a zone's group says whether its zone is in view and which zone has the focus: one sharp-cornered band as
+  high as the Dock behind each run of zones in view, the focused zone's own group a second band above it, none behind a zone out
+  of view. The first is white in a dark Dock and black in a light one at alpha 0.10, the focused one the app's accent at 0.20 (fixed, no setting). It follows the Dock's tiles as
+  they move and the layout as it scrolls, slides from one span to the next, and is taken off with the groups at quit.
+  - The visible zones' band's edges move with the scroll like the island's screen frame: the app tells, per zone, the part of it in
+    view (fractions of its width), and the band's edge stands that far inside the group of its first and last zone, so a
+    zone half in view shows half of its group. Finger steps are set as they come (the island's frame does the same), a glide
+    goes to its target in the island's 0.3 s with its curve; the layers stay for the whole scroll (one with no run fades out).
+    A look at the zones within 1.5 s of a scroll step keeps that step's spans: the layout takes a moment to stand there.
+  - Zones one above the other (the same column of the strip) share one x-range: the app tells each zone's column, and the
+    edge's fraction is spread over the groups of the whole column, not over the group of one zone of it.
+  - A band includes the 1 pt lines on its borders: the colour ends after the line, and the lines and numbers stay above it.
+  - The band's ends are clipped to the Dock's own rounded ends (a radius of a third of the bar's height, measured: the
+    glass is a shape layer with no radius to read), and its top and bottom are the glass's. The clip follows the glass
+    whenever the Dock moves or resizes its floor (a second bar's floor slides and grows after it is arranged), and the last
+    group's band ends at the glass's edge.
+  - Finder's icon has a hole in the bands: its glass backing is see-through, so a band under it paled the icon.
+- In the Dock, an empty zone always has its head (its number and line, no room: an icon-wide gap would be one blank slot), in view or not. So no scroll changes the tiles: the Dock's width, the
+  numbers and the lines stay as they are while a layout scrolls, even between displays, and only the bands move. A drag opens the rooms of the heads.
 - PaneFlip asks for the Accessibility permission only. Nothing in the app may need Screen Recording (no window pictures, no window names or tags): a feature that does is built another way.
 - The Dock's start and quit choreography (binding):
   - At start the app always restarts the Dock with the preload, and only a Dock that began after the app is arranged: a Dock that began before it only slides away. Why: the old Dock was arranged too, and the Docks arrived twice.

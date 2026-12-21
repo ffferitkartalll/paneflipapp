@@ -10,6 +10,8 @@ protocol DockZoneGrouping: AnyObject {
     func arrange(_ entries: [DockZoneEntry])
     /// The items of the PaneFlip button's right-click menu: the Dock's own tile menu, filled with them.
     func menu(_ items: [DockMenuItem])
+    /// Which zone groups are lit: in view, or focused.
+    func lights(_ lights: DockZoneLights)
     /// The Settings window is open or closed: while it is open the Dock's bars keep the PaneFlip button hovered.
     func settings(open: Bool)
     /// An app came or went: the Dock has changed its own order, and the groups are put right again.
