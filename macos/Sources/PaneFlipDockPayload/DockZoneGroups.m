@@ -2106,10 +2106,10 @@ static void whenTilesStand(int looks, NSUInteger before, int same, void (^ready)
     id bar = findDockBar();
     static BOOL slid;
     if (bar && !slid) {
-        // The Dock goes off the screen while its tiles are arranged; the bound is for a payload that never says it is done.
+        // The Dock goes off the screen while its tiles are arranged, and comes back once, in the reveal below (ready is reached even
+        // when the tiles never stand: the looks run out). Sliding it back here as well showed it before it was arranged.
         slid = YES;
         DockZoneGroupsSlideAway();
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1500 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ DockSlideBack(); });
     }
     NSUInteger count = bar ? [tilesOf(bar) count] : 0;
     same = count > 0 && count == before ? same + 1 : 0;

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import OSLog
 import AppKit
@@ -12,14 +13,24 @@ struct ProcessDockPayloadInstaller: DockPayloadInstalling {
     /// A Dock the app restarts loads the payload itself as it stands (`PaneFlipDockPreload`), so the Dock changes once: waited for (the preload gives up after 4 s), and the helper
     /// is the way for a Dock that did not get it. A Dock that holds the current payload already is left alone.
     private func awaitEarlyLoad() -> Bool {
-        // A Dock that has run for a while is not one the app restarted: nothing is loaded into it unasked (the payload slides it off the screen before the restart).
-        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first,
-              -(dock.launchDate?.timeIntervalSinceNow ?? 0) < 20 else { return false }
+        // A Dock that began before the app is not one the app restarted: nothing is loaded into it unasked (the payload slides it off the screen
+        // before the restart). An unknown start is no reason to treat it as the app's: it is not waited for either way.
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return false }
+        let order = DockStartOrder(dock: startTime(of: dock.processIdentifier), app: startTime(of: ProcessInfo.processInfo.processIdentifier))
+        guard order.dockBeganBeforeApp != true else { return false }
         for _ in 0..<30 {
             if isCurrentInDock() { return true }
             Thread.sleep(forTimeInterval: 0.2)
         }
         return false
+    }
+
+    /// When a process began, from the kernel (0 when it is not known): the payload reads the same times.
+    private func startTime(of pid: pid_t) -> TimeInterval {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return 0 }
+        return TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
     }
 
     // The zone's Mission Control needs WindowManager to lay out in the zone; without it (an unknown WindowManager) the rest still works.
