@@ -1278,11 +1278,17 @@ static void exposeZone(void) {
     if (!holdZone(content, YES)) setHeld(heldZone != nil);
 }
 
+/// Seconds since the epoch when a process began (0 when it is not known).
+static double startTimeOf(pid_t pid) {
+    struct proc_bsdinfo info;
+    if (proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info)) return 0;
+    return info.pbi_start_tvsec + info.pbi_start_tvusec / 1000000.0;
+}
+
 /// Seconds since this process started.
 static double dockAge(void) {
-    struct proc_bsdinfo info;
-    if (proc_pidinfo(getpid(), PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info)) return 0;
-    return [NSDate date].timeIntervalSince1970 - info.pbi_start_tvsec;
+    double start = startTimeOf(getpid());
+    return start ? [NSDate date].timeIntervalSince1970 - start : 0;
 }
 
 __attribute__((constructor)) static void start(void) {
@@ -1376,9 +1382,14 @@ __attribute__((constructor)) static void start(void) {
             setHeld(NO);
             dispatch_async(dispatch_get_main_queue(), ^{
                 watchRestores();
-                // A Dock that has run for a while is the one the app is about to restart: it only slides off the screen (and back, if no restart comes).
-                // A Dock that has just started is the one the payload arranges.
-                if (dockAge() > 20) {
+                // A Dock that began before the app is the one the app is about to restart: it only slides off the screen (and back, if no restart comes).
+                // A Dock that began after it is the one the payload arranges (the restart's, or one the system made later). The Dock's age alone
+                // could not tell: a Dock younger than the old 20 s bound (just restarted by a previous run) was arranged and shown as well.
+                // The rule is binding, macos/DECISIONS.md: the Dock's and the app's start times, never the Dock's age alone (it is only the fallback
+                // when a start time cannot be read). The app side's same decision is `DockStartOrder`.
+                double dockStart = startTimeOf(getpid()), appStart = owner ? startTimeOf(owner) : 0;
+                BOOL replacing = appStart ? dockStart < appStart : dockAge() > 20;
+                if (replacing) {
                     DockZoneGroupsGoodbye();
                     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 15 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{ DockZoneGroupsSlideBack(); });
                 } else DockZoneGroupsStart();

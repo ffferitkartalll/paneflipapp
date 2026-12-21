@@ -294,6 +294,7 @@ targets:
       - path: Sources/PaneFlip/Platform/ScrollWindow.swift
       - path: Sources/PaneFlip/Platform/DockPayloadArrivals.swift
       - path: Sources/PaneFlip/Platform/DockPayloadInstalling.swift
+      - path: Sources/PaneFlip/Platform/DockStartOrder.swift
       - path: Sources/PaneFlip/Platform/DockProcessWatching.swift
       - path: Sources/PaneFlip/Platform/DockPayloadService.swift
       - path: Sources/PaneFlip/Platform/WindowWarp.swift
