@@ -1,3 +1,4 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import PaneFlipCore
@@ -12,27 +13,26 @@ final class SkyLightReopenWatcher: WindowReopenWatching {
     private typealias Register = @convention(c) (Handler, UInt32, UnsafeMutableRawPointer?) -> CGError
     private typealias Connection = @convention(c) () -> Int32
     private typealias Request = @convention(c) (Int32, UnsafePointer<CGWindowID>, Int32) -> CGError
-    private typealias Tags = @convention(c) (Int32, CGWindowID, UnsafeMutablePointer<UInt64>, Int32) -> CGError
     private typealias OrderedIn = @convention(c) (Int32, CGWindowID, UnsafeMutablePointer<DarwinBoolean>) -> CGError
 
     private enum Event { static let made: UInt32 = 1325, destroyed: UInt32 = 1326, orderedIn: UInt32 = 815, orderedOut: UInt32 = 816 }
 
     private var connection: Int32 = 0
     private var request: Request?
-    private var tags: Tags?
+    private let windows: WindowSystem
     private var orderedIn: OrderedIn?
     private var watched: Set<CGWindowID> = []
     private var closed: Set<CGWindowID> = []
 
     /// One for the app's life: the window server keeps the pointer it is given.
-    init() {
+    init(windows: WindowSystem) {
+        self.windows = windows
         guard let library = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
               let register = dlsym(library, "SLSRegisterNotifyProc"), let main = dlsym(library, "SLSMainConnectionID"),
-              let request = dlsym(library, "SLSRequestNotificationsForWindows"), let tags = dlsym(library, "SLSGetWindowTags"),
+              let request = dlsym(library, "SLSRequestNotificationsForWindows"),
               let orderedIn = dlsym(library, "SLSWindowIsOrderedIn") else { return }
         connection = unsafeBitCast(main, to: Connection.self)()
         self.request = unsafeBitCast(request, to: Request.self)
-        self.tags = unsafeBitCast(tags, to: Tags.self)
         self.orderedIn = unsafeBitCast(orderedIn, to: OrderedIn.self)
         let handler: Handler = { event, data, length, context, _ in
             let offset = event == 1325 || event == 1326 ? 8 : 0   // the desktop's number stands first in these
@@ -59,10 +59,19 @@ final class SkyLightReopenWatcher: WindowReopenWatching {
     }
 
     private func isClosed(_ window: CGWindowID) -> Bool {
-        var marks: [UInt64] = [0, 0]
         var isIn: DarwinBoolean = false
-        guard tags?(connection, window, &marks, 64) == .success, orderedIn?(connection, window, &isIn) == .success else { return false }
-        return ClosedWindowState.isClosed(orderedIn: isIn.boolValue, tags: marks[0])
+        guard orderedIn?(connection, window, &isIn) == .success, !isIn.boolValue, let (pid, height) = Self.owner(of: window),
+              ClosedWindowState.isWindow(height: height), let app = NSRunningApplication(processIdentifier: pid) else { return false }
+        return ClosedWindowState.isClosed(orderedIn: false, appHidden: app.isHidden, minimized: windows.isMinimized(number: window, ofApp: pid))
+    }
+
+    /// The app and the height of a window that still exists (a destroyed one is not described).
+    static func owner(of window: CGWindowID) -> (pid: pid_t, height: CGFloat)? {
+        var id = UnsafeRawPointer(bitPattern: UInt(window))
+        guard let list = CFArrayCreate(nil, &id, 1, nil).flatMap({ CGWindowListCreateDescriptionFromArray($0) as? [[String: Any]] }), let info = list.first,
+              let pid = info[kCGWindowOwnerPID as String] as? pid_t,
+              let bounds = (info[kCGWindowBounds as String] as? NSDictionary).flatMap({ CGRect(dictionaryRepresentation: $0) }) else { return nil }
+        return (pid, bounds.height)
     }
 
     private func heard(_ event: UInt32, _ window: CGWindowID) {

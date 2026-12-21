@@ -346,7 +346,7 @@ final class AppContainer {
         coordinator.slide = warps.map { warps in
             ZoneSlide(warps: warps, frames: WarpScrollStage.frames(of:), screen: screenOf, metronome: { DisplayLinkMetronome.start(on: $0, $1) }, isAllowed: maySlide)
         }
-        let reopens = SkyLightReopenWatcher()
+        let reopens = SkyLightReopenWatcher(windows: windows)
         finderDot = FinderDotTeller(watcher: reopens)
         let arrivals = ArrivalHolds(holder: DockPayloadArrivals(), reopens: reopens, windows: windows, memory: memory, coordinator: coordinator, settings: settings, restorer: restorer) {
             coordinator.slide != nil && !coordinator.placementOnly() && maySlide()

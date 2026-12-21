@@ -88,6 +88,17 @@ final class AXWindowSystem: WindowSystem {
 
     func isMinimized(_ ref: WindowRef) -> Bool { minimized(ref.element) }
 
+    func isMinimized(number: CGWindowID, ofApp pid: pid_t) -> Bool {
+        guard pid != getpid() else { return false }
+        var v: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(AXUIElementCreateApplication(pid), kAXWindowsAttribute as CFString, &v) == .success,
+              let list = v as? [AXUIElement] else { return false }
+        return list.contains { el in
+            var id: CGWindowID = 0
+            return _AXUIElementGetWindow(el, &id) == .success && id == number && minimized(el)
+        }
+    }
+
     /// Where the window server is asked to bring a window forward when that is asked on the main thread: it does not answer until the app does, and an app that is
     /// slow to answer (a mail client bringing its window up) must not hold the main thread.
     private static let focusQueue = DispatchQueue(label: "PaneFlip.raise", qos: .userInteractive)

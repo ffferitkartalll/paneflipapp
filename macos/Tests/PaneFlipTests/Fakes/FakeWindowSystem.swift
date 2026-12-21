@@ -31,6 +31,7 @@ final class FakeWindowSystem: WindowSystem {
     }
     func title(of ref: WindowRef) -> String? { titles[ref.id] }
     func isMinimized(_ ref: WindowRef) -> Bool { minimized.contains(ref.id) }
+    func isMinimized(number: CGWindowID, ofApp pid: pid_t) -> Bool { minimized.contains(number) }
     func raise(_ ref: WindowRef) { raised.append(ref.id) }
     private(set) var closed: [CGWindowID] = []
     func close(_ ref: WindowRef) { closed.append(ref.id) }
