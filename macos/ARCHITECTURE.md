@@ -72,4 +72,6 @@ both modes, and nothing remembered is read or changed while it is on.
   it is true; skipped ticks are not queued, the next one catches up.
 - One master per animation: the strip glide is driven by the `StripScroller` frame and its island mirror is started from the same call; the island
   keeps its own deferral of the SwiftUI write because the starting value must be drawn before the animation begins.
-- No pictures of windows are taken (no Screen Recording permission); scrolling moves the windows themselves.
+- The app needs the Accessibility permission only, never Screen Recording: no pictures of windows are taken (scrolling moves the windows themselves), and what is read of other apps' windows is
+  what the window list gives without it (owner, layer, bounds, whether on screen), the window server's ordered-in state, Accessibility and `NSRunningApplication`. No window names, no window tags.
+  A window's closed state is `ClosedWindowState` (ordered out, its app not hidden, the window not minimized).

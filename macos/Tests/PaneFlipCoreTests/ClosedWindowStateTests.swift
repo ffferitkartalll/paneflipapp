@@ -2,20 +2,15 @@ import XCTest
 @testable import PaneFlipCore
 
 final class ClosedWindowStateTests: XCTestCase {
-    // The tags as the window server gave them for one window in each state.
     func testOnlyAClosedWindowCountsAsClosed() {
-        XCTAssertTrue(ClosedWindowState.isClosed(orderedIn: false, tags: 0x0300_0001_0048_0001))
-        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: false, tags: 0x1300_0001_0048_2001), "minimized")
-        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: false, tags: 0x0300_0081_0048_0001), "its app is hidden")
-        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: true, tags: 0x0300_0001_0048_2001), "on screen or on another desktop")
-        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: false, tags: 0), "destroyed")
+        XCTAssertTrue(ClosedWindowState.isClosed(orderedIn: false, appHidden: false, minimized: false))
+        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: false, appHidden: false, minimized: true), "minimized")
+        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: false, appHidden: true, minimized: false), "its app is hidden")
+        XCTAssertFalse(ClosedWindowState.isClosed(orderedIn: true, appHidden: false, minimized: false), "on screen or on another desktop")
     }
 
-    func testWhatGivesAnAppItsDot() {
-        XCTAssertTrue(ClosedWindowState.isOpen(orderedIn: true, tags: 0x0300_0001_0048_2001, height: 600), "on screen or on another desktop")
-        XCTAssertTrue(ClosedWindowState.isOpen(orderedIn: false, tags: 0x1300_0001_0048_2001, height: 600), "minimized")
-        XCTAssertFalse(ClosedWindowState.isOpen(orderedIn: false, tags: 0x0300_0001_0048_0001, height: 600), "closed")
-        XCTAssertFalse(ClosedWindowState.isOpen(orderedIn: false, tags: 0, height: 600), "destroyed")
-        XCTAssertFalse(ClosedWindowState.isOpen(orderedIn: true, tags: 0x2000_0009_0040, height: 30), "a toolbar's strip")
+    func testAToolbarsStripIsNoWindow() {
+        XCTAssertTrue(ClosedWindowState.isWindow(height: 600))
+        XCTAssertFalse(ClosedWindowState.isWindow(height: 30))
     }
 }

@@ -20,6 +20,8 @@ protocol WindowSystem {
     func setPosition(_ point: CGPoint, of ref: WindowRef)
     func title(of ref: WindowRef) -> String?
     func isMinimized(_ ref: WindowRef) -> Bool
+    /// Whether the app's window with this number is minimized (false when the app does not list it).
+    func isMinimized(number: CGWindowID, ofApp pid: pid_t) -> Bool
     func raise(_ ref: WindowRef)
     /// Closes the window (as its red button does) or minimizes it into the Dock.
     func close(_ ref: WindowRef)
