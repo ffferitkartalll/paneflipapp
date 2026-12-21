@@ -98,7 +98,6 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         // Not while the layout scrolls: the picture holds the whole strip and does not change, the frame glides over it, and this asks the Dock about the screens.
         // The scroll ends with a change of its own.
         guard !coordinator.isScrolling else { return }
-        guard settings.values.placementEnabled else { return removeAll() }
         let current = screensNow()
         for (id, entry) in entries where !current.contains(where: { $0.displayID == id }) {
             entry.panel.orderOut(nil)
@@ -773,6 +772,4 @@ final class MenuBarIsland: ZonePresenting, ZoneDropTarget, ZonePicking, ZoneCard
         entries[id] = nil
         slideAway(entry) { entry.panel.orderOut(nil) }
     }
-
-    private func removeAll() { Array(entries.keys).forEach(remove) }
 }

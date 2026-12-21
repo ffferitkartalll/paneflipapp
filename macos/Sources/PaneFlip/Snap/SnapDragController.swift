@@ -49,7 +49,6 @@ final class SnapDragController {
 
     private func pressed() {
         candidate = nil
-        guard settings.values.placementEnabled else { return }
         presses += 1
         let mine = presses
         pressedAt = Date()

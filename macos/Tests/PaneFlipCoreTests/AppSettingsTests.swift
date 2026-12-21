@@ -3,16 +3,11 @@ import XCTest
 
 final class AppSettingsTests: XCTestCase {
 
-    func testChangesPersistAndFeatureSwitchesNotify() {
+    func testChangesPersist() {
         let storage = Storage()
         let settings = AppSettings(storage: storage)
-        var placementNotified = 0
-        settings.onPlacementChanged = { placementNotified += 1 }
-        settings.values.placementEnabled = false
         settings.values.gap = 12
-        XCTAssertEqual(placementNotified, 1)
         XCTAssertEqual(storage.saved?.gap, 12)
-        XCTAssertEqual(storage.saved?.placementEnabled, false)
     }
 
     func testTheGapAndTheMarginAreTwentyPointsUntilChosen() {

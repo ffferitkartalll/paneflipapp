@@ -10,7 +10,6 @@ struct AppsPane: View {
     var body: some View {
         Form {
             IgnoredAppsSection(settings: settings, catalog: catalog, editor: editor)
-                .disabled(!settings.values.placementEnabled)
         }
         .formStyle(.grouped)
     }

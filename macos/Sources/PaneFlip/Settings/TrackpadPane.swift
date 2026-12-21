@@ -22,7 +22,6 @@ struct TrackpadPane: View {
                         .accessibilityLabel("Move with")
                 }
             }
-            .disabled(!settings.values.placementEnabled)
         }
         .formStyle(.grouped)
     }

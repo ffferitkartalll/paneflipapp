@@ -25,14 +25,12 @@ struct ShortcutsPane: View {
                     detail: "Press these keys twice quickly to show a handle on each line between the zones. A line moves by its handle. Done or Escape ends it.",
                     value: settings.values.zoneEdgeEditKeys, standard: standard(\.zoneEdgeEditKeys)) { settings.values.zoneEdgeEditKeys = $0 }
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Window snapping") {
                 row(.snap, title: "Hold while dragging a window",
                     detail: "Zones light up while the keys are held during the drag; release the mouse over a zone to add the window.",
                     value: settings.values.snapTrigger, standard: standard(\.snapTrigger)) { settings.values.snapTrigger = $0 }
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Windows in a zone") {
                 chordRow(.enlargeWindow, title: "Enlarge window", path: \.enlargeWindowShortcut,
@@ -43,19 +41,16 @@ struct ShortcutsPane: View {
                     detail: "Hold these keys and click the wheel button of the mouse over a zone to see its windows. Two fingers up and down open and close them too when Keys and two fingers is chosen in the Trackpad tab.",
                     value: settings.values.windowScrollKeys, standard: standard(\.windowScrollKeys)) { settings.values.windowScrollKeys = $0 }
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Sending a window to a zone") {
                 chordRow(.sendToZone, title: "Send window to zone", path: \.sendToZoneKeys,
                          detail: "Press these keys to choose a zone for the focused window in the island: the arrow keys move the choice, Return puts the window there, Backspace takes it out of its zone, Escape cancels.")
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Undo") {
                 chordRow(.undoWindow, title: "Undo the last window action", path: \.undoWindowShortcut)
                 chordRow(.closeWindowUndoNotice, title: "Close the window undo message", path: \.closeWindowUndoNoticeShortcut)
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Moving between zones") {
                 chordRow(.zoneUp, title: "Zone above", path: \.zoneUpShortcut,
@@ -64,13 +59,12 @@ struct ShortcutsPane: View {
                 chordRow(.zoneDown, title: "Zone below", path: \.zoneDownShortcut)
                 chordRow(.zoneRight, title: "Zone on the right", path: \.zoneRightShortcut)
             }
-            .disabled(!settings.values.placementEnabled || !settings.values.zoneNavigationEnabled)
+            .disabled(!settings.values.zoneNavigationEnabled)
 
             Section("Layout grid") {
                 chordRow(.layoutGrid, title: "Layout grid", path: \.layoutGridShortcut,
                          detail: "Opens Mission Control with the windows of every zone of every display laid out inside their own zones. Clicking the wheel button or swiping two fingers up with the keys of Hold while scrolling held opens it too.")
             }
-            .disabled(!settings.values.placementEnabled)
 
             Section("Screens beyond the screen") {
                 chordRow(.scrollRight, title: "Scroll to the right", path: \.scrollRightShortcut)
@@ -79,7 +73,6 @@ struct ShortcutsPane: View {
                     detail: "Hold these keys and scroll over the screen with the mouse wheel to slide to the screens beyond its edges. Two fingers do it too when Keys and two fingers is chosen in the Trackpad tab.",
                     value: settings.values.stripScrollKeys, standard: standard(\.stripScrollKeys)) { settings.values.stripScrollKeys = $0 }
             }
-            .disabled(!settings.values.placementEnabled)
         }
         .formStyle(.grouped)
         .onDisappear { stopRecording() }

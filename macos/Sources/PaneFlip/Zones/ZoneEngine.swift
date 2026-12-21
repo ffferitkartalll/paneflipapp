@@ -120,15 +120,6 @@ final class ZoneEngine: ZoneRefreshing {
         restorer.restoreAfterListingAll()
     }
 
-    // MARK: Feature switches
-
-    /// Placement switched on or off. Off: let go of every window (the memory stays) and hide the island.
-    func placementChanged(enabled: Bool) {
-        if !enabled { coordinator.releaseAll() }
-        refreshZones()
-        if enabled { restorer.restoreAfterListingAll() }
-    }
-
     // MARK: Housekeeping
 
     /// A freshly started app needs a moment to create its windows, so look now and again shortly after.

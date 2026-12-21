@@ -1,15 +1,13 @@
 import AppKit
-import Observation
 import PaneFlipCore
 
-/// The icon in the menu bar. A left click switches PaneFlip on or off; a right click (or a click with Control held) opens the menu.
-/// The icon is filled while PaneFlip is on and only outlined while it is off.
-// shortcut: not checked by the compiler; every use is on the main thread (the status item, its clicks and the observation callback).
+/// The icon in the menu bar. A left click opens the island under the icon (not when the app is used as an island); a right click (or a click with Control held) opens the menu.
+// shortcut: not checked by the compiler; every use is on the main thread (the status item and its clicks).
 final class MenuBarController: @unchecked Sendable {
     private let settings: AppSettings
     private let menu: NSMenu
     private var item: NSStatusItem?
-    /// A click on the icon, with the app not used as an island and switched on: opens the island under the icon.
+    /// A click on the icon, with the app not used as an island: opens the island under the icon.
     var onOpenIsland: (() -> Void)?
 
     /// Where the icon stands (screen coordinates).
@@ -26,8 +24,8 @@ final class MenuBarController: @unchecked Sendable {
         item.button?.target = self
         item.button?.action = #selector(clicked)
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        item.button?.image = NSImage(named: "MenuBarIcon")
         self.item = item
-        refreshIcon()
     }
 
     @objc private func clicked() {
@@ -37,18 +35,8 @@ final class MenuBarController: @unchecked Sendable {
             item?.menu = menu
             item?.button?.performClick(nil)
             item?.menu = nil
-        } else if settings.values.islandEnabled || !settings.values.placementEnabled {
-            settings.values.placementEnabled.toggle()
-        } else {
+        } else if !settings.values.islandEnabled {
             onOpenIsland?()
-        }
-    }
-
-    /// The icon follows the setting, however it is changed (this click, the menu, the Settings window).
-    private func refreshIcon() {
-        item?.button?.image = NSImage(named: settings.values.placementEnabled ? "MenuBarIcon" : "MenuBarIconOutline")
-        withObservationTracking { _ = settings.values.placementEnabled } onChange: { [weak self] in
-            DispatchQueue.main.async { self?.refreshIcon() }
         }
     }
 }

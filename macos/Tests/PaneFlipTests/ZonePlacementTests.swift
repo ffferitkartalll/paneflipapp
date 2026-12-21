@@ -22,7 +22,7 @@ final class ZonePlacementTests: XCTestCase {
         picker = FakeZonePicker()
         picker.row = [beyondTheEdge, a, b, c, onAnotherDisplay]   // the last lies on another display, which the picture of the first leads on to
         let screens = FakeScreens()
-        placement = ZonePlacement(repository: repository, screens: screens, windows: windows, coordinator: coordinator, settings: settings, island: picker, isBlocked: { self.blocked })
+        placement = ZonePlacement(repository: repository, screens: screens, windows: windows, coordinator: coordinator, island: picker, isBlocked: { self.blocked })
         let layout = repository.addLayout(for: "main|d1")
         repository.setStrip(StripLayout(root: .split(id: UUID(), sideBySide: true, ratio: 0.33, first: .leaf(a), second: .split(id: UUID(), sideBySide: true, ratio: 0.5, first: .leaf(b), second: .leaf(c)))),
                             ofLayout: layout.id, key: "main|d1")
@@ -52,9 +52,6 @@ final class ZonePlacementTests: XCTestCase {
 
     func testTheShortcutIsOnlyTakenWhereItWouldBeginAChoice() {
         XCTAssertTrue(placement.canBegin)
-        settings.values.placementEnabled = false
-        XCTAssertFalse(placement.canBegin, "placement is off: the app in front keeps the key")
-        settings.values.placementEnabled = true
         blocked = true
         XCTAssertFalse(placement.canBegin, "the layout editor is open")
         blocked = false
@@ -95,16 +92,12 @@ final class ZonePlacementTests: XCTestCase {
         XCTAssertEqual(picker.lit, b)
     }
 
-    func testNothingStartsWhileOtherThingsHaveTheScreenOrWithNoWindowOrWhenOff() {
+    func testNothingStartsWhileOtherThingsHaveTheScreenOrWithNoWindow() {
         blocked = true
         placement.handle(.chord)
         XCTAssertFalse(picker.isOpen)
         blocked = false
         windows.focused = nil
-        placement.handle(.chord)
-        XCTAssertFalse(picker.isOpen)
-        windows.focused = .fake(1)
-        settings.values.placementEnabled = false
         placement.handle(.chord)
         XCTAssertFalse(picker.isOpen)
     }

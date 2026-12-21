@@ -113,7 +113,7 @@ final class DividerResizer: ZonePresenting {
     private func pressed() {
         if Date().timeIntervalSince(lastPress) <= Self.doublePress {
             lastPress = .distantPast
-            guard settings.values.placementEnabled, !isBlocked() else { return }
+            guard !isBlocked() else { return }
             setActive(!active)
         } else {
             lastPress = Date()
@@ -151,7 +151,7 @@ final class DividerResizer: ZonePresenting {
 
     /// Turns the mode on, or off when it is on (the button of the island).
     func toggle() {
-        guard settings.values.placementEnabled, !isBlocked() else { return }
+        guard !isBlocked() else { return }
         setActive(!active)
     }
 

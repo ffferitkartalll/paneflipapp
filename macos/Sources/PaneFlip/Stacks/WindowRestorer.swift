@@ -34,7 +34,7 @@ final class WindowRestorer {
     /// Cheap check for the app in front, run on every tick: a new window of an app that has a zone goes there.
     func restoreFrontmost() {
         onCheck?()
-        guard windows.isTrusted, settings.values.placementEnabled, !coordinator.placementOnly(), let pid = apps.frontmostPID,
+        guard windows.isTrusted, !coordinator.placementOnly(), let pid = apps.frontmostPID,
               let app = apps.app(pid: pid), !settings.values.ignoredApps.contains(app.bundleID),
               memory.records.contains(where: { $0.bundleID == app.bundleID && coordinator.visibleZoneIDs.contains($0.zoneID) })
         else { return }
@@ -96,7 +96,7 @@ final class WindowRestorer {
     /// slot (in the order of the memory), and any other window of such an app joins the zone of the app's first
     /// remembered window. `onlyApp` limits it to one app.
     func restore(onlyApp onlyPID: pid_t? = nil, listed: [pid_t: [WindowRef]] = [:]) {
-        guard windows.isTrusted, settings.values.placementEnabled, !coordinator.placementOnly() else { return }
+        guard windows.isTrusted, !coordinator.placementOnly() else { return }
         defer { if onlyPID == nil { onRestored?() } }
         let visible = coordinator.visibleZoneIDs
         // The zone an app belongs in: where its first remembered window is.

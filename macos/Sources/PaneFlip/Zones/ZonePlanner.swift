@@ -18,7 +18,6 @@ struct ZonePlanner {
     /// Zones in view stand where they are; zones scrolled out of sight wait at a display's edge (see `Parking`). A screen
     /// with a display on each side has no such place, so the zones beyond its edges do not exist there.
     func plan(on screens: [ScreenInfo]) -> [UUID: PlannedZone] {
-        guard settings.values.placementEnabled else { return [:] }
         var zones: [UUID: PlannedZone] = [:]
         for screen in screens {
             guard let (geometry, sides) = strip(of: screen, among: screens) else { continue }
