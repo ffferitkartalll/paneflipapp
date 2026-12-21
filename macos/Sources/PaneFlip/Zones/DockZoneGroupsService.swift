@@ -14,7 +14,6 @@ final class DockZoneGroupsService: ZonePresenting {
     private let open: (UUID) -> Void
     private let openAll: () -> Void
     private let openSettings: () -> Void
-    private let quit: () -> Void
     private var timer: Timer?
     /// The displays the Dock's bars were made for, and for how many looks others have been connected.
     private var barsFor: Set<String> = []
@@ -24,17 +23,16 @@ final class DockZoneGroupsService: ZonePresenting {
     /// `place`: an icon was dropped: the drop, the zone it left, the zone it is in now and the zones of those two displays' layouts.
     /// `open`: a zone's number was clicked.
     /// `openAll`: the line after the groups was clicked.
-    /// `openSettings`, `quit`: the Settings or Quit button at the left end of a bar was clicked (the same actions as the island's buttons).
+    /// `openSettings`: the PaneFlip button at the left end of a bar was clicked (it opens the settings window).
     /// `displays`: the displays connected. `restartDock`: a display's bar cannot be made or taken away in a running Dock, so other displays mean another Dock.
     init(memory: StackMemory, zones: @escaping () -> [(display: String, id: UUID, label: String)], grouping: DockZoneGrouping,
          displays: @escaping () -> Set<String>, restartDock: @escaping () -> Void,
          place: @escaping (DockZoneDrop, UUID, UUID, [UUID]) -> Void = { _, _, _, _ in },
          open: @escaping (UUID) -> Void = { _ in }, openAll: @escaping () -> Void = {},
-         openSettings: @escaping () -> Void = {}, quit: @escaping () -> Void = {}) {
+         openSettings: @escaping () -> Void = {}) {
         self.open = open
         self.openAll = openAll
         self.openSettings = openSettings
-        self.quit = quit
         self.place = place
         self.displays = displays
         self.restartDock = restartDock
@@ -49,7 +47,6 @@ final class DockZoneGroupsService: ZonePresenting {
         switch place {
         case DockZoneGroups.allZones: return openAll()
         case DockZoneGroups.settings: return openSettings()
-        case DockZoneGroups.quit: return quit()
         default: break
         }
         let zones = zones()

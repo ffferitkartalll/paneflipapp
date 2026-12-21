@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import notify
 import PaneFlipCore
@@ -19,9 +20,9 @@ final class DockZoneGrouper: DockZoneGrouping {
         try? String(localized: "Show the open windows in this zone").write(to: folder.appendingPathComponent("label"), atomically: true, encoding: .utf8)
         try? String(localized: "Show open windows in all zones").write(to: folder.appendingPathComponent("label-all"), atomically: true, encoding: .utf8)
         try? String(localized: "Send back to its zone").write(to: folder.appendingPathComponent("label-back"), atomically: true, encoding: .utf8)
-        // The names of the two buttons at the left end of a bar, the same words as the island's buttons.
-        try? String(localized: "Settings").write(to: folder.appendingPathComponent("label-settings"), atomically: true, encoding: .utf8)
-        try? String(localized: "Quit").write(to: folder.appendingPathComponent("label-quit"), atomically: true, encoding: .utf8)
+        // The name and the menu bar icon of the PaneFlip button at the left end of a bar.
+        try? String(localized: "PaneFlip").write(to: folder.appendingPathComponent("label-paneflip"), atomically: true, encoding: .utf8)
+        Self.writeIcon(to: folder)
         let dropFile = folder.appendingPathComponent("drop")
         notify_register_dispatch("dev.paneflip.dockPayload.drop", &token, .main) { [weak self] _ in
             guard let drop = (try? String(contentsOf: dropFile, encoding: .utf8)).flatMap(DockZoneDrop.init(text:)) else { return }
@@ -31,6 +32,26 @@ final class DockZoneGrouper: DockZoneGrouping {
         notify_register_dispatch("dev.paneflip.dockPayload.open", &openToken, .main) { [weak self] _ in
             guard let place = (try? String(contentsOf: openFile, encoding: .utf8)).flatMap({ Int($0) }) else { return }
             self?.onOpen?(place)
+        }
+    }
+
+    /// The menu bar icon as a high-resolution template image, for the payload, which runs in the Dock and has none of the app's resources.
+    private static func writeIcon(to folder: URL) {
+        guard let icon = NSImage(named: "MenuBarIcon") else { return }
+        let size = icon.size
+        guard size.width > 0, size.height > 0 else { return }
+        // The icon's own shape, its short side 256 pixels: the payload reads its width from the picture.
+        let scale = 256 / min(size.width, size.height)
+        let width = (size.width * scale).rounded(), height = (size.height * scale).rounded()
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(width), pixelsHigh: Int(height), bitsPerSample: 8, samplesPerPixel: 4,
+                                           hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        icon.draw(in: NSRect(x: 0, y: 0, width: width, height: height))
+        NSGraphicsContext.restoreGraphicsState()
+        if let png = bitmap.representation(using: .png, properties: [:]) {
+            try? png.write(to: folder.appendingPathComponent("icon"))
         }
     }
 
