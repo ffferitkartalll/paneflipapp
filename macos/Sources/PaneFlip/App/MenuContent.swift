@@ -14,12 +14,12 @@ struct MenuContent: View {
             .disabled(true)
         Divider()
         MenuScenes(scenes: scenes, manager: sceneManager)
-        Button("Edit layout") { editor.toggleAtPointer() }
+        Button(AppMenu.editLayout) { editor.toggleAtPointer() }
         Divider()
-        Button("Settings", action: openSettings)
+        Button(AppMenu.settings, action: openSettings)
             .keyboardShortcut(",")
         Divider()
-        Button("Quit") { NSApp.terminate(nil) }
+        Button(AppMenu.quit) { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 }

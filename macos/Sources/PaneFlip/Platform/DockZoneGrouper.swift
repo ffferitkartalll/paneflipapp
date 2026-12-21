@@ -10,6 +10,7 @@ final class DockZoneGrouper: DockZoneGrouping {
     /// What was told last: the payload is told only when it changes.
     private var told: String?
     private var toldSettings: String?
+    private var toldMenu: String?
 
     var onDrop: ((DockZoneDrop) -> Void)?
     var onOpen: ((Int) -> Void)?
@@ -79,6 +80,13 @@ final class DockZoneGrouper: DockZoneGrouping {
         guard text != toldSettings, (try? text.write(to: settingsFile, atomically: true, encoding: .utf8)) != nil else { return }
         toldSettings = text
         rearrange()
+    }
+
+    /// The items of the PaneFlip button's right-click menu: the payload reads them when it fills the Dock's own tile menu.
+    func menu(_ items: [DockMenuItem]) {
+        let text = DockMenuItem.text(items)
+        guard text != toldMenu, (try? text.write(to: file.deletingLastPathComponent().appendingPathComponent("menu"), atomically: true, encoding: .utf8)) != nil else { return }
+        toldMenu = text
     }
 
     func rearrange() { notify_post("dev.paneflip.dockPayload.groups") }

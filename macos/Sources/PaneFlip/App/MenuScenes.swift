@@ -11,7 +11,7 @@ struct MenuScenes: View {
         Picker(selection: Binding(get: { scenes.activeScene.id }, set: { manager.select(id: $0) })) {
             ForEach(all) { Text(verbatim: $0.title(in: all)).tag($0.id) }
         } label: {
-            Text("Scene")
+            Text(AppMenu.scene)
         }
         .pickerStyle(.inline)
         Divider()
