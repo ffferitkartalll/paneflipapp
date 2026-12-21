@@ -42,7 +42,7 @@ The build layout (the file-by-file tree) is in [`ARCHITECTURE-LAYOUT.md`](ARCHIT
 | `SnapDragController` | Window drag + trigger key → snap; a drop on a zone of the island snaps too. |
 | `ZoneLighting` | Port: lights the zones of every screen (and one of them) while a window is on its way to a zone; `SnapZoneOverlay` is its adapter. |
 | `ZoneDropTarget` | Port: a place besides the screen (the island) where a dragged window can be dropped on a zone. |
-| `DockPayloadService` | Put the payload in the Dock while the app runs, and again after every restart of the Dock or of WindowManager; say whether the Dock holds it (`isPayloadReady`); the payload clears its warps itself when the app ends, and `RestoreWatcher` restarts both processes. |
+| `DockPayloadService` | (`restartDockSlidingAway`: restarts the Dock the payload went into once the payload says it has slid off the screen, `DarwinDockSlideWaiter`, also used by the restore watcher) Put the payload in the Dock while the app runs, and again after every restart of the Dock or of WindowManager (a Dock the app restarted gets it from `PaneFlipDockPreload` as it stands, which the installer waits for before it runs its helper); say whether the Dock holds it (`isPayloadReady`); the payload clears its warps itself when the app ends, and `RestoreWatcher` restarts both processes. |
 | `AppContainer` | Build everything once and wire it. No globals anywhere else. |
 
 ## Principles in practice

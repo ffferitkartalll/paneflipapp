@@ -17,7 +17,7 @@ final class DockPayloadServiceTests: XCTestCase {
         dock = FakeDockProcess()
         windowManager = FakeDockProcess()
         // The payload is put in on the caller's thread, so the tests see every try at once.
-        service = DockPayloadService(installer: installer, dock: dock, windowManager: windowManager, owner: owner, ownerFile: ownerFile, background: { $0() }, main: { $0() })
+        service = DockPayloadService(installer: installer, dock: dock, windowManager: windowManager, owner: owner, ownerFile: ownerFile, waitForSlide: {}, background: { $0() }, main: { $0() })
         addTeardownBlock { [directory] in try? FileManager.default.removeItem(at: directory!) }
     }
 
@@ -112,6 +112,21 @@ final class DockPayloadServiceTests: XCTestCase {
         installer.result = false
         dock.restart()
         XCTAssertFalse(service.isPayloadReady)
+    }
+
+    func testTheDockThatRunsIsRestartedOnceAfterThePayloadWentIn() {
+        service.start()
+        service.restartDockSlidingAway()
+
+        XCTAssertEqual(dock.dockRestarts, 1)
+    }
+
+    func testTheDockIsRestartedAlsoWhenThePayloadDidNotGoIn() {
+        installer.result = false
+        service.start()
+        service.restartDockSlidingAway()
+
+        XCTAssertEqual(dock.dockRestarts, 1)
     }
 
     func testADockWithTheCurrentPayloadIsLeftAlone() {

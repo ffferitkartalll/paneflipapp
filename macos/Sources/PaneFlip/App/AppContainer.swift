@@ -300,11 +300,12 @@ final class AppContainer {
         let mover = WindowMover(windows: windows, background: { DispatchQueue.global(qos: .userInteractive).async(execute: $0) })
         // The payload goes into the Dock once the app starts (the system's protection is off then). It clears its warps by itself when this process ends (and the watcher then restarts the Dock and WindowManager); a new Dock is found and
         // gets the payload again, a new WindowManager the loader's changes.
+        let slideWaiter = DarwinDockSlideWaiter()   // listening before the payload goes in
         let payload = DockPayloadService(installer: ProcessDockPayloadInstaller(), dock: dockProcess,
                                          windowManager: RunningDockProcess(bundleIdentifier: "com.apple.WindowManager"),
                                          owner: DockPayloadOwner(processIdentifier: ProcessInfo.processInfo.processIdentifier,
                                                                  executable: Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""),
-                                         ownerFile: DockPayloadService.defaultOwnerFile)
+                                         ownerFile: DockPayloadService.defaultOwnerFile, waitForSlide: { slideWaiter.wait() })
         let warps = DockPayloadWarps()
         // With the payload in the Dock the windows are drawn moved together, in one update of the screen; until it is there (a Dock just restarted) each app moves its own.
         let plainStage = WindowScrollStage(windows: windows)
@@ -373,8 +374,8 @@ final class AppContainer {
             let watcher: RestoreWatching = RestoreWatcherLink()   // before anything of the system is changed
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in watcher.send(homes()) }
             payload.start()
-            // The Dock that runs has read the user's lists: another one, which reads PaneFlip's from the start.
-            DispatchQueue.global(qos: .userInitiated).async { dockProcess.restartDock() }
+            // The Dock that runs has read the user's lists: another one, which reads PaneFlip's from the start (the one that runs slides off the screen first).
+            payload.restartDockSlidingAway()
             Self.followTrackpadMethod(settings: settings, payload: payload, gesture: gesture, zoneWindows: zoneWindows)
             navigation.isUnlocked = true
             menuBar.install()

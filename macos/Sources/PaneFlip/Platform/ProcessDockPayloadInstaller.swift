@@ -7,7 +7,20 @@ import AppKit
 struct ProcessDockPayloadInstaller: DockPayloadInstalling {
     private let log = Logger(subsystem: "PaneFlip", category: "dockPayload")
 
-    func install() -> Bool { run(helper: "PaneFlipDockInstaller") }
+    func install() -> Bool { awaitEarlyLoad() || run(helper: "PaneFlipDockInstaller") }
+
+    /// A Dock the app restarts loads the payload itself as it stands (`PaneFlipDockPreload`), so the Dock changes once: waited for (the preload gives up after 4 s), and the helper
+    /// is the way for a Dock that did not get it. A Dock that holds the current payload already is left alone.
+    private func awaitEarlyLoad() -> Bool {
+        // A Dock that has run for a while is not one the app restarted: nothing is loaded into it unasked (the payload slides it off the screen before the restart).
+        guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first,
+              -(dock.launchDate?.timeIntervalSinceNow ?? 0) < 20 else { return false }
+        for _ in 0..<30 {
+            if isCurrentInDock() { return true }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return false
+    }
 
     // The zone's Mission Control needs WindowManager to lay out in the zone; without it (an unknown WindowManager) the rest still works.
     func installZoneArea() -> Bool { run(helper: "PaneFlipWindowManagerLoader") }

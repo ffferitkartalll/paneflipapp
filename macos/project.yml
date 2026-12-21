@@ -175,7 +175,7 @@ targets:
         CODE_SIGN_IDENTITY: "PaneFlip Local Development"
         ENABLE_HARDENED_RUNTIME: NO
         HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipDockPayload
-        OTHER_LDFLAGS: "-framework Foundation"
+        OTHER_LDFLAGS: "-framework Foundation -framework CoreGraphics"
 
   # Logic tests of the app layer. The app is not launched: the tests compile the services and the ports they use
   # directly and drive them with fakes (Tests/PaneFlipTests/Fakes).
