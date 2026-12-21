@@ -227,9 +227,13 @@ static void menuClose(id self, SEL _cmd) {
     });
 }
 
-static IMP replace(Class of, const char *selector, IMP with) {
+/// Hooks a method and keeps the old implementation in `slot` first: the Dock's threads call the hook the moment it stands, and one that finds its slot still empty calls a null pointer (the Dock crashed so at start).
+static void *swap(Class of, const char *selector, IMP with, void **slot) {
     Method method = class_getInstanceMethod(of, sel_registerName(selector));
-    return method ? method_setImplementation(method, with) : NULL;
+    if (!method) return NULL;
+    *slot = (void *)method_getImplementation(method);
+    method_setImplementation(method, with);
+    return *slot;
 }
 
 static id make(id mainBar, CGDirectDisplayID display) {
@@ -268,8 +272,8 @@ BOOL DockBarsStopSaving(uintptr_t barAt, uintptr_t gateAt) {
     if (!mainBar) return NO;
     Class barClass = object_getClass(mainBar);
     if (!class_getInstanceMethod(barClass, sel_registerName("makeDirty"))) return NO;
-    oldTerminate = (void *)replace(barClass, "terminate", (IMP)terminate);
-    oldMakeDirty = oldTerminate ? (void *)replace(barClass, "makeDirty", (IMP)makeDirty) : NULL;
+    swap(barClass, "terminate", (IMP)terminate, (void **)&oldTerminate);
+    if (oldTerminate) swap(barClass, "makeDirty", (IMP)makeDirty, (void **)&oldMakeDirty);
     return oldMakeDirty != NULL;
 }
 
@@ -293,13 +297,13 @@ NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
     }
     [NSData.data writeToFile:marker atomically:YES];
     Class barClass = object_getClass(mainBar);
-    oldRectChange = (void *)replace(barClass, "animationThreadPostDockRectChangeIfNecessaryWithContext:oldMetrics:withinAnimationLoop:", (IMP)rectChange);
-    oldMouse = (void *)replace(objc_getClass("DockAppEventHandler"), "handleDockBarEvent:type:", (IMP)mouse);
-    oldEnter = (void *)replace(barClass, "handleDockEventMouseEnter:", (IMP)enter);
-    oldShape = (void *)replace(objc_getClass("BackgroundEventsController"), "setMask:shape:", (IMP)shape);
+    swap(barClass, "animationThreadPostDockRectChangeIfNecessaryWithContext:oldMetrics:withinAnimationLoop:", (IMP)rectChange, (void **)&oldRectChange);
+    swap(objc_getClass("DockAppEventHandler"), "handleDockBarEvent:type:", (IMP)mouse, (void **)&oldMouse);
+    swap(barClass, "handleDockEventMouseEnter:", (IMP)enter, (void **)&oldEnter);
+    swap(objc_getClass("BackgroundEventsController"), "setMask:shape:", (IMP)shape, (void **)&oldShape);
     Class menuClient = objc_getClass("DockCore.MenuHelperClient");
-    oldMenuOpen = (void *)replace(menuClient, "menuDidPresentWithContextIDs:", (IMP)menuOpen);
-    oldMenuClose = (void *)replace(menuClient, "menuDidClose", (IMP)menuClose);
+    swap(menuClient, "menuDidPresentWithContextIDs:", (IMP)menuOpen, (void **)&oldMenuOpen);
+    swap(menuClient, "menuDidClose", (IMP)menuClose, (void **)&oldMenuClose);
     if (oldEnter && oldRectChange && oldMouse && oldShape && oldMenuOpen && oldMenuClose) {
         CGDirectDisplayID own = displayOf(mainBar);
         for (uint32_t i = 0; i < count; i++)
