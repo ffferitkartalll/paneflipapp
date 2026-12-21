@@ -43,7 +43,7 @@ static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, d
     NSMutableArray *rooms;                       // while an icon is dragged, the icon-wide place after each empty zone's head
     NSArray *original;                           // the tiles in the order the bar had them before the first arrangement
     PaneFlipLineFollower *follower;
-    PaneFlipToolbar *toolbar;                    // the Settings and Quit buttons over the bar's first tile
+    PaneFlipToolbar *toolbar;                    // the Settings and Quit buttons over the bar's first two tiles
     NSHashTable *allowed;                        // a second bar: the only tiles that may stand in it (read from its animation thread)
     int failures;                                // rounds that left the order not as wanted; the bar is left alone after a few until the file changes
 }
@@ -183,8 +183,8 @@ static float *squeezeOf(id tile) {
 static void setSqueeze(float *squeeze, float units) { squeeze[0] = squeeze[1] = squeeze[2] = units; }
 /// How wide a head is, in tiles: room for the button with the same gaps as between a picture and the line. The Dock sets its small spacer to half a tile in every `update`, through the tile's `_squeeze` (three floats: now, from, to).
 static const CGFloat headUnits = 0.86;
-/// How wide the first tile of every bar is, in tiles: the room of the Settings and Quit buttons side by side, each as wide as a zone's button (`headUnits` less 0.38), with a small gap between them and 0.11 of a tile
-/// (where an icon's picture starts) at each side: 0.48 + 0.06 + 0.48 + 0.22.
+/// How wide the two tiles that every bar begins with are together, in tiles: the room of the Settings and Quit buttons side by side, each as wide as a zone's button (`headUnits` less 0.38), with a small gap between them and 0.11 of a tile
+/// (where an icon's picture starts) at each side: 0.48 + 0.06 + 0.48 + 0.22. There is one tile for each button, so that each carries its own name, as a zone's head does.
 static const CGFloat toolUnits = 1.24;
 static char headKey;
 static char toolKey;
@@ -192,8 +192,9 @@ static char toolKey;
 /// bar has the Trash. Without it a head or room put in or taken out at the end makes the background shrink to the new tile's old place and grow from there.
 static char tailKey;
 static id tailOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -1"]; }
-/// The spacer that every bar begins with: the room of the Settings and Quit buttons, which stand over it.
-static id toolOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -2"]; }
+/// The tile at the start of every bar that carries a button's name: Settings first, Quit after it. The buttons stand over them.
+static id toolOf(PaneFlipBarGroups *state, BOOL quit) { return state->tilesMade[quit ? @"head -3" : @"head -2"]; }
+static BOOL isToolTile(PaneFlipBarGroups *state, id tile) { return tile && (toolOf(state, NO) == tile || toolOf(state, YES) == tile); }
 static void (*oldSpacerUpdate)(id, SEL);
 static void spacerUpdate(id self, SEL _cmd) {
     static IMP tileUpdate;
@@ -201,7 +202,7 @@ static void spacerUpdate(id self, SEL _cmd) {
     dispatch_once(&once, ^{ tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd); });
     float *squeeze = objc_getAssociatedObject(self, &headKey) ? squeezeOf(self) : NULL;
     if (!squeeze) return oldSpacerUpdate(self, _cmd);
-    setSqueeze(squeeze, objc_getAssociatedObject(self, &tailKey) ? 0 : objc_getAssociatedObject(self, &toolKey) ? toolUnits : headUnits);
+    setSqueeze(squeeze, objc_getAssociatedObject(self, &tailKey) ? 0 : objc_getAssociatedObject(self, &toolKey) ? toolUnits / 2 : headUnits);
     // Past the spacer's own update, which would set the half.
     ((void (*)(id, SEL))tileUpdate)(self, _cmd);
 }
@@ -287,18 +288,18 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         else [foreign addObject:entry[2]];
     [foreign minusSet:here];
     NSMutableArray *wanted = [NSMutableArray array];
-    // The bar's first tile, with or without zones.
-    id tool = spacerFor(state, @-2, NO);
-    if (!tool) return nil;
-    objc_setAssociatedObject(tool, &toolKey, @YES, OBJC_ASSOCIATION_RETAIN);
-    [wanted addObject:tool];
+    // The bar's first two tiles, with or without zones: one name for each button.
+    id settings = spacerFor(state, @-2, NO), quit = spacerFor(state, @-3, NO);
+    if (!settings || !quit) return nil;
+    for (id tool in @[settings, quit]) { objc_setAssociatedObject(tool, &toolKey, @YES, OBJC_ASSOCIATION_RETAIN); [wanted addObject:tool]; }
     NSMutableDictionary<NSString *, id> *originals = [state->hidden mutableCopy];
     NSHashTable *extras = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
     for (id extra in state->copies.allValues) [extras addObject:extra];
     for (id extra in state->spacers) [extras addObject:extra];
     for (id extra in state->made.allValues) [extras addObject:extra];
     if (tailOf(state)) [extras addObject:tailOf(state)];
-    if (toolOf(state)) [extras addObject:toolOf(state)];
+    [extras addObject:settings];
+    [extras addObject:quit];
     for (id tile in current) {
         NSString *bundle = bundleOf(tile);
         if (!bundle || [extras containsObject:tile]) continue;
@@ -349,7 +350,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         if (!tail) return nil;
         objc_setAssociatedObject(tail, &tailKey, @YES, OBJC_ASSOCIATION_RETAIN);
         [wanted addObject:tail];
-    } else if (wanted.count > 1) {   // the other tiles after the groups, as they stand (more than the buttons' room)
+    } else if (wanted.count > 2) {   // the other tiles after the groups, as they stand (more than the buttons' room)
         id spacer = spacerFor(state, @0, NO);
         if (!spacer) return nil;
         [wanted addObject:spacer];
@@ -415,7 +416,9 @@ static void takeBackExtras(PaneFlipBarGroups *state) {
     for (id tile in state->copies.allValues) removeTile(state->bar, tile);
     for (id tile in [state->spacers arrayByAddingObjectsFromArray:state->rooms]) removeTile(state->bar, tile);
     if (tailOf(state)) removeTile(state->bar, tailOf(state));
-    if (toolOf(state)) removeTile(state->bar, toolOf(state));
+    id settings = toolOf(state, NO), quit = toolOf(state, YES);
+    if (settings) removeTile(state->bar, settings);
+    if (quit) removeTile(state->bar, quit);
     @synchronized (state) { [state->rooms removeAllObjects]; }
     for (NSString *bundle in state->made)
         if (![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) removeTile(state->bar, state->made[bundle]);
@@ -824,7 +827,8 @@ static BOOL isInserting(id self, SEL _cmd) {
         id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock")) ? send0(self, "dummyTile") : nil;
         NSArray *tiles = [tilesOf(self) copy];
         NSUInteger first = tiles.count && tiles[0] == dummy ? 1 : 0;
-        if (first < tiles.count && tiles[first] == toolOf(state)) first++;
+        if (first < tiles.count && isToolTile(state, tiles[first])) first++;
+        if (first < tiles.count && isToolTile(state, tiles[first])) first++;
         if (first >= tiles.count || tiles[first] != head) return YES;
         CALayer *layer = layerOfTile(head), *root = send0(send0(self, "dockWindow"), "layer");
         if (!layer.superlayer || !root) return YES;
@@ -1639,12 +1643,14 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [self follow:@[] numbers:@[] veils:@[]];
 }
 @end
-/// The Settings button (left) and the Quit button (right) at the left end of every bar, stood in the floor over the first tile, the spacer `toolOf` made for them, with a line right of it like the one before a zone's number.
-/// They are layers like the heads' buttons and follow the tile whenever the Dock moves it. Each is as large and as round as a zone's button and is centred on the icons; each has a background only while the pointer is on it.
+/// The Settings button (left) and the Quit button (right) at the left end of every bar, stood in the floor over the first two tiles, the spacers `toolOf` made for them, with a line right of them like the one before a zone's number.
+/// They are layers like the heads' buttons and follow the tiles whenever the Dock moves them. Each is as large and as round as a zone's button and is centred on the icons; each has a background only while the pointer is on it.
 /// A click on one is told to the app through `pointerAt`.
 @interface PaneFlipToolbar : NSObject
 @property(nonatomic, strong) CALayer *floor;
+/// The tiles of the two buttons' room: Settings' first, Quit's after it. Each carries one button's name.
 @property(nonatomic, strong) CALayer *tile;
+@property(nonatomic, strong) CALayer *quitTile;
 /// The Dock's own separator line of the floor (its height and place are the icons'); nil when the floor has none.
 @property(nonatomic, strong) CALayer *template;
 /// Settings first, then Quit.
@@ -1652,8 +1658,6 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 @property(nonatomic, strong) CALayer *line;
 @property(nonatomic) CGFloat scale;
 @property(nonatomic) NSInteger hovered;
-/// The button the tile's name was last set for: the name fades out after the pointer has left, over the same button.
-@property(nonatomic) NSInteger named;
 @property(nonatomic) NSInteger pressed;
 @property(nonatomic) int dressedLook; // 0: not dressed yet, 1: light Dock, 2: dark Dock
 - (void)place;
@@ -1666,9 +1670,10 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 @implementation PaneFlipToolbar
 static NSInteger codeOfButton(NSUInteger index) { return index ? quitButton : openSettingsButton; }
 - (void)place {
-    CALayer *tile = self.tile, *ground = self.floor, *root = ground.superlayer;
-    if (!tile.superlayer || !root) return;
-    CGRect frame = [tile.superlayer convertRect:tile.frame toLayer:ground];
+    CALayer *tile = self.tile, *quitTile = self.quitTile, *ground = self.floor, *root = ground.superlayer;
+    if (!tile.superlayer || !quitTile.superlayer || !root) return;
+    // The two tiles stand side by side: their room is what both buttons are placed in.
+    CGRect frame = [tile.superlayer convertRect:CGRectUnion(tile.frame, quitTile.frame) toLayer:ground];
     if (frame.size.width < 1) return;
     CGFloat unit = frame.size.width / toolUnits, scale = self.scale, middle = self.template ? CGRectGetMidY(self.template.frame) : CGRectGetMidY(frame), bottom;
     // The size of a zone's button; without the Dock's line, a square.
@@ -1743,7 +1748,7 @@ static NSInteger codeOfButton(NSUInteger index) { return index ? quitButton : op
     [self place];
 }
 - (void)stop {
-    for (CALayer *layer in @[self.floor, self.tile]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
+    for (CALayer *layer in @[self.floor, self.tile, self.quitTile]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     for (CALayer *layer in [self.buttons arrayByAddingObject:self.line]) [layer removeFromSuperlayer];
 }
 @end
@@ -1751,21 +1756,22 @@ static void removeToolbar(PaneFlipBarGroups *state) {
     [state->toolbar stop];
     state->toolbar = nil;
 }
-/// Puts the two buttons and the line over the bar's first tile (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
+/// Puts the two buttons and the line over the bar's first two tiles (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
 static void drawToolbar(PaneFlipBarGroups *state) {
     id bar = state->bar;
     id window = send0(bar, "dockWindow");
     CALayer *root = [window respondsToSelector:sel_registerName("layer")] ? send0(window, "layer") : nil, *floor = nil;
     for (CALayer *candidate in [root.sublayers copy]) if ([NSStringFromClass([candidate class]) containsString:@"Floor"]) floor = candidate;
-    id tool = toolOf(state);
-    CALayer *tile = tool ? layerOfTile(tool) : nil;
-    if (!floor || !tile || !tile.superlayer) { removeToolbar(state); return; }
+    id tool = toolOf(state, NO), quitTool = toolOf(state, YES);
+    CALayer *tile = tool ? layerOfTile(tool) : nil, *quitTile = quitTool ? layerOfTile(quitTool) : nil;
+    if (!floor || !tile || !quitTile || !tile.superlayer || !quitTile.superlayer) { removeToolbar(state); return; }
     PaneFlipToolbar *toolbar = state->toolbar;
-    if (!toolbar || toolbar.floor != floor || toolbar.tile != tile) {
+    if (!toolbar || toolbar.floor != floor || toolbar.tile != tile || toolbar.quitTile != quitTile) {
         removeToolbar(state);
         toolbar = state->toolbar = [PaneFlipToolbar new];
         toolbar.floor = floor;
         toolbar.tile = tile;
+        toolbar.quitTile = quitTile;
         toolbar.scale = scaleOfBar(bar);
         NSMutableArray<CALayer *> *buttons = [NSMutableArray array];
         [CATransaction begin]; [CATransaction setDisableActions:YES];
@@ -1782,7 +1788,7 @@ static void drawToolbar(PaneFlipBarGroups *state) {
         toolbar.line.contentsScale = toolbar.scale;
         [floor addSublayer:toolbar.line];
         [CATransaction commit];
-        for (CALayer *layer in @[floor, tile]) {
+        for (CALayer *layer in @[floor, tile, quitTile]) {
             [layer addObserver:toolbar forKeyPath:@"position" options:0 context:NULL];
             [layer addObserver:toolbar forKeyPath:@"bounds" options:0 context:NULL];
         }
@@ -1794,12 +1800,11 @@ static void drawToolbar(PaneFlipBarGroups *state) {
     [toolbar dress];
     watchPointer();
 }
-/// The Dock shows the name of the tile under the pointer, so the tile is named for the button the pointer is over (the words are the app's, from files like the heads').
+/// The Dock shows the name of the tile under the pointer, so each button's tile is named for it (the words are the app's, from files like the heads').
 static void nameToolbar(PaneFlipBarGroups *state, NSInteger code) {
-    id tool = toolOf(state);
+    id tool = toolOf(state, code == quitButton);
     SEL set = sel_registerName("setLabel:stripAppSuffix:");
     if (!tool || !code || ![tool respondsToSelector:set]) return;
-    state->toolbar.named = code;
     NSString *file = [NSHomeDirectory() stringByAppendingPathComponent:code == quitButton ? @"Library/Application Support/PaneFlip/Dock/label-quit" : @"Library/Application Support/PaneFlip/Dock/label-settings"];
     NSString *label = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];
     if (label.length && ![send0(tool, "label") isEqual:label]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(tool, set, label, NO);
@@ -1821,10 +1826,10 @@ static void labelUpdate(id self, SEL _cmd) {
     CALayer *label = self, *layer = layerOfTile(tile);
     for (PaneFlipBarGroups *state in states) {
         PaneFlipToolbar *toolbar = state->toolbar;
-        if (toolbar && layer == toolbar.tile) {
-            // The two buttons stand in one tile: its name is put over the button it is for, not over the tile's middle.
-            NSInteger code = toolbar.hovered ?: toolbar.named;
-            if (!code || toolbar.buttons.count < 2) return;
+        if (toolbar && (layer == toolbar.tile || layer == toolbar.quitTile)) {
+            // Each button has its own tile: the name of that tile is put over its button, not over the tile's middle (also while it fades out after the pointer has left).
+            NSInteger code = layer == toolbar.quitTile ? quitButton : openSettingsButton;
+            if (toolbar.buttons.count < 2) return;
             CGFloat middle = [toolbar.floor convertPoint:toolbar.buttons[code == quitButton].position toLayer:label.superlayer].x;
             CGRect frame = label.frame;
             frame.origin.x = floor(middle - frame.size.width / 2) - !((long)frame.size.width & 1);
@@ -1851,7 +1856,7 @@ static void labelUpdate(id self, SEL _cmd) {
 static id (*oldSpacerMenu)(id, SEL, NSUInteger);
 static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
     for (PaneFlipBarGroups *state in states) {
-        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || toolOf(state) == self) return nil;
+        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || isToolTile(state, self)) return nil;
     }
     return oldSpacerMenu(self, _cmd, options);
 }
