@@ -1,22 +1,23 @@
 import AppKit
 import SwiftUI
 
-/// Tells an `ActivationPolicyControlling` when the window hosting this view is open.
+/// Reports when the window hosting this view is open, for the Dock's bars.
 struct WindowPresenceReporter: NSViewRepresentable {
-    let activation: ActivationPolicyControlling
     /// Whether the window gets a minimize button (the Settings window of an app does not have one by default).
     var minimizable = false
     /// Given to the window, so that others can tell it.
     var identifier: NSUserInterfaceItemIdentifier?
+    /// Told when the window opens or closes: the Dock's bars keep the PaneFlip button hovered while it is open.
+    var onSettingsPresence: ((Bool) -> Void)?
 
     func makeNSView(context: Context) -> WindowPresenceView {
         let view = WindowPresenceView()
-        view.onOpen = { [activation, minimizable, identifier] in
+        view.onOpen = { [minimizable, identifier, onSettingsPresence] in
             if let identifier { $0.identifier = identifier }
             if minimizable { $0.styleMask.insert(.miniaturizable) }
-            activation.windowDidOpen(ObjectIdentifier($0))
+            onSettingsPresence?(true)
         }
-        view.onClose = { [activation] in activation.windowDidClose(ObjectIdentifier($0)) }
+        view.onClose = { [onSettingsPresence] _ in onSettingsPresence?(false) }
         return view
     }
 

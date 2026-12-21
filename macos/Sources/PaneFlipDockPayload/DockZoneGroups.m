@@ -27,6 +27,8 @@
 static NSString *const reason = @"PaneFlip";
 /// The tile lists are the Dock's UI objects: all of this runs on the main queue.
 static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, display, label], as the app's file says
+/// Whether the app's Settings window is open: the PaneFlip button keeps its hover then.
+static BOOL settingsOpen;
 @class PaneFlipLineFollower, PaneFlipToolbar;
 /// What is done to one bar.
 @interface PaneFlipBarGroups : NSObject {
@@ -60,6 +62,8 @@ static void removeToolbar(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
 static void watchPointer(void);
 static void unwatchPointer(void);
+static void pointerAt(CGEventType type, CGEventRef event);
+static void syncToolbarHover(void);
 static void watchTileMenus(void);
 static CALayer *layerOfTile(id tile);
 static CALayer *rootOf(CALayer *layer);
@@ -1170,6 +1174,13 @@ static void arrange(PaneFlipBarGroups *state) {
     }
 }
 
+/// The Settings window: "1" while it is open, "0" after.
+static void readSettings(void) {
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/settings"];
+    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
+    settingsOpen = text.integerValue != 0;
+}
+
 /// The groups file: one line per icon, "display zone copy label bundleID".
 static void readGroups(void) {
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/groups"];
@@ -1271,6 +1282,7 @@ static void arrangeNow(void) {
         @try { arrange(state); markRunning(state->bar); giveFinderDot(state->bar); }
         @catch (id exception) { os_log_error(groupsLog(), "groups: threw %{public}@", exception); state->failures = 3; }
     }
+    syncToolbarHover();
     // The Dock brings the tile in from where it last stood: it is seen once it is in its place.
     // An arrangement can come before the one that puts the tile in: it is waited for.
     id tile = landed;
@@ -1805,6 +1817,13 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     for (CALayer *layer in @[self.button, self.line]) [layer removeFromSuperlayer];
 }
 @end
+/// The PaneFlip button follows the pointer, and stays hovered while the Settings window is open (the pointer on or off it): one look at the pointer as a move would give.
+static void syncToolbarHover(void) {
+    CGEventRef pointer = CGEventCreate(NULL);
+    if (!pointer) return;
+    pointerAt(kCGEventMouseMoved, pointer);
+    CFRelease(pointer);
+}
 static void removeToolbar(PaneFlipBarGroups *state) {
     [state->toolbar stop];
     state->toolbar = nil;
@@ -1846,6 +1865,7 @@ static void drawToolbar(PaneFlipBarGroups *state) {
         if (isLine(line) && line != toolbar.line && (!state->follower || [state->follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) toolbar.template = line;
     [toolbar place];
     [toolbar dress];
+    if (settingsOpen) [toolbar hover:YES];
     watchPointer();
 }
 /// The Dock shows the name of the tile under the pointer, so the button's tile is named for it (the words are the app's, from a file like the heads').
@@ -2070,7 +2090,8 @@ static void pointerAt(CGEventType type, CGEventRef event) {
         PaneFlipToolbar *toolbar = state->toolbar;
         NSInteger button = inBar ? [toolbar buttonAt:onDisplay] : 0;
         if (button) zone = button;
-        if ((button != 0) != toolbar.hovered) { [toolbar hover:button != 0]; if (button) nameToolbar(state); }
+        BOOL lit = settingsOpen || button != 0;
+        if (lit != toolbar.hovered) { [toolbar hover:lit]; if (button) nameToolbar(state); }
         [toolbar press:button && (down || (type == kCGEventLeftMouseDragged && button == pressedZone))];
         if (!follower) continue;
         if (inBar) here = [follower zoneAt:onDisplay tile:&tile];
@@ -2168,6 +2189,7 @@ void DockZoneGroupsStart(void) {
     static int groupsToken;
     notify_register_dispatch("dev.paneflip.dockPayload.groups", &groupsToken, dispatch_get_main_queue(), ^(int token) {
         readGroups();
+        readSettings();
         arrangeNow();
     });
     static int dotToken;
@@ -2188,6 +2210,7 @@ void DockZoneGroupsStart(void) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), dress);
     }];
     readGroups();
+    readSettings();
     // A Dock that has just started has no bar or tiles yet (the payload goes in as the Dock stands): arranged as soon as they are all there.
     whenTilesStand(200, 0, 0, ^{
         tilesThere = YES;

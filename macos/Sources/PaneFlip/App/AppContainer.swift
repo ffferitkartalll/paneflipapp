@@ -23,7 +23,7 @@ final class AppContainer {
     let updates: UpdatesModel
     let relauncher: AppRelaunching = WorkspaceAppRelauncher()
     let appCatalog: AppCatalog
-    let activation: ActivationPolicyControlling
+    let dockGroups: DockZoneGroupsService
     let settingsNavigation: SettingsNavigation
     let menuBar: MenuBarController
     let notices: WindowNotices
@@ -47,7 +47,6 @@ final class AppContainer {
         let apps = WorkspaceAppCatalog()
         let capsLockState = CapsLockKeyState()
         let keys = HardwareKeyState(capsLock: capsLockState)
-        let activation = AppKitActivationPolicyController()
         let settingsContent = SettingsContentKeeper()
 
         let coordinator = StackCoordinator(windows: windows, memory: memory, settings: settings, apps: apps)
@@ -162,7 +161,7 @@ final class AppContainer {
         self.engine = engine
         self.layoutApps = layoutApps
         self.appCatalog = apps
-        self.activation = activation
+        self.dockGroups = dockGroups
         self.settingsNavigation = navigation
         self.launchAtLogin = LaunchAtLoginModel(loginItem: SMAppServiceLoginItem())
         self.updates = UpdatesModel(
@@ -369,7 +368,7 @@ final class AppContainer {
         }
         let focusWatcher = AXFocusWatcher()
         // Nothing of the system is changed or listened to before the gate opens (`Permission`): all of it starts here.
-        let launcher = AppLauncher(permissions: SystemPermissions(integrity: CSRSystemIntegrity()), screen: PermissionsWindowController(activation: activation)) { [homes, gesture] in
+        let launcher = AppLauncher(permissions: SystemPermissions(integrity: CSRSystemIntegrity()), screen: PermissionsWindowController()) { [homes, gesture] in
             let watcher: RestoreWatching = RestoreWatcherLink()   // before anything of the system is changed
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in watcher.send(homes()) }
             payload.start()

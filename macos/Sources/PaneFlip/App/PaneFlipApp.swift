@@ -20,7 +20,7 @@ struct PaneFlipApp: App {
                 SettingsView(repository: container.layoutRepository, layouts: container.layouts, scenes: container.scenes, sceneManager: container.sceneService, editor: container.editor, apps: container.layoutApps,
                              screens: container.screens,
                              settings: container.settings, launchAtLogin: container.launchAtLogin, relauncher: container.relauncher, catalog: container.appCatalog, updates: container.updates,
-                             activation: container.activation, navigation: container.settingsNavigation)
+                             settingsPresence: container.dockGroups.settings(open:), navigation: container.settingsNavigation)
             }
         }
     }

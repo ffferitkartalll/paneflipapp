@@ -23,7 +23,7 @@ final class SettingsContentKeeper {
     deinit { observers.forEach(NotificationCenter.default.removeObserver) }
 
     private func letGo(_ window: NSWindow?) {
-        // Once the window is out of sight (and the app has gone back to the menu bar): as it is closing, the content is still in use.
+        // Once the window is out of sight: as it is closing, the content is still in use.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self, weak window] in
             guard let self, let window, !window.isVisible, window.identifier == Self.windowIdentifier, kept[ObjectIdentifier(window)] == nil,
                   let content = window.contentView else { return }

@@ -4,11 +4,8 @@ import SwiftUI
 /// Shows the permission screen in its own window. Closing it without continuing quits the app, since PaneFlip
 /// cannot do anything without the permissions.
 final class PermissionsWindowController: NSObject, NSWindowDelegate {
-    private let activation: ActivationPolicyControlling
     private var window: NSWindow?
     private var finished = false
-
-    init(activation: ActivationPolicyControlling) { self.activation = activation }
 
     func show(model: PermissionsModel, onContinue: @escaping () -> Void) {
         finished = false
@@ -27,13 +24,11 @@ final class PermissionsWindowController: NSObject, NSWindowDelegate {
         w.delegate = self
         w.center()
         window = w
-        activation.windowDidOpen(ObjectIdentifier(w))
-        NSApp.activate(ignoringOtherApps: true)
         w.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
     }
 
     func windowWillClose(_ notification: Notification) {
-        if let w = notification.object as? NSWindow { activation.windowDidClose(ObjectIdentifier(w)) }
         if !finished { NSApp.terminate(nil) }
     }
 }
