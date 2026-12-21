@@ -103,6 +103,16 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testTheSettingsWindowIsToldToTheDock() {
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: grouping, displays: { [] }, restartDock: {})
+
+        service.settings(open: true)
+        service.settings(open: false)
+
+        XCTAssertEqual(grouping.settingsTold, [true, false])
+    }
+
     func testOtherDisplaysRestartTheDockOnceTheyHaveStayed() {
         var connected: Set<String> = ["L"], restarts = 0
         let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: FakeDockZoneGrouping(),

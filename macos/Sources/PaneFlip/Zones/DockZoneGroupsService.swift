@@ -78,6 +78,9 @@ final class DockZoneGroupsService: ZonePresenting {
 
     func zonesDidChange() { update() }
 
+    /// The Settings window opened or closed: the Dock's bars keep the PaneFlip button hovered while it is open.
+    func settings(open: Bool) { grouping.settings(open: open) }
+
     /// Once a second: other displays than the bars were made for, the same for three looks (a display comes and goes while the Mac wakes), restart the Dock.
     func checkDisplays() {
         let now = displays()

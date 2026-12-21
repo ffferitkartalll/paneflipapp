@@ -6,8 +6,10 @@ import PaneFlipCore
 /// Tells the Dock payload the zone groups, as `DockZoneExposer` tells it the zone: a file next to the owner file and a notification. The payload works only for the owner.
 final class DockZoneGrouper: DockZoneGrouping {
     private let file: URL
+    private let settingsFile: URL
     /// What was told last: the payload is told only when it changes.
     private var told: String?
+    private var toldSettings: String?
 
     var onDrop: ((DockZoneDrop) -> Void)?
     var onOpen: ((Int) -> Void)?
@@ -16,6 +18,10 @@ final class DockZoneGrouper: DockZoneGrouping {
 
     init(folder: URL) {
         file = folder.appendingPathComponent("groups")
+        settingsFile = folder.appendingPathComponent("settings")
+        // A file left open by an earlier run would hide PaneFlip's tile for good.
+        toldSettings = "0\n"
+        try? "0\n".write(to: settingsFile, atomically: true, encoding: .utf8)
         // The names the Dock shows over a zone's number, over the line after the groups and under a zone's icon dragged out of it: the payload has no strings of its own.
         try? String(localized: "Show the open windows in this zone").write(to: folder.appendingPathComponent("label"), atomically: true, encoding: .utf8)
         try? String(localized: "Show open windows in all zones").write(to: folder.appendingPathComponent("label-all"), atomically: true, encoding: .utf8)
@@ -64,6 +70,14 @@ final class DockZoneGrouper: DockZoneGrouping {
         let text = DockZoneGroups.text(entries)
         guard text != told, (try? text.write(to: file, atomically: true, encoding: .utf8)) != nil else { return }
         told = text
+        rearrange()
+    }
+
+    /// "1" while the Settings window is open, "0" after: the Dock's bars keep the PaneFlip button hovered meanwhile.
+    func settings(open: Bool) {
+        let text = open ? "1\n" : "0\n"
+        guard text != toldSettings, (try? text.write(to: settingsFile, atomically: true, encoding: .utf8)) != nil else { return }
+        toldSettings = text
         rearrange()
     }
 

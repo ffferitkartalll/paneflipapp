@@ -16,7 +16,8 @@ struct SettingsView: View {
     let relauncher: AppRelaunching
     let catalog: AppCatalog
     let updates: UpdatesModel
-    let activation: ActivationPolicyControlling
+    /// Told when the Settings window opens or closes, for the Dock's bars.
+    let settingsPresence: (Bool) -> Void
     @Bindable var navigation: SettingsNavigation
 
     /// How tall each tab was measured to be, so that a tab is laid out the same way each time it is shown.
@@ -88,7 +89,7 @@ struct SettingsView: View {
         .scenePadding()
         .frame(width: 720)
         .background(FixedWindowTitle(title: String(localized: "Settings")))
-        .background(WindowPresenceReporter(activation: activation, minimizable: true, identifier: SettingsContentKeeper.windowIdentifier))
+        .background(WindowPresenceReporter(minimizable: true, identifier: SettingsContentKeeper.windowIdentifier, onSettingsPresence: settingsPresence))
         .onGeometryChange(for: CGSize.self) { $0.size } action: { windowSize = $0 }
         .environment(\.modalRoom, CGSize(width: windowSize.width - 80, height: windowSize.height - 40))   // the room inside the window's content (measured under the tabs): 40 pt at the sides and below. A sheet is centred on the window and cannot rise over the tabs, so a sheet this tall stands against them and 40 pt above the bottom
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
