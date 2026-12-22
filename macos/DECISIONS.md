@@ -20,7 +20,7 @@
   Dock while PaneFlip runs), and the Options menu of a zone's app offers neither Keep in Dock nor Remove from Dock.
 - In the Dock, a zone's group says whether its zone is in view and which zone has the focus: one sharp-cornered band as
   high as the Dock behind each run of zones in view, the focused zone's own group a second band above it, none behind a zone out
-  of view. The first is white in a dark Dock and black in a light one at alpha 0.10, the focused one the app's accent at 0.20 (fixed, no setting). It follows the Dock's tiles as
+  of view. The first is white in a dark Dock and black in a light one at alpha 0.10, the focused one the app's accent at 0.20 (its colour is fixed; the Dock tab's switch shows it or not, on by default). It follows the Dock's tiles as
   they move and the layout as it scrolls, slides from one span to the next, and is taken off with the groups at quit.
   - The visible zones' band's edges move with the scroll like the island's screen frame: the app tells, per zone, the part of it in
     view (fractions of its width), and the band's edge stands that far inside the group of its first and last zone, so a

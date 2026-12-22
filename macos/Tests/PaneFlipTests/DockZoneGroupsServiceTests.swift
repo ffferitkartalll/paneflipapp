@@ -174,6 +174,26 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testTheFocusedZoneBandCanBeTurnedOffAndTheZonesInViewKeepTheirs() {
+        let grouping = FakeDockZoneGrouping()
+        var focusedShown = false
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            focusedZone: { [first = self.first] in first },
+                                            zoneSpans: { [first = self.first] _, _ in [first: 0...1] },
+                                            accent: { (dark: (1, 0, 0), light: (0, 1, 0)) },
+                                            focusedLights: { focusedShown })
+
+        service.zonesDidChange()
+        XCTAssertEqual(grouping.lightsTold.last?.text, "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 1 0 0.0 1.0 -1\n")
+
+        focusedShown = true
+        service.lightsDidChange()
+
+        XCTAssertEqual(grouping.lightsTold.last?.text, "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 1 1 0.0 1.0 -1\n")
+        withExtendedLifetime(service) {}
+    }
+
     func testFollowingAScrollLightsTheDockEveryFrameAndAGlideKeepsItsTime() {
         let grouping = FakeDockZoneGrouping()
         let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] },

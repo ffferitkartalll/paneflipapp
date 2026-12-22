@@ -25,6 +25,7 @@ public final class AppSettings {
             if values.islandEnabled != oldValue.islandEnabled { onIslandChanged?() }
             if values.ignoredApps != oldValue.ignoredApps { onIgnoredAppsChanged?() }
             if values.capsLockAsModifier != oldValue.capsLockAsModifier { onCapsLockChanged?() }
+            if values.dockFocusedZoneLight != oldValue.dockFocusedZoneLight { onDockFocusedZoneLightChanged?() }
         }
     }
 
@@ -33,6 +34,7 @@ public final class AppSettings {
     @ObservationIgnored public var onIslandChanged: (() -> Void)?
     @ObservationIgnored public var onIgnoredAppsChanged: (() -> Void)?
     @ObservationIgnored public var onCapsLockChanged: (() -> Void)?
+    @ObservationIgnored public var onDockFocusedZoneLightChanged: (() -> Void)?
     @ObservationIgnored private let storage: SettingsStorage
 
     public init(storage: SettingsStorage) {

@@ -38,6 +38,14 @@ final class UserDefaultsSettingsStorageTests: XCTestCase {
         XCTAssertTrue(storage.load().scrollStopsAtZones)
     }
 
+    func testTheDocksFocusedZoneBandIsShownUntilTurnedOffAndThenKept() {
+        XCTAssertTrue(storage.load().dockFocusedZoneLight)
+        var values = SettingsValues()
+        values.dockFocusedZoneLight = false
+        storage.save(values)
+        XCTAssertFalse(storage.load().dockFocusedZoneLight)
+    }
+
     func testTheDeskArrangementIsKept() {
         var values = SettingsValues()
         values.deskArrangement = DeskArrangement(origins: ["a": CGPoint(x: 10, y: 20)])

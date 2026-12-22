@@ -149,7 +149,8 @@ final class AppContainer {
                      let (geometry, _) = planner.strip(of: screen, among: engine.lastScreens) else { return [:] }
                let placed = geometry.zones(offset: 0)
                return Dictionary(uniqueKeysWithValues: zip(placed.map(\.id), DockZoneLights.columns(of: placed.map(\.rect))))
-           })
+           },
+           focusedLights: { [settings] in settings.values.dockFocusedZoneLight })
         engine.add(presenter: dockGroups)
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.
@@ -172,6 +173,7 @@ final class AppContainer {
             coordinator?.releaseIgnoredApps()
             engine?.refreshZones()
         }
+        settings.onDockFocusedZoneLightChanged = { [weak dockGroups] in dockGroups?.lightsDidChange() }
 
         self.settings = settings
         self.layoutRepository = repository
