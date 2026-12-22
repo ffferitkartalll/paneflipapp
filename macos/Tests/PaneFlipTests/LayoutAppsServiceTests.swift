@@ -49,6 +49,19 @@ final class LayoutAppsServiceTests: XCTestCase {
         XCTAssertEqual(refresher.restores, 1)
     }
 
+    func testAddingAnAppGivesBackTheWindowsThatWereTakenOutOfTheirZones() {
+        windows.windowsByPID = [1: [.fake(1), .fake(2)]]
+        coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100)])
+        coordinator.snap(.fake(1), into: zone)
+        coordinator.takeOut(.fake(1), grabbedAt: .zero)
+        XCTAssertEqual(coordinator.pulledOut, [1])
+
+        service.add(app: "com.example.one", to: zone)
+
+        XCTAssertTrue(coordinator.pulledOut.isEmpty, "the restorer may place it again")
+        XCTAssertEqual(coordinator.sentAway, [1, 2], "and they come forward in the zone, as moved windows do")
+    }
+
     func testSeveralWindowsOfAnAppAreOneEntryThatMovesAndGoesTogether() {
         let first = memory.remember(zoneID: zone, bundleID: "com.example.one", title: "1")
         memory.bind(slot: first, toWindow: 1, title: "1")

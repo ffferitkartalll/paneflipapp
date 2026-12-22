@@ -10,6 +10,9 @@ final class LayoutAppsService: LayoutAppsEditing {
     /// Which scene is in use and the memory of another one (set where the scenes exist): without them every scene is the one in use.
     @ObservationIgnored var scenes: (active: () -> UUID, memory: (UUID) -> StackMemory)?
 
+    /// False for the service of a scene that is not in use: nothing live is touched.
+    @ObservationIgnored private var live = true
+
     /// Changes whenever the apps changed: a view that listed them (`entries`) is drawn again.
     private var revision = 0
 
@@ -35,6 +38,7 @@ final class LayoutAppsService: LayoutAppsEditing {
         // Read afresh each time: the scene may have been in use since. Its slots wait for windows, so nothing live is touched.
         let other = LayoutAppsService(memory: scenes.memory(scene), coordinator: coordinator, apps: apps, refresher: refresher, settings: settings, windows: windows)
         other.scenes = (active: scenes.active, memory: scenes.memory)
+        other.live = false
         return other
     }
 
@@ -67,6 +71,7 @@ final class LayoutAppsService: LayoutAppsEditing {
         if !memory.slots(inZone: zone).contains(where: { $0.bundleID == bundleID }) {
             _ = memory.remember(zoneID: zone, bundleID: bundleID, title: apps.name(bundleID: bundleID) ?? bundleID)
         }
+        if live { for app in apps.regularApps(withBundleIDs: [bundleID]) { coordinator.rejoin(windows: windows.windows(ofApp: app.pid).map(\.id)) } }
         changed([])
     }
 
