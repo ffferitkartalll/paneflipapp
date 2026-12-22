@@ -149,9 +149,19 @@ static NSString *bundleOf(id tile) {
 static NSArray *tilesOf(id bar) { return send0(bar, "tiles"); }
 
 static void showTile(id tile, BOOL shown);
+/// The Dock's name labels seen so far; each names the tile in its `source`.
+static NSHashTable *nameLabels;
+
 static void removeTile(id bar, id tile) {
     NSUInteger at = [tilesOf(bar) indexOfObjectIdenticalTo:tile];
     if (at == NSNotFound) return;
+    // The Dock does not take the name away with a tile removed under a resting pointer.
+    for (id label in nameLabels.allObjects) {
+        SEL detach = sel_registerName("detach");
+        Method method = class_getInstanceMethod([label class], detach);
+        if (method && !strcmp(method_getTypeEncoding(method), "v16@0:8") && send0(label, "source") == tile)
+            ((void (*)(id, SEL))objc_msgSend)(label, detach);
+    }
     ((void (*)(id, SEL, long long, id))objc_msgSend)(bar, sel_registerName("removeTileAtIndex:forReason:"), (long long)at, reason);
     showTile(tile, NO);
 }
@@ -2256,6 +2266,10 @@ static void (*oldLabelUpdate)(id, SEL);
 static void labelUpdate(id self, SEL _cmd) {
     // Before the Dock's update, which lets go of the tile once the name has faded out.
     id tile = [self respondsToSelector:sel_registerName("source")] ? send0(self, "source") : nil;
+    if (tile) {
+        if (!nameLabels) nameLabels = [NSHashTable weakObjectsHashTable];
+        [nameLabels addObject:self];
+    }
     oldLabelUpdate(self, _cmd);
     if (!tile || !objc_getAssociatedObject(tile, &headKey)) return;
     CALayer *label = self, *layer = layerOfTile(tile);
