@@ -1530,8 +1530,6 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
 @property(nonatomic, strong) CALayer *holeTile;
 /// The one band of the focused zone, above those of the zones in view.
 @property(nonatomic, strong) CALayer *focusBand;
-/// The first app tile: the bands stand in its layer, just before it, so under every icon.
-@property(nonatomic, weak) CALayer *bandAnchor;
 @property(nonatomic, copy) NSArray<NSString *> *numbers;
 /// Per spacer, whether its line and number are out of sight.
 @property(nonatomic, copy) NSArray<NSNumber *> *veils;
@@ -1762,14 +1760,11 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 }
 /// The Dock's visible background: the topmost full-width layer of the floor (the dump shows the glass above the larger glow), else the floor itself.
 - (CALayer *)visibleBackground {
-    CALayer *anchor = self.bandAnchor, *found = nil;
+    CALayer *found = nil;
     CGFloat wide = CGRectGetWidth(self.floor.bounds);
     for (CALayer *layer in self.floor.sublayers) {
         if (layer == self.template || layer == self.focusBand || layer == self.bandContainer
             || [self.lines indexOfObjectIdenticalTo:layer] != NSNotFound) continue;
-        BOOL holdsAnchor = NO;
-        for (CALayer *up = anchor; up; up = up.superlayer) if (up == layer) { holdsAnchor = YES; break; }
-        if (holdsAnchor) continue;
         CGRect frame = layer.frame;
         // The glass is as wide as the floor and as tall as the bar (a head's button is neither).
         if (frame.size.width < wide * 0.8 || frame.size.height < CGRectGetHeight(self.floor.bounds) * 0.7 || !CGRectIntersectsRect(frame, self.floor.bounds)) continue;
@@ -1777,7 +1772,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     }
     return found;
 }
-/// Makes the bands stand just under the first app tile, in a container clipped to the Dock's visible background, the focus band above the others.
+/// Makes the bands stand just above the floor, so under every icon (the tiles' layers stand in the Dock's own order, not the icons': a dragged one comes last), in a container clipped to the Dock's visible background, the focus band above the others.
 - (void)arrangeRunBands {
     if (!self.runBands) self.runBands = [NSMutableArray array];
     while (self.runBands.count < self.runStarts.count) {
@@ -1794,9 +1789,6 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         self.focusBand = nil;
         return;
     }
-    CALayer *anchor = self.bandAnchor;
-    CALayer *parent = anchor.superlayer ?: self.floor;
-    NSUInteger index = anchor.superlayer ? [[parent sublayers] indexOfObjectIdenticalTo:anchor] : NSNotFound;
     if (!self.bandContainer) {
         self.bandContainer = [CALayer layer];
         self.bandContainer.cornerCurve = kCACornerCurveContinuous;
@@ -1804,13 +1796,10 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         self.bandContainer.masksToBounds = YES;
     }
     CALayer *container = self.bandContainer;
+    CALayer *parent = self.floor.superlayer;
     if (container.superlayer != parent) [container removeFromSuperlayer];
-    if (index != NSNotFound) {
-        container.zPosition = anchor.zPosition;
-        [parent insertSublayer:container atIndex:(unsigned)index];
-    } else {
-        [self.floor addSublayer:container];
-    }
+    container.zPosition = self.floor.zPosition;
+    [parent insertSublayer:container above:self.floor];
     if (!self.bandInner) {
         self.bandInner = [CALayer layer];
         self.bandInner.mask = [CAShapeLayer layer];
@@ -2520,16 +2509,6 @@ static void drawLines(PaneFlipBarGroups *state) {
     }
     if (follower.hovered && [tiles indexOfObjectIdenticalTo:follower.hovered] == NSNotFound) [follower hover:nil pressed:NO];
     @synchronized (follower) { follower.zones = zones; }
-    // The bands go under the first app tile (not under a head, which may stand in a layer above the icons).
-    CALayer *anchor = nil;
-    id tail = bar != dockBar ? tailOf(state) : nil;
-    for (id tile in tilesOf(bar)) {
-        if ([state->spacers indexOfObjectIdenticalTo:tile] != NSNotFound || [state->rooms indexOfObjectIdenticalTo:tile] != NSNotFound
-            || tile == toolOf(state) || tile == tail) continue;
-        anchor = layerOfTile(tile);
-        if (anchor) break;
-    }
-    follower.bandAnchor = anchor;
     CALayer *finder = nil;
     for (id tile in tilesOf(bar)) if (isKind(tile, @"DOCKDesktopTile")) { finder = layerOfTile(tile); break; }
     follower.holeTile = finder;
