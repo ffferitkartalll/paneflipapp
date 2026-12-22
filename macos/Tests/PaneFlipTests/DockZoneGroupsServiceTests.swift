@@ -63,6 +63,27 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testAZoneMenuItemAddsRemovesOrSendsTheAppByItsPlace() {
+        let grouping = FakeDockZoneGrouping()
+        var told: [String] = []
+        let names: [UUID: String] = [first: "L", second: "R"]
+        func name(_ zones: [UUID]) -> String { zones.compactMap { names[$0] }.joined() }
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            add: { told.append("add \($0) \(names[$1] ?? "?")") },
+                                            remove: { told.append("remove \($0) \(names[$1] ?? "?") \(name($2))") },
+                                            send: { told.append("send \($0) \(names[$1] ?? "?") \(names[$2] ?? "?") \(name($3))") })
+
+        grouping.onZoneAction?(DockZoneAction(kind: .add, bundleID: "a", zone: 2))
+        grouping.onZoneAction?(DockZoneAction(kind: .remove, bundleID: "a", zone: 1))
+        grouping.onZoneAction?(DockZoneAction(kind: .send, bundleID: "a", zone: 1, target: 2))
+        // A zone that is not there any more does nothing.
+        grouping.onZoneAction?(DockZoneAction(kind: .send, bundleID: "a", zone: 1, target: 9))
+
+        XCTAssertEqual(told, ["add a R", "remove a L LR", "send a L R LR"])
+        withExtendedLifetime(service) {}
+    }
+
     func testAClickedNumberOpensItsZoneAndAPlaceWithoutAZoneOpensNone() {
         let grouping = FakeDockZoneGrouping()
         var opened: [UUID] = []

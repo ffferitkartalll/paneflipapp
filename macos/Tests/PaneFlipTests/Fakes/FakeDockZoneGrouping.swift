@@ -3,6 +3,7 @@ import PaneFlipCore
 final class FakeDockZoneGrouping: DockZoneGrouping {
     var onDrop: ((DockZoneDrop) -> Void)?
     var onOpen: ((Int) -> Void)?
+    var onZoneAction: ((DockZoneAction) -> Void)?
     private(set) var told: [[DockZoneEntry]] = []
     private(set) var menus: [[DockMenuItem]] = []
     private(set) var lightsTold: [DockZoneLights] = []
