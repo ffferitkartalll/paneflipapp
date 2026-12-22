@@ -2392,22 +2392,73 @@ static void filterItems(id group) {
         if (sub && readWord(sub, &isa)) filterItems((__bridge id)(void *)sub);
     }
 }
-/// Whether a tile stands for an app of a zone: Finder's menu stays the system's.
+/// Whether a tile stands for an app of a zone. Finder is left out of the Options filtering (its Keep in Dock and Remove from Dock stay the system's);
+/// it gets the zone items like any app.
 static BOOL tileInAZone(id tile) {
     NSString *bundle = bundleOf(tile);
     if (!bundle || [bundle isEqualToString:@"com.apple.finder"]) return NO;
     for (NSArray *entry in groups) if ([entry[2] isEqualToString:bundle]) return YES;
     return NO;
 }
+/// The bar a tile stands in, nil for a tile made outside a bar (the PaneFlip button's template).
+static PaneFlipBarGroups *stateOfTile(id tile) {
+    for (PaneFlipBarGroups *state in states)
+        if ([tilesOf(state->bar) indexOfObjectIdenticalTo:tile] != NSNotFound) return state;
+    return nil;
+}
+/// The place of the zone whose group the tile stands in (0: among the tiles without a zone).
+static NSInteger zoneOfTile(id tile, PaneFlipBarGroups *state) {
+    NSArray *tiles = [tilesOf(state->bar) copy];
+    NSUInteger at = [tiles indexOfObjectIdenticalTo:tile];
+    if (at == NSNotFound) return 0;
+    NSString *after = nil;
+    return zoneAt(state, tiles, at, &after);
+}
+/// The zones of a display as the menu lists them: "place<TAB>label" per zone, in the order they are numbered.
+static NSString *zonesTextOf(NSString *display) {
+    NSMutableString *text = [NSMutableString string];
+    NSMutableSet<NSNumber *> *seen = [NSMutableSet set];
+    for (NSArray *entry in groups) {
+        if (![entry[3] isEqualToString:display] || [seen containsObject:entry[0]]) continue;
+        [seen addObject:entry[0]];
+        [text appendFormat:@"%@\t%@\n", entry[0], entry[4]];
+    }
+    return text;
+}
+extern unsigned int PaneFlipAddZoneMenuItems(void *group, const char *bundle, long zone, const char *zones);
+/// The zone items of an app's own Dock menu (Add To Zone, or Remove From Zone and Send To Another Zone), in the Dock's wording.
+static void addZoneItems(id menu, id tile) {
+    if (!groups.count || !menu) return;
+    NSString *bundle = bundleOf(tile);
+    if (!bundle) return;
+    PaneFlipBarGroups *state = stateOfTile(tile);
+    NSString *display = state ? displayOf(state->bar) : nil;
+    NSString *zones = display ? zonesTextOf(display) : nil;
+    if (!zones.length) return;
+    NSInteger zone = zoneOfTile(tile, state);
+    // An app the groups say is in a zone whose group it is not in gets no Add To Zone.
+    if (!zone && tileInAZone(tile)) return;
+    if (PaneFlipAddZoneMenuItems((__bridge void *)menu, bundle.UTF8String, (long)zone, zones.UTF8String))
+        os_log_info(groupsLog(), "groups: zone items in %{public}@'s menu (zone %ld)", bundle, (long)zone);
+}
 static id (*oldProcessTileMenu)(id, SEL, unsigned long);
 static id fileTileMenu(id self, SEL _cmd, unsigned long options) {
     id menu = oldFileTileMenu(self, _cmd, options);
     if (groups.count && tileInAZone(self)) @try { filterItems(menu); } @catch (id exception) { os_log_error(groupsLog(), "groups: a zoned app's menu threw %{public}@", exception); }
+    if (groups.count) @try { addZoneItems(menu, self); } @catch (id exception) { os_log_error(groupsLog(), "groups: an app's zone items threw %{public}@", exception); }
     return menu;
 }
 static id processTileMenu(id self, SEL _cmd, unsigned long options) {
     id menu = oldProcessTileMenu(self, _cmd, options);
     if (groups.count && tileInAZone(self)) @try { filterItems(menu); } @catch (id exception) { os_log_error(groupsLog(), "groups: a zoned app's menu threw %{public}@", exception); }
+    if (groups.count) @try { addZoneItems(menu, self); } @catch (id exception) { os_log_error(groupsLog(), "groups: an app's zone items threw %{public}@", exception); }
+    return menu;
+}
+/// Finder's tile has a menu of its own (its class may override the file tile's): only the zone items are added, the Options filtering is not.
+static id (*oldDesktopTileMenu)(id, SEL, unsigned long);
+static id desktopTileMenu(id self, SEL _cmd, unsigned long options) {
+    id menu = oldDesktopTileMenu(self, _cmd, options);
+    if (groups.count) @try { addZoneItems(menu, self); } @catch (id exception) { os_log_error(groupsLog(), "groups: Finder's zone items threw %{public}@", exception); }
     return menu;
 }
 /// The app tiles' menus, each class's own createMenu: hooked once (the spacer's is another method).
@@ -2420,6 +2471,13 @@ static void watchTileMenus(void) {
         Method method = class_getInstanceMethod(objc_getClass("DOCKProcessTile"), sel_registerName("createMenu:"));
         if (method && !strcmp(method_getTypeEncoding(method), "@24@0:8Q16")) oldProcessTileMenu = (void *)method_setImplementation(method, (IMP)processTileMenu);
     }
+    // Only a class with a method of its own is hooked (an inherited one is the file tile's, already hooked).
+    Class desktop = objc_getClass("DOCKDesktopTile");
+    SEL create = sel_registerName("createMenu:");
+    Method own = desktop ? class_getInstanceMethod(desktop, create) : NULL;
+    if (!oldDesktopTileMenu && own && own != class_getInstanceMethod(objc_getClass("DOCKFileTile"), create)
+        && !strcmp(method_getTypeEncoding(own), "@24@0:8Q16"))
+        oldDesktopTileMenu = (void *)method_setImplementation(own, (IMP)desktopTileMenu);
 }
 
 /// Puts a line in the floor for each spacer. Where the Dock's own line stands tells the line's height and place in the floor.
@@ -2491,9 +2549,12 @@ static void tellApp(NSInteger code) {
 }
 /// The menu helper sends the chosen item back here, by its identifier: ours are the app's codes (DockMenu.swift keeps them), told to the app as the open file does.
 extern unsigned int PaneFlipDockMenuHandles(unsigned int identifier);
+extern unsigned int PaneFlipZoneMenuAction(unsigned int identifier);
 static void (*oldMenuAction)(id, SEL, unsigned int, unsigned int);
 static void menuAction(id self, SEL _cmd, unsigned int identifier, unsigned int modifiers) {
     if (PaneFlipDockMenuHandles(identifier)) { tellApp((NSInteger)(int32_t)identifier); return; }
+    unsigned int zone = PaneFlipZoneMenuAction(identifier);
+    if (zone) { if (zone == 1) notify_post("dev.paneflip.dockPayload.zoneAction"); return; }
     oldMenuAction(self, _cmd, identifier, modifiers);
 }
 static void watchMenuActions(void) {

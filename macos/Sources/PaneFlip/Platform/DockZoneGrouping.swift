@@ -5,6 +5,8 @@ protocol DockZoneGrouping: AnyObject {
     /// The icons the Dock shows in groups, zone after zone; nothing: the Dock as it is.
     /// An app's icon was dropped in the Dock's groups.
     var onDrop: ((DockZoneDrop) -> Void)? { get set }
+    /// An item of an app's Dock menu (Add To Zone, Remove From Zone, Send To Another Zone) was chosen.
+    var onZoneAction: ((DockZoneAction) -> Void)? { get set }
     /// A zone's number in the Dock was clicked; the zone by its place, counted from 1 over all zones; -1: the line after the groups was clicked, for all zones; -2: the PaneFlip button at the left end of a bar, which opens Settings (`DockZoneGroups`).
     var onOpen: ((Int) -> Void)? { get set }
     func arrange(_ entries: [DockZoneEntry])

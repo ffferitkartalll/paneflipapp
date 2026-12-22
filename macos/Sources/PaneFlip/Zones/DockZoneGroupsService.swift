@@ -11,6 +11,10 @@ final class DockZoneGroupsService: ZonePresenting {
     private let displays: () -> Set<String>
     private let restartDock: () -> Void
     private let place: (DockZoneDrop, UUID, UUID, [UUID]) -> Void
+    /// The zone items of an app's Dock menu: put the app in a zone, take it out of one, move it from one zone to another (the zones of both displays).
+    private let add: (String, UUID) -> Void
+    private let remove: (String, UUID, [UUID]) -> Void
+    private let send: (String, UUID, UUID, [UUID]) -> Void
     private let open: (UUID) -> Void
     private let openAll: () -> Void
     private let openSettings: () -> Void
@@ -49,6 +53,9 @@ final class DockZoneGroupsService: ZonePresenting {
     init(memory: StackMemory, zones: @escaping () -> [(display: String, id: UUID, label: String)], grouping: DockZoneGrouping,
          displays: @escaping () -> Set<String>, restartDock: @escaping () -> Void,
          place: @escaping (DockZoneDrop, UUID, UUID, [UUID]) -> Void = { _, _, _, _ in },
+         add: @escaping (String, UUID) -> Void = { _, _ in },
+         remove: @escaping (String, UUID, [UUID]) -> Void = { _, _, _ in },
+         send: @escaping (String, UUID, UUID, [UUID]) -> Void = { _, _, _, _ in },
          open: @escaping (UUID) -> Void = { _ in }, openAll: @escaping () -> Void = {},
          openSettings: @escaping () -> Void = {}, editLayout: @escaping () -> Void = {}, quit: @escaping () -> Void = {},
          selectScene: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] },
@@ -72,6 +79,9 @@ final class DockZoneGroupsService: ZonePresenting {
         self.selectScene = selectScene
         self.menuItems = menuItems
         self.place = place
+        self.add = add
+        self.remove = remove
+        self.send = send
         self.displays = displays
         self.restartDock = restartDock
         self.memory = memory
@@ -79,6 +89,7 @@ final class DockZoneGroupsService: ZonePresenting {
         self.grouping = grouping
         grouping.onDrop = { [weak self] in self?.dropped($0) }
         grouping.onOpen = { [weak self] in self?.opened($0) }
+        grouping.onZoneAction = { [weak self] in self?.acted($0) }
     }
 
     private func opened(_ place: Int) {
@@ -100,6 +111,24 @@ final class DockZoneGroupsService: ZonePresenting {
         func zone(_ place: Int) -> (display: String, id: UUID, label: String)? { zones.indices.contains(place - 1) ? zones[place - 1] : nil }
         guard let from = zone(drop.from), from.display == drop.display, let to = zone(drop.to) else { return }
         place(drop, from.id, to.id, zones.filter { $0.display == from.display || $0.display == to.display }.map(\.id))
+        update()
+    }
+
+    /// A zone item of an app's Dock menu: the zones are the same list the menu was made from (every layout in use, in the order they are numbered).
+    private func acted(_ action: DockZoneAction) {
+        let zones = zones()
+        guard zones.indices.contains(action.zone - 1) else { return }
+        let from = zones[action.zone - 1]
+        switch action.kind {
+        case .add:
+            add(action.bundleID, from.id)
+        case .remove:
+            remove(action.bundleID, from.id, zones.map(\.id))
+        case .send:
+            guard zones.indices.contains(action.target - 1) else { return }
+            let to = zones[action.target - 1]
+            send(action.bundleID, from.id, to.id, zones.filter { $0.display == from.display || $0.display == to.display }.map(\.id))
+        }
         update()
     }
 

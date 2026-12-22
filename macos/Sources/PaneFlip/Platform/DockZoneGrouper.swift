@@ -16,8 +16,10 @@ final class DockZoneGrouper: DockZoneGrouping {
 
     var onDrop: ((DockZoneDrop) -> Void)?
     var onOpen: ((Int) -> Void)?
+    var onZoneAction: ((DockZoneAction) -> Void)?
     private var token: Int32 = 0
     private var openToken: Int32 = 0
+    private var actionToken: Int32 = 0
 
     init(folder: URL) {
         file = folder.appendingPathComponent("groups")
@@ -30,6 +32,10 @@ final class DockZoneGrouper: DockZoneGrouping {
         try? String(localized: "Show the open windows in this zone").write(to: folder.appendingPathComponent("label"), atomically: true, encoding: .utf8)
         try? String(localized: "Show open windows in all zones").write(to: folder.appendingPathComponent("label-all"), atomically: true, encoding: .utf8)
         try? String(localized: "Send back to its zone").write(to: folder.appendingPathComponent("label-back"), atomically: true, encoding: .utf8)
+        // The zone items of an app's Dock menu.
+        try? String(localized: "Remove From Zone").write(to: folder.appendingPathComponent("label-remove"), atomically: true, encoding: .utf8)
+        try? String(localized: "Send To Another Zone").write(to: folder.appendingPathComponent("label-send"), atomically: true, encoding: .utf8)
+        try? String(localized: "Add To Zone").write(to: folder.appendingPathComponent("label-add"), atomically: true, encoding: .utf8)
         // The name and the menu bar icon of the PaneFlip button at the left end of a bar.
         try? String(localized: "PaneFlip").write(to: folder.appendingPathComponent("label-paneflip"), atomically: true, encoding: .utf8)
         Self.writeIcon(to: folder)
@@ -42,6 +48,11 @@ final class DockZoneGrouper: DockZoneGrouping {
         notify_register_dispatch("dev.paneflip.dockPayload.open", &openToken, .main) { [weak self] _ in
             guard let place = (try? String(contentsOf: openFile, encoding: .utf8)).flatMap({ Int($0) }) else { return }
             self?.onOpen?(place)
+        }
+        let actionFile = folder.appendingPathComponent("zone-action")
+        notify_register_dispatch("dev.paneflip.dockPayload.zoneAction", &actionToken, .main) { [weak self] _ in
+            guard let action = (try? String(contentsOf: actionFile, encoding: .utf8)).flatMap(DockZoneAction.init(text:)) else { return }
+            self?.onZoneAction?(action)
         }
     }
 
@@ -68,6 +79,7 @@ final class DockZoneGrouper: DockZoneGrouping {
     deinit {
         notify_cancel(token)
         notify_cancel(openToken)
+        notify_cancel(actionToken)
     }
 
     func arrange(_ entries: [DockZoneEntry]) {
