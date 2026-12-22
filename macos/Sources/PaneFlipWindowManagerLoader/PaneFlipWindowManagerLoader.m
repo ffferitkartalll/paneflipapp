@@ -76,14 +76,15 @@ static const size_t resumeOffset = 0x78;
 
 // Keeps the row of desktops at the top of Mission Control closed while the area is on: WindowManager's update of Mission Control gets "not revealed"
 // in the byte its state keeps for that row (the pointer at the top edge sets it). The code stands 0x180 after the area code and reads the area page's
-// "on"; the function's first instructions call a helper, which is called here by its address.
+// "on"; the function's first instructions call a helper, which is called here by its address. After an update the byte's offset is measured in the
+// running function: x27 - x19 where it reads the struct (0x239960 here), and byte 0 there is 1 with the pointer at the top edge.
 static const mach_vm_address_t revealFunction = 0x2394f4, revealHelper = 0x3b2b4;
 static const uint32_t revealFunctionStart[4] = {0xd503237f, 0xaa1e03e1, 0x97f8076e, 0xaa0103fe};
 static uint32_t revealCode[] = {
     0x1001f410, // adr x16, #0x3e80 (the area page)
     0xb9400211, // ldr w17, [x16]
     0x34000051, // cbz w17, #8
-    0x390ea01f, // strb wzr, [x0, #0x3a8]
+    0x390e601f, // strb wzr, [x0, #0x398]
     0xd503237f, // pacibsp
     0xaa1e03e1, // mov x1, x30
     0x580000d0, // ldr x16, #0x18
