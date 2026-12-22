@@ -106,11 +106,23 @@ final class DockZoneGroupsService: ZonePresenting {
         open(zones[place - 1].id)
     }
 
+    /// A zone is 0 for the Dock's tiles without a zone: an icon dragged out of a zone leaves it (Remove From Zone), one dragged from there onto a zone is added to it (Add To Zone),
+    /// as the app's zone menu items do; between zones (or within one) it is placed where it was let go.
     private func dropped(_ drop: DockZoneDrop) {
         let zones = zones()
         func zone(_ place: Int) -> (display: String, id: UUID, label: String)? { zones.indices.contains(place - 1) ? zones[place - 1] : nil }
-        guard let from = zone(drop.from), from.display == drop.display, let to = zone(drop.to) else { return }
-        place(drop, from.id, to.id, zones.filter { $0.display == from.display || $0.display == to.display }.map(\.id))
+        if drop.from == 0 {
+            guard let to = zone(drop.to) else { return }
+            add(drop.bundleID, to.id)
+            // The gap shown during the drag: after the app it stands after (none: first), as a move within the zone does.
+            place(drop, to.id, to.id, zones.map(\.id))
+        } else if drop.to == 0 {
+            guard let from = zone(drop.from), from.display == drop.display else { return }
+            remove(drop.bundleID, from.id, zones.map(\.id))
+        } else {
+            guard let from = zone(drop.from), from.display == drop.display, let to = zone(drop.to) else { return }
+            place(drop, from.id, to.id, zones.filter { $0.display == from.display || $0.display == to.display }.map(\.id))
+        }
         update()
     }
 
