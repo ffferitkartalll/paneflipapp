@@ -634,7 +634,7 @@ static NSInteger zoneAt(PaneFlipBarGroups *state, NSArray *tiles, NSUInteger at,
 
 /// The Dock may deliver mouse-up to the source bar even when the pointer is over another display's bar.
 /// Find the target tile in that bar's own layer coordinates so the app receives the destination zone.
-static NSInteger zoneAtDropPoint(PaneFlipBarGroups *state, CGPoint screenPoint, NSString **after) {
+static NSInteger zoneAtDropPoint(PaneFlipBarGroups *state, CGPoint screenPoint, NSString **after, NSString *skipBundle) {
     *after = nil;
     id bar = state->bar;
     CGDirectDisplayID displayID = [[bar valueForKeyPath:@"display.identifier"] unsignedIntValue];
@@ -648,6 +648,7 @@ static NSInteger zoneAtDropPoint(PaneFlipBarGroups *state, CGPoint screenPoint, 
     NSUInteger nearest = NSNotFound;
     CGFloat nearestDistance = INFINITY;
     for (NSUInteger i = 0; i < tiles.count; i++) {
+        if (skipBundle && [bundleOf(tiles[i]) isEqualToString:skipBundle]) continue;
         CALayer *layer = layerOfTile(tiles[i]);
         if (!layer) continue;
         CALayer *visual = layer.presentationLayer ?: layer;
@@ -668,6 +669,9 @@ static NSString *leftAfter;
 /// Until the empty zones' heads stand, a bar keeps the place of the icon that left it: the Dock closing it while the heads go in throws the tiles about.
 static const CFTimeInterval headsTime = 0.55;
 static CFTimeInterval dragStart;
+/// The zone the dragged icon came from, read where the Dock first opens its place: 0 is the tiles without a zone.
+static NSInteger dragSourceZone;
+static BOOL dragSourceKnown;
 static unsigned enters;
 /// The tile before the dragged icon's place when the drag began (nil: it stood first).
 static id placeAfter;
@@ -710,13 +714,14 @@ static void noteLeft(id self) {
 }
 
 /// A tile of a bar was dropped. The zone it came from, the zone it is in now (of its own bar, or of the bar it was let go over) and the app it stands after are told to the app, which changes the zones' apps;
-/// the new groups file then arranges the bars. A drop that says nothing (among the tiles without a zone, of an app in no zone) is arranged back at once.
+/// the new groups file then arranges the bars. A zone is 0 for the tiles without a zone: from a zone there is a Remove From Zone, onto one an Add To Zone (the app's zone items do the same).
+/// A drop that says nothing (among the tiles without a zone, of an app in no zone) is arranged back at once.
 static void dropped(id bar, NSString *sourceDisplay, NSInteger source, id tile, NSInteger target, NSString *after) {
     PaneFlipBarGroups *state = stateOf(bar);
     NSString *bundle = bundleOf(tile);
     if (!state || !groups.count || !bundle || !sourceDisplay) return;
     state->failures = 0;
-    if (!source || !target) {
+    if (!source && !target) {
         os_log_info(groupsLog(), "groups: drop has no source or target zone (source %ld, target %ld)", (long)source, (long)target);
         arrangeNow();
         return;
@@ -737,12 +742,14 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
     id sourceBar;
     @synchronized (states) { sourceBar = dragSourceBar ?: self; dragSourceBar = nil; }
     NSString *sourceDisplay = displayOf(sourceBar);
-    NSString *bundle = bundleOf(tile);
-    NSInteger source = 0;
-    PaneFlipBarGroups *sourceState = stateOf(sourceBar);
-    NSString *copyKey = sourceState ? [sourceState->copies allKeysForObject:tile].firstObject : nil;
-    if (copyKey) source = copyKey.integerValue;
-    else if (sourceDisplay && bundle) {
+    // Where the icon was dragged from, read when the drag began (the Dock takes the tile out of its bar while it is dragged): a place among the
+    // tiles without a zone is a drop from no zone (0), even when the app is in a zone elsewhere.
+    BOOL sourceKnown;
+    NSInteger sourceZone;
+    @synchronized (states) { sourceKnown = dragSourceKnown; sourceZone = dragSourceZone; dragSourceKnown = NO; }
+    NSInteger source = sourceZone;
+    if (!sourceKnown) {
+        NSString *bundle = bundleOf(tile);
         NSInteger copiedSource = 0;
         for (NSArray *entry in groups) {
             if (![entry[2] isEqualToString:bundle] || ![entry[3] isEqualToString:sourceDisplay]) continue;
@@ -750,6 +757,15 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
             if (!copiedSource) copiedSource = [entry[0] integerValue];
         }
         if (!source) source = copiedSource;
+    }
+    // The place the Dock holds open for the icon is the gap the drag showed; the pointer may have moved on by now, so it is read before the Dock closes it.
+    NSInteger shownZone = 0;
+    NSString *shownAfter = nil;
+    PaneFlipBarGroups *own = stateOf(self);
+    if (own && ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock"))) {
+        NSArray *tiles = [tilesOf(self) copy];
+        NSUInteger shown = [tiles indexOfObjectIdenticalTo:send0(self, "dummyTile")];
+        if (shown != NSNotFound) shownZone = zoneAt(own, tiles, shown, &shownAfter);
     }
     // The bar under the pointer may still hold the place open: its leave comes before or after the drop.
     CGEventRef pointer = CGEventCreate(NULL);
@@ -772,7 +788,7 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
             CGPoint targetPoint = inside ? location : dropCenter;
             if (isSource || !CGRectContainsPoint(targetRect, targetPoint)) continue;
             NSString *after = nil;
-            NSInteger targetZone = zoneAtDropPoint(target, targetPoint, &after);
+            NSInteger targetZone = zoneAtDropPoint(target, targetPoint, &after, nil);
             if (!targetZone) continue;
             over = target->bar;
             overZone = targetZone;
@@ -798,7 +814,22 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
             NSString *after = overAfter;
             PaneFlipBarGroups *state = stateOf(self);
             if (over) dropped(self, sourceDisplay, source, tile, overZone, after);
-            else if (at != NSNotFound && state) { NSInteger zone = zoneAt(state, tiles, at, &after); dropped(self, sourceDisplay, source, tile, zone, after); }
+            else if (state) {
+                NSInteger zone = at == NSNotFound ? 0 : zoneAt(state, tiles, at, &after);
+                // An app coming from no zone may be put back among the tiles without a zone (or have its tile replaced): the place shown says where it was let go,
+                // and without one the pointer does.
+                if (!source && shownZone) { zone = shownZone; after = shownAfter; }
+                else if (!zone || !source) {
+                    NSString *pointedAfter = nil;
+                    NSInteger pointed = zoneAtDropPoint(state, location, &pointedAfter, bundleOf(tile));
+                    if (pointed) { zone = pointed; after = pointedAfter; }
+                }
+                // The Trash is not the area of the tiles without a zone: a zone's app let go there is not taken out of it.
+                NSUInteger trash = NSNotFound;
+                for (NSUInteger i = 0; i < tiles.count; i++) if (isKind(tiles[i], @"DOCKTrashTile")) { trash = i; break; }
+                if (zone || trash == NSNotFound || at < trash) dropped(self, sourceDisplay, source, tile, zone, after);
+                else arrangeNow();
+            }
         } @catch (id exception) { os_log_error(groupsLog(), "groups: drop threw %{public}@", exception); }
     });
 }
@@ -1065,6 +1096,11 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
         DockBarsDragFrom(self);
         dragStart = CACurrentMediaTime();
         placeAfter = index ? tilesOf(self)[index - 1] : nil;
+        // The place the Dock opens first is where the icon was: its zone is the drag's source (0: without a zone).
+        PaneFlipBarGroups *from = stateOf(self);
+        NSString *sourceAfter = nil;
+        dragSourceZone = from && index != NSNotFound ? zoneAt(from, [tilesOf(self) copy], (NSUInteger)index, &sourceAfter) : 0;
+        dragSourceKnown = from != nil;
         dispatch_async(dispatch_get_main_queue(), ^{ dragBegan(); });
     }
     // A second bar's tile of one of its display's zone apps is the kept-like tile the arrangement makes: the Dock's process tile is not let in at all,

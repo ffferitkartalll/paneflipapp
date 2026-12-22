@@ -1,4 +1,4 @@
-/// An app's icon dropped in the Dock's zone groups, as the payload tells it: "display from to bundleID after" (the zones by their place, "-" for first in the group).
+/// An app's icon dropped in the Dock's zone groups, as the payload tells it: "display from to bundleID after" (the zones by their place, 0 for the tiles without a zone, "-" for first in the group).
 public struct DockZoneDrop: Equatable {
     public let display: String
     public let from: Int

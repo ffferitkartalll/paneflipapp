@@ -63,6 +63,67 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         withExtendedLifetime(service) {}
     }
 
+    func testADropFromAZoneIntoTheTilesWithoutAZoneRemovesTheAppFromThatZone() {
+        let grouping = FakeDockZoneGrouping()
+        var told: [String] = []
+        let names: [UUID: String] = [first: "L", second: "R"]
+        func name(_ zones: [UUID]) -> String { zones.compactMap { names[$0] }.joined() }
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            remove: { told.append("remove \($0) \(names[$1] ?? "?") \(name($2))") })
+
+        grouping.onDrop?(DockZoneDrop(text: "R 2 0 a -")!)
+        // The zone is named on a display that is not the drop's: nothing.
+        grouping.onDrop?(DockZoneDrop(text: "L 2 0 a -")!)
+
+        XCTAssertEqual(told, ["remove a R LR"])
+        withExtendedLifetime(service) {}
+    }
+
+    func testADropFromTheTilesWithoutAZoneOntoAZoneAddsTheAppToIt() {
+        let grouping = FakeDockZoneGrouping()
+        var told: [String] = []
+        let names: [UUID: String] = [first: "L", second: "R"]
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            add: { told.append("add \($0) \(names[$1] ?? "?")") })
+
+        grouping.onDrop?(DockZoneDrop(text: "L 0 2 a -")!)
+        grouping.onDrop?(DockZoneDrop(text: "L 0 9 a -")!)
+
+        XCTAssertEqual(told, ["add a R"])
+        withExtendedLifetime(service) {}
+    }
+
+    func testADropFromTheTilesWithoutAZoneAddsTheAppAndPutsItInTheShownGap() {
+        let grouping = FakeDockZoneGrouping()
+        var told: [String] = []
+        let names: [UUID: String] = [first: "L", second: "R"]
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "1")] },
+                                            grouping: grouping, displays: { [] }, restartDock: {},
+                                            place: { drop, from, to, _ in told.append("place \(drop.bundleID) \(names[from] ?? "?") \(names[to] ?? "?") after \(drop.after ?? "-")") },
+                                            add: { told.append("add \($0) \(names[$1] ?? "?")") })
+
+        grouping.onDrop?(DockZoneDrop(text: "L 0 2 a b")!)
+        grouping.onDrop?(DockZoneDrop(text: "L 0 2 a -")!)
+
+        XCTAssertEqual(told, ["add a R", "place a R R after b", "add a R", "place a R R after -"])
+        withExtendedLifetime(service) {}
+    }
+
+    func testADropBetweenTheTilesWithoutAZoneDoesNothing() {
+        let grouping = FakeDockZoneGrouping()
+        var told: [String] = []
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first] in [("L", first, "1")] }, grouping: grouping,
+                                            displays: { [] }, restartDock: {},
+                                            place: { _, _, _, _ in told.append("place") }, add: { _, _ in told.append("add") }, remove: { _, _, _ in told.append("remove") })
+
+        grouping.onDrop?(DockZoneDrop(text: "L 0 0 a -")!)
+
+        XCTAssertEqual(told, [])
+        withExtendedLifetime(service) {}
+    }
+
     func testAZoneMenuItemAddsRemovesOrSendsTheAppByItsPlace() {
         let grouping = FakeDockZoneGrouping()
         var told: [String] = []
