@@ -17,6 +17,11 @@ final class StackCoordinator {
     /// Windows the user sent to another zone from a Dock: they travel there, in front of their new zone, when they are attached.
     private(set) var sentAway: Set<CGWindowID> = []
     func noteSent(windows ids: [CGWindowID]) { sentAway.formUnion(ids) }
+    /// An app added to a zone by hand: its windows in no zone come forward there, as moved ones do, those dragged or keyed out of a zone too (the restorer leaves those alone).
+    func rejoin(windows ids: [CGWindowID]) {
+        pulledOut.subtract(ids)
+        noteSent(windows: ids.filter { !memory.boundWindowIDs.contains($0) })
+    }
     func noteOpened(app bundleID: String) { openedAt[bundleID] = Date() }
     func justOpened(_ bundleID: String) -> Bool { openedAt[bundleID].map { Date().timeIntervalSince($0) < 15 } ?? false }
     /// The window that had the focus at the last look (see `followFocus`).
