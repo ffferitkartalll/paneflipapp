@@ -12093,7 +12093,7 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "По подразбиране"
+            "value" : "По Подразбиране"
           }
         },
         "bn" : {
@@ -12165,7 +12165,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Par défaut"
+            "value" : "Par Défaut"
           }
         },
         "he" : {
@@ -12279,7 +12279,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "По умолчанию"
+            "value" : "По Умолчанию"
           }
         },
         "sk" : {
@@ -12345,7 +12345,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mặc định"
+            "value" : "Mặc Định"
           }
         },
         "zh-Hans" : {
@@ -14610,7 +14610,7 @@
         }
       }
     },
-    "Edit layout" : {
+    "Edit Layout" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
@@ -14622,7 +14622,7 @@
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Редактиране на оформлението"
+            "value" : "Редактиране На Оформлението"
           }
         },
         "bn" : {
@@ -14634,43 +14634,43 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edita la disposició"
+            "value" : "Edita La Disposició"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Upravit rozvržení"
+            "value" : "Upravit Rozvržení"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rediger layout"
+            "value" : "Rediger Layout"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Layout bearbeiten"
+            "value" : "Layout Bearbeiten"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Επεξεργασία διάταξης"
+            "value" : "Επεξεργασία Διάταξης"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar disposición"
+            "value" : "Editar Disposición"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muuda paigutust"
+            "value" : "Muuda Paigutust"
           }
         },
         "fa" : {
@@ -14682,19 +14682,19 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muokkaa asettelua"
+            "value" : "Muokkaa Asettelua"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I-edit ang layout"
+            "value" : "I-edit Ang Layout"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifier la disposition"
+            "value" : "Modifier La Disposition"
           }
         },
         "he" : {
@@ -14712,25 +14712,25 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uredi raspored"
+            "value" : "Uredi Raspored"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elrendezés szerkesztése"
+            "value" : "Elrendezés Szerkesztése"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit tata letak"
+            "value" : "Edit Tata Letak"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifica layout"
+            "value" : "Modifica Layout"
           }
         },
         "ja" : {
@@ -14748,13 +14748,13 @@
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redaguoti išdėstymą"
+            "value" : "Redaguoti Išdėstymą"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rediģēt izkārtojumu"
+            "value" : "Rediģēt Izkārtojumu"
           }
         },
         "mr" : {
@@ -14766,73 +14766,73 @@
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edit reka letak"
+            "value" : "Edit Reka Letak"
           }
         },
         "nb-NO" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rediger oppsett"
+            "value" : "Rediger Oppsett"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indeling bewerken"
+            "value" : "Indeling Bewerken"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Edytuj układ"
+            "value" : "Edytuj Układ"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar disposição"
+            "value" : "Editar Disposição"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editar layout"
+            "value" : "Editar Layout"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editează aspectul"
+            "value" : "Editează Aspectul"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Изменить раскладку"
+            "value" : "Изменить Раскладку"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Upraviť rozloženie"
+            "value" : "Upraviť Rozloženie"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uredi postavitev"
+            "value" : "Uredi Postavitev"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Уреди распоред"
+            "value" : "Уреди Распоред"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Redigera layout"
+            "value" : "Redigera Layout"
           }
         },
         "ta" : {
@@ -14856,13 +14856,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şablonu düzenle"
+            "value" : "Şablonu Düzenle"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Редагувати розкладку"
+            "value" : "Редагувати Розкладку"
           }
         },
         "ur-PK" : {
@@ -14874,7 +14874,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chỉnh sửa bố cục"
+            "value" : "Chỉnh Sửa Bố Cục"
           }
         },
         "zh-Hans" : {

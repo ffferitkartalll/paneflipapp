@@ -19,7 +19,7 @@ enum IslandCornerAction: CaseIterable {
     /// The same words as the menu bar menu.
     var title: String {
         switch self {
-        case .editLayout: String(localized: "Edit layout")
+        case .editLayout: String(localized: "Edit Layout")
         case .gridView: String(localized: "Switch to grid view")
         case .settings: String(localized: "Settings")
         case .quit: String(localized: "Quit")

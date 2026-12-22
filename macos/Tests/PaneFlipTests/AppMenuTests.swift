@@ -7,7 +7,7 @@ final class AppMenuTests: XCTestCase {
 
         let items = AppMenu.dockItems(scenes: [first, second], active: second.id)
 
-        XCTAssertEqual(items.map(\.title), ["Scene", "", "Edit layout", "", "Quit"])
+        XCTAssertEqual(items.map(\.title), ["Scene", "", "Edit Layout", "", "Quit"])
         XCTAssertEqual(items.map(\.isSeparator), [false, true, false, true, false])
         XCTAssertEqual(items[0].submenu.map(\.code), [DockZoneGroups.scene, DockZoneGroups.scene - 1])
         XCTAssertEqual(items[0].submenu.map(\.isMarked), [false, true])

@@ -4,7 +4,7 @@ import PaneFlipCore
 /// The app's menu, in the one list the menu bar's menu and the Dock's PaneFlip button menu both come from: the words, the scene list and the codes.
 enum AppMenu {
     static let settings = String(localized: "Settings")
-    static let editLayout = String(localized: "Edit layout")
+    static let editLayout = String(localized: "Edit Layout")
     static let scene = String(localized: "Scene")
     static let quit = String(localized: "Quit")
 
