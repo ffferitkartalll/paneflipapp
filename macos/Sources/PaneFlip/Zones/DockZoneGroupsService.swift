@@ -26,6 +26,8 @@ final class DockZoneGroupsService: ZonePresenting {
     private let zoneColumns: (String) -> [UUID: Int]
     /// The accent in a dark and a light Dock.
     private let accent: () -> (dark: (red: CGFloat, green: CGFloat, blue: CGFloat), light: (red: CGFloat, green: CGFloat, blue: CGFloat))
+    /// Whether the zone in focus gets its band in the Dock (the Dock tab's switch); the zones in view keep theirs.
+    private let focusedLights: () -> Bool
     /// What is in view: at the last full look, or where the last scroll step puts it (the layout takes a moment to stand there, and a look in that moment would send the bands back).
     private var steadySpans: [UUID: ClosedRange<CGFloat>] = [:]
     /// The last step of a scroll: looks within `scrollGrace` of it keep `steadySpans`.
@@ -55,11 +57,13 @@ final class DockZoneGroupsService: ZonePresenting {
          zoneColumns: @escaping (String) -> [UUID: Int] = { _ in [:] },
          accent: @escaping () -> (dark: (red: CGFloat, green: CGFloat, blue: CGFloat), light: (red: CGFloat, green: CGFloat, blue: CGFloat)) = {
              (dark: AppAccent.rgb(dark: true), light: AppAccent.rgb(dark: false))
-         }) {
+         },
+         focusedLights: @escaping () -> Bool = { true }) {
         self.focusedZone = focusedZone
         self.zoneSpans = zoneSpans
         self.zoneColumns = zoneColumns
         self.accent = accent
+        self.focusedLights = focusedLights
         self.open = open
         self.openAll = openAll
         self.openSettings = openSettings
@@ -163,12 +167,12 @@ final class DockZoneGroupsService: ZonePresenting {
             for display in Set(zones.map(\.display)) { spans.merge(zoneSpans(display, nil)) { $1 } }
             steadySpans = spans
         }
-        let focused = focusedZone(), colour = accent()
+        let focused = focusedZone(), colour = accent(), showsFocus = focusedLights()
         // A column's number is its display's own plus the display's place, so that two displays' columns are never one.
         var columns: [UUID: Int] = [:]
         for (place, display) in Set(zones.map(\.display)).sorted().enumerated() { columns.merge(zoneColumns(display).mapValues { place * 10_000 + $0 }) { $1 } }
         grouping.lights(DockZoneLights(accentDark: colour.dark, accentLight: colour.light,
-                                       zones: zones.enumerated().map { (zone: $0.offset + 1, visible: spans[$0.element.id], focused: focused == $0.element.id, column: columns[$0.element.id] ?? -($0.offset + 1)) },
+                                       zones: zones.enumerated().map { (zone: $0.offset + 1, visible: spans[$0.element.id], focused: showsFocus && focused == $0.element.id, column: columns[$0.element.id] ?? -($0.offset + 1)) },
                                        move: move))
     }
 }

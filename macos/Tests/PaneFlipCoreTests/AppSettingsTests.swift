@@ -26,6 +26,16 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(notified, 1, "only a change of this setting is announced")
     }
 
+    func testTurningOffTheDocksFocusedZoneBandIsAnnounced() {
+        let settings = AppSettings(storage: Storage())
+        XCTAssertTrue(settings.values.dockFocusedZoneLight)
+        var notified = 0
+        settings.onDockFocusedZoneLightChanged = { notified += 1 }
+        settings.values.dockFocusedZoneLight = false
+        settings.values.gap = 12
+        XCTAssertEqual(notified, 1, "only a change of this setting is announced")
+    }
+
     func testTheLanguageFollowsTheSystemUnlessChosen() {
         XCTAssertEqual(AppSettings(storage: Storage()).values.language, SettingsValues.systemLanguage)
     }

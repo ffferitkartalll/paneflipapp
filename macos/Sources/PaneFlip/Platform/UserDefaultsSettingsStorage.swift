@@ -34,6 +34,7 @@ struct UserDefaultsSettingsStorage: SettingsStorage {
         v.zoneNavigationEnabled = defaults.object(forKey: "zoneNavigationEnabled") as? Bool ?? v.zoneNavigationEnabled
         v.capsLockAsModifier = defaults.object(forKey: "capsLockAsModifier") as? Bool ?? v.capsLockAsModifier
         v.scrollStopsAtZones = defaults.object(forKey: "scrollStopsAtZones") as? Bool ?? v.scrollStopsAtZones
+        v.dockFocusedZoneLight = defaults.object(forKey: "dockFocusedZoneLight") as? Bool ?? v.dockFocusedZoneLight
         v.snapTrigger = defaults.data(forKey: "snapTrigger").flatMap { try? JSONDecoder().decode(SnapTrigger.self, from: $0) }.flatMap { $0 == .formerSnapTrigger ? nil : $0 } ?? v.snapTrigger
         v.windowScrollKeys = defaults.data(forKey: "windowScrollKeys").flatMap { try? JSONDecoder().decode(SnapTrigger.self, from: $0) } ?? v.windowScrollKeys
         v.stripScrollKeys = defaults.data(forKey: "stripScrollKeys").flatMap { try? JSONDecoder().decode(SnapTrigger.self, from: $0) } ?? v.stripScrollKeys
@@ -60,6 +61,7 @@ struct UserDefaultsSettingsStorage: SettingsStorage {
         defaults.set(v.capsLockAsModifier, forKey: "capsLockAsModifier")
         defaults.set(v.trackpadMethod.rawValue, forKey: "trackpadMethod")
         defaults.set(v.scrollStopsAtZones, forKey: "scrollStopsAtZones")
+        defaults.set(v.dockFocusedZoneLight, forKey: "dockFocusedZoneLight")
         defaults.set(try? JSONEncoder().encode(v.snapTrigger), forKey: "snapTrigger")
         defaults.set(v.trackpadSpeed, forKey: "trackpadSpeed")
         defaults.set(try? JSONEncoder().encode(v.windowScrollKeys), forKey: "windowScrollKeys")

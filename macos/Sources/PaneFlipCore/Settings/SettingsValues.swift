@@ -60,6 +60,8 @@ public struct SettingsValues: Equatable {
 
     /// Scrolling between the screens of a layout also comes to rest at the lines between zones, not only at the screens.
     public var scrollStopsAtZones = false
+    /// The band over the zone in focus in the Dock, in the app's accent. Off: only the zones in view keep their band.
+    public var dockFocusedZoneLight = true
     /// Bundle identifiers of apps whose windows PaneFlip leaves alone.
     public var ignoredApps: [String] = []
 
