@@ -26,6 +26,8 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
     private let twoFingers: () -> Bool
     /// Whether the layout's Mission Control is open: the wheel and two fingers scroll it, whatever the settings and the keys.
     private let overMissionControl: () -> Bool
+    /// Whether a zone's Mission Control is open: a scroll the app does not use is kept from it, or the system enlarges the card under the pointer.
+    private let overZoneMissionControl: () -> Bool
     /// How many fingers touch the trackpad: there only exactly two fingers scroll (three and four are `MultitouchSwipes`').
     private let fingers: () -> Int
     /// Whether a swipe up or down, with the keys that aim at the zone held, may open and close the grid of the zone under the pointer: asked once the swipe is vertical.
@@ -43,7 +45,7 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
     private var wheelSwipeOpen = false
     private lazy var wheelIdle = WheelIdle { [weak self] in self?.endWheelSwipe() }
 
-    init(gain: @escaping () -> CGFloat, twoFingers: @escaping () -> Bool, overMissionControl: @escaping () -> Bool, fingers: @escaping () -> Int,
+    init(gain: @escaping () -> CGFloat, twoFingers: @escaping () -> Bool, overMissionControl: @escaping () -> Bool, overZoneMissionControl: @escaping () -> Bool, fingers: @escaping () -> Int,
          crowded: @escaping () -> Bool, grid: @escaping () -> Bool, layoutGrid: @escaping () -> Bool, wheelMode: @escaping () -> WheelMode?,
          target: @escaping () -> ScrollSwitchTarget?) {
         self.wheelMode = wheelMode
@@ -53,6 +55,7 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         self.gain = gain
         self.twoFingers = twoFingers
         self.overMissionControl = overMissionControl
+        self.overZoneMissionControl = overZoneMissionControl
         self.fingers = fingers
         self.target = target
     }
@@ -113,9 +116,10 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
             send(.ended)
         }
         guard let aimed else {
-            guard !wheel, !freeSpin else { return Unmanaged.passUnretained(event) }
+            // In a zone's Mission Control nothing gets the scroll (the system would enlarge the card under the pointer); the end of one that had begun still does.
+            guard !wheel, !freeSpin else { return overZoneMissionControl() ? nil : Unmanaged.passUnretained(event) }
             switch crowdedScroll.take(crowded: crowded(), phase: Int(phase)) {
-            case .pass: return Unmanaged.passUnretained(event)
+            case .pass: return overZoneMissionControl() && phase != 4 && phase != 8 ? nil : Unmanaged.passUnretained(event)
             case .swallow: return nil
             case .end:
                 event.setIntegerValueField(.scrollWheelEventScrollPhase, value: 4)
