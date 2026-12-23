@@ -61,4 +61,170 @@ final class LayoutCardScrollTests: XCTestCase {
         scroll.cancel()
         XCTAssertEqual(told.last, 0, "back to where the system has them")
     }
+
+    func testOnceStillRunsAtOnceWhenNothingMoves() {
+        var ran = false
+        scroll.onceStill { _ in ran = true }
+        XCTAssertTrue(ran)
+    }
+
+    func testOnceStillRunsBeforeTheArrivalAndItsLetGoDropsAtTheArrival() {
+        var endedAtRun: [String]?, letGoAtRun: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { letGo in
+            endedAtRun = self.slider.ended
+            letGoAtRun = letGo
+        }
+        run(0.2)
+        XCTAssertNil(endedAtRun, "not before the last 80 ms")
+        run(0.03)
+        XCTAssertEqual(endedAtRun, ["land"], "asked for while the cards still move, out of sight")
+        XCTAssertEqual(slider.ended, ["land"])
+        letGoAtRun?()
+        XCTAssertEqual(slider.ended, ["land"], "before the arrival: no drop yet")
+        run(0.1)
+        XCTAssertEqual(slider.ended, ["land", "drop"], "the arrival drops at once")
+    }
+
+    func testWithNothingWaitingTheCardsAreDroppedAtArrival() {
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        run(0.4)
+        XCTAssertEqual(slider.ended, ["land", "drop"])
+    }
+
+    func testWithoutLetGoTheCardsAreDroppedOnceAfterTheHold() {
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { _ in }
+        run(0.3)
+        XCTAssertEqual(slider.ended, ["land"])
+        run(0.15)
+        XCTAssertEqual(slider.ended, ["land"], "held")
+        run(0.1)
+        XCTAssertEqual(slider.ended, ["land", "drop"], "let go anyway")
+        run(1)
+        XCTAssertEqual(slider.ended, ["land", "drop"], "once")
+    }
+
+    func testLetGoAfterTheArrivalDropsThen() {
+        var letGoAtRun: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { letGoAtRun = $0 }
+        run(0.3)
+        XCTAssertEqual(slider.ended, ["land"], "held at the arrival")
+        letGoAtRun?()
+        XCTAssertEqual(slider.ended, ["land", "drop"])
+    }
+
+    func testANewGlideInTheLastMomentsKeepsTheOldLetGoFromDropping() {
+        var letGo: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { letGo = $0 }
+        run(0.25)   // asked for, still gliding
+        scroll.glide(on: screen, windows: [1], from: 300, to: 600) {}
+        letGo?()
+        XCTAssertEqual(slider.ended, ["land", "land"], "no drop: the new glide took over")
+        run(0.3)
+        XCTAssertEqual(slider.ended, ["land", "land", "drop"])
+    }
+
+    func testOnceStillInTheLastMomentsRunsAtOnceAndHoldsTheDrop() {
+        var ran = false, letGo: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        run(0.25)   // asked for already
+        scroll.onceStill { ran = true; letGo = $0 }
+        XCTAssertTrue(ran)
+        run(0.1)   // the arrival
+        XCTAssertEqual(slider.ended, ["land"], "held for its letGo")
+        letGo?()
+        XCTAssertEqual(slider.ended, ["land", "drop"])
+    }
+
+    func testALateTickAsksBeforeTheArrivalSoLetGoDropsAtOnce() {
+        var runs = 0, letGo: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { runs += 1; letGo = $0 }
+        clock += 0.35   // the main thread was busy: the next tick is at the arrival
+        XCTAssertEqual(frame?(), true, "arrived, held for the frame")
+        XCTAssertEqual(runs, 1)
+        letGo?()
+        XCTAssertEqual(slider.ended, ["land", "drop"], "at once, not after the hold")
+    }
+
+    func testOnceStillWaitsForTheLastGlideOfTheDisplay() {
+        var runs = 0
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { _ in runs += 1 }
+        run(0.1)
+        scroll.glide(on: screen, windows: [1], from: 300, to: 600) {}
+        run(0.15)
+        XCTAssertEqual(runs, 0, "the glide went on: still waiting")
+        run(0.2)
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testANewGlideWhileRestingKeepsTheCardsAndTheOldLetGoDoesNothing() {
+        var oldLetGo: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { oldLetGo = $0 }   // not let go: resting
+        run(0.3)
+        XCTAssertEqual(slider.ended, ["land"])
+
+        scroll.glide(on: screen, windows: [1], from: 300, to: 600) {}
+        oldLetGo?()
+        XCTAssertEqual(slider.ended, ["land", "land"], "no drop: the new glide took over")
+
+        run(0.3)
+        XCTAssertEqual(slider.ended, ["land", "land", "drop"], "dropped at the new arrival, nothing waits")
+    }
+
+    func testOnceStillWhileRestingRunsAtOnceWithThisRestsLetGo() {
+        var ran = false
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { _ in }   // not let go: resting
+        run(0.3)
+        scroll.onceStill { letGo in
+            ran = true
+            letGo()
+        }
+        XCTAssertTrue(ran)
+        XCTAssertEqual(slider.ended, ["land", "drop"])
+    }
+
+    func testCancelWhileRestingDropsOnceAndALateLetGoDoesNothing() {
+        var lateLetGo: (() -> Void)?
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { lateLetGo = $0 }   // not let go: resting
+        run(0.3)
+        scroll.cancel()
+        XCTAssertEqual(slider.ended, ["land", "drop"])
+        lateLetGo?()
+        XCTAssertEqual(slider.ended, ["land", "drop"])
+    }
+
+    func testAnotherDisplaysGlideKeepsWhatWaits() {
+        let other = ScreenInfo(key: "o", name: "O", size: CGSize(width: 1000, height: 500), cocoaFrame: CGRect(x: 1000, y: 0, width: 1000, height: 500),
+                               cocoaVisibleFrame: CGRect(x: 1000, y: 0, width: 1000, height: 500), axVisible: CGRect(x: 1000, y: 0, width: 1000, height: 500))
+        var runs = 0
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { _ in runs += 1 }
+        run(0.1)
+        scroll.glide(on: other, windows: [2], from: 0, to: 300) {}
+        run(0.15)
+        XCTAssertEqual(runs, 0, "the display changed: what waited is kept")
+        run(0.2)
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testCancelForgetsWhatWaits() {
+        var runs = 0
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        scroll.onceStill { _ in runs += 1 }
+        run(0.1)
+        scroll.cancel()
+        run(0.4)
+        XCTAssertEqual(runs, 0)
+        scroll.glide(on: screen, windows: [1], from: 0, to: 300) {}
+        run(0.4)
+        XCTAssertEqual(runs, 0, "forgotten for good")
+    }
 }

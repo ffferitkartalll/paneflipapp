@@ -8,6 +8,14 @@ final class PostedZoneCards: ZoneCardPointing {
     private static let mark: Int64 = 0x5046_4B59
     private var handlers: [Int64: Int64] = [:]
     private var generation = 0
+    /// The `then`s of hovers taken over by a newer one, run when it ends.
+    private var pending: [() -> Void] = []
+    /// Whether the cards are held during a slide (set by `CardSliding.begin` and `drop`).
+    var held = false
+    /// The system's frames round the cards when they were taken, where they were drawn then (set by `takeFrames`).
+    var takenFrames: [CGRect] = []
+    /// How far the cards are drawn from where they were taken (set by `move(by:)`).
+    var movedBy: CGFloat = 0
 
     /// Only the cards in sight: the layout's Mission Control lays those of the screens beyond the edges out of it.
     func frames(of windows: [CGWindowID]) -> [CGWindowID: CGRect] {
@@ -40,34 +48,64 @@ final class PostedZoneCards: ZoneCardPointing {
     /// WindowManager has one such handler for each display it lays cards out on, the newest ones told apart by the mark; one told a point of another
     /// display takes the frame away. So they are tried one after the other until the frame shows round the point, and the one that did it is tried
     /// first on that display afterwards (the display's shield window is a new one for every Mission Control).
-    func hover(at point: CGPoint) {
+    func hover(at point: CGPoint, then: @escaping () -> Void) {
         generation += 1
-        guard let shield = shield(at: point) else { return }
+        let mine = generation
+        pending.append(then)
+        guard let shield = shield(at: point) else { return finish() }
         let known = handlers[shield.window]
-        hover(at: point, shield: shield.window, trying: (known.map { [$0] } ?? []) + (0..<4).filter { $0 != known }, generation: generation)
+        let trying = (known.map { [$0] } ?? []) + (0..<4).filter { $0 != known }
+        // A held card is already at the point when where it was taken, moved along, covers it: let go first (the frame comes back in sight on the right
+        // card), then hover plainly. `then` may raise the generation, so this hover keeps its own number.
+        if held, takenFrames.contains(where: { $0.offsetBy(dx: movedBy, dy: 0).contains(point) }) {
+            finish()
+            hover(at: point, shield: shield.window, trying: trying, generation: mine, before: nil, looks: 0)
+            return
+        }
+        hover(at: point, shield: shield.window, trying: trying, generation: mine, before: held ? Set(outlines().keys) : nil, looks: 0)
     }
 
-    private func hover(at point: CGPoint, shield: Int64, trying handlersLeft: [Int64], generation: Int) {
-        guard generation == self.generation, let handler = handlersLeft.first else { return }
-        post([.mouseMoved], at: point, mark: Self.mark + handler)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.03) { [weak self] in
+    /// Runs what the hovers that ended or were taken over asked for.
+    private func finish() {
+        let all = pending
+        pending = []
+        all.forEach { $0() }
+    }
+
+    private func hover(at point: CGPoint, shield: Int64, trying handlersLeft: [Int64], generation: Int, before: Set<CGWindowID>?, looks: Int) {
+        guard generation == self.generation else { return }
+        guard let handler = handlersLeft.first else {
+            // Every handler was tried and the frame was not got there.
+            let retry = held
+            finish()
+            if retry, !held { hover(at: point, then: {}) }
+            return
+        }
+        if looks == 0 { post([.mouseMoved], at: point, mark: Self.mark + handler) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.01) { [weak self] in
             guard let self, generation == self.generation else { return }
-            if self.isFramed(point) {
+            let outlines = self.outlines()
+            // While held the frame out of sight has no usable position, but a new frame is always a new window.
+            let fresh = self.held && !outlines.isEmpty && before.map { Set(outlines.keys).isDisjoint(with: $0) } == true
+            if outlines.values.contains(where: { $0.contains(point) }) || fresh {
                 self.handlers[shield] = handler
+                // A key within this hold must find the frame here: as if it were taken at the card's middle.
+                if fresh { self.takenFrames = [CGRect(x: point.x - self.movedBy - 1, y: point.y - 1, width: 2, height: 2)] }
+                self.finish()
+            } else if looks + 1 < 3 {
+                self.hover(at: point, shield: shield, trying: handlersLeft, generation: generation, before: before, looks: looks + 1)
             } else {
-                self.hover(at: point, shield: shield, trying: Array(handlersLeft.dropFirst()), generation: generation)
+                self.hover(at: point, shield: shield, trying: Array(handlersLeft.dropFirst()), generation: generation, before: before, looks: 0)
             }
         }
     }
-
-    /// WindowManager's only window at the normal level is the frame round a card.
-    private func isFramed(_ point: CGPoint) -> Bool { window(of: "WindowManager", layer: 0, at: point) != nil }
 
     /// Told before a click is posted: true when a window is being moved for the card there, and the click is posted once that is done (`CardChoice`).
     var choosing: ((CGPoint, @escaping () -> Void) -> Bool)?
 
     func click(at point: CGPoint) {
         generation += 1
+        finish()
         let post = { [self] in self.post([.leftMouseDown, .leftMouseUp], at: point, mark: 0) }
         if choosing?(point, post) != true { post() }
     }

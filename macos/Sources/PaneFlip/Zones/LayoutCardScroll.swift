@@ -7,6 +7,10 @@ import PaneFlipCore
 /// are still drawn on their way.
 final class LayoutCardScroll {
     private static let glideTime: TimeInterval = 0.3
+    /// Asked for in the last part of the glide, the frame takes its place while the cards still move, out of sight.
+    private static let askAhead: TimeInterval = 0.08
+    /// The longest the cards stay at their end for a frame that was asked for.
+    private static let holdTime: TimeInterval = 0.2
 
     private let cards: ZoneCardPointing
     private let slider: CardSliding
@@ -14,6 +18,7 @@ final class LayoutCardScroll {
     private let now: () -> TimeInterval
     private var motion: LayoutCardScroll.Motion?
     private var ticking = false
+    private var whenStill: [(@escaping () -> Void) -> Void] = []
     /// Where the scroll of the moving display is, every frame: the Dock's zone bands go with it.
     var onShow: ((ScreenInfo, CGFloat) -> Void)?
 
@@ -38,6 +43,9 @@ final class LayoutCardScroll {
         guard var current = motion else { return }
         current.heading = current.gesture == nil ? current.to : nil
         current.start = current.shown
+        current.restedAt = nil
+        current.asked = false
+        current.awaited = false
         var gesture = ScrubGesture()
         gesture.limit(to: current.shown - range.upperBound ... current.shown - range.lowerBound)
         current.gesture = gesture
@@ -68,17 +76,42 @@ final class LayoutCardScroll {
         run()
     }
 
-    /// Mission Control closes, or another display is to move: the cards are let go.
+    /// Runs `then` once the cards are about to rest, giving it what lets them go: at once when they already have.
+    func onceStill(_ then: @escaping (@escaping () -> Void) -> Void) {
+        guard let current = motion else { return then({}) }
+        guard current.asked else { return whenStill.append(then) }
+        motion?.awaited = true
+        then { [weak self] in self?.letGo(current.began) }
+    }
+
+    /// Mission Control closes: the cards are let go, and what waited for them is forgotten.
     func cancel() {
+        whenStill = []
+        letGo()
+    }
+
+    /// Another display is to move: the cards of this one are let go, what waits for them kept.
+    private func letGo() {
         guard let current = motion else { return }
         motion = nil
         slider.drop()
         onShow?(current.screen, current.to)
     }
 
+    /// The glide that began at `began` asked for its frame: let the cards go, unless a new glide, scrub or cancel took over meanwhile.
+    private func letGo(_ began: TimeInterval) {
+        guard let current = motion, current.asked, current.began == began else { return }
+        guard current.restedAt != nil else {
+            motion?.awaited = false   // the arrival then drops at once
+            return
+        }
+        motion = nil
+        slider.drop()
+    }
+
     private func take(_ screen: ScreenInfo, _ windows: [CGWindowID], at offset: CGFloat) {
         if motion?.screen.key == screen.key { return }   // on its way already: from where it is
-        cancel()
+        letGo()
         let rects = cards.rects(of: windows)
         // The system's icon and name under a card, and its frame round one, go with it.
         let outlines = cards.outlines()
@@ -99,6 +132,12 @@ final class LayoutCardScroll {
     private func tick() -> Bool {
         guard var current = motion else { ticking = false; return false }
         let time = now()
+        // At rest the cards only wait for the frame, bounded here; nothing moves meanwhile.
+        if let restedAt = current.restedAt {
+            guard time - restedAt >= Self.holdTime else { return true }
+            stop()
+            return false
+        }
         var arrived = false
         if let gesture = current.gesture {
             current.shown = FingerCatchUp.next(from: current.shown, to: current.start - gesture.offset, elapsed: time - current.tickedAt)
@@ -110,13 +149,38 @@ final class LayoutCardScroll {
         current.tickedAt = time
         slider.move(by: current.offset - current.shown)
         onShow?(current.screen, current.shown)
-        guard arrived else {
-            motion = current
-            return true
+        motion = current
+        // One path, also for a tick that comes late, straight at the arrival: ask for the frame before the rest, out of sight.
+        if current.gesture == nil, !current.asked, time - current.began >= Self.glideTime - Self.askAhead { ask() }
+        guard arrived else { return true }
+        // A letGo or a new glide may have changed it meanwhile.
+        guard let standing = motion else {
+            ticking = false
+            return false
         }
+        guard standing.began == current.began, standing.gesture == nil else { return true }
+        guard standing.awaited else {
+            stop()
+            return false
+        }
+        motion?.restedAt = time
+        return true
+    }
+
+    /// Runs what waited for the frame, just before the cards rest.
+    private func ask() {
+        guard let current = motion, !current.asked else { return }
+        motion?.asked = true
+        let waiting = whenStill
+        whenStill = []
+        if !waiting.isEmpty { motion?.awaited = true }
+        let began = current.began
+        waiting.forEach { $0 { [weak self] in self?.letGo(began) } }
+    }
+
+    private func stop() {
         motion = nil
         ticking = false
         slider.drop()
-        return false
     }
 }
