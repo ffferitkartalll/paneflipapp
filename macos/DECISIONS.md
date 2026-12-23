@@ -38,6 +38,7 @@
 - In the Dock, an empty zone always has its head (its number and line, no room: an icon-wide gap would be one blank slot), in view or not. So no scroll changes the tiles: the Dock's width, the
   numbers and the lines stay as they are while a layout scrolls, even between displays, and only the bands move. A drag opens the rooms of the heads.
 - The bands move with a layout's scroll also while its Mission Control scrolls (wheel, two fingers, three fingers).
+- In a zone's Mission Control a scroll (wheel or two fingers) the app has no use for goes nowhere: the system would enlarge the card under the pointer.
 - PaneFlip asks for the Accessibility permission only. Nothing in the app may need Screen Recording (no window pictures, no window names or tags): a feature that does is built another way.
 - The Dock's start and quit choreography (binding):
   - At start the app always restarts the Dock with the preload, and only a Dock that began after the app is arranged: a Dock that began before it only slides away. Why: the old Dock was arranged too, and the Docks arrived twice.

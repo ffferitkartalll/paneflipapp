@@ -271,6 +271,7 @@ final class AppContainer {
         let scrollSwitch: ScrollSwitchListening = EventTapScrollSwitch(gain: { [settings] in SystemTrackpadSpeed().scrollGain(multiplier: settings.values.trackpadSpeed) },
                                                        twoFingers: { [settings] in settings.values.trackpadMethod == .keysAndTwoFingers },
                                                        overMissionControl: { layoutMissionControl.isOpen },   // two fingers with no key held scroll its display, as the wheel does
+                                                       overZoneMissionControl: { zoneWindows.isOpen },
                                                        fingers: { fingerSwipes.fingers },
                                                        crowded: { [settings] in settings.values.trackpadMethod == .threeAndFourFingers && fingerSwipes.crowded }, grid: { zoneWindows.isOpen || canLeadGrid() },
                                                        // With it open, two fingers down with its keys close it.
