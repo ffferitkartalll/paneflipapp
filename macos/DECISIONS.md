@@ -37,6 +37,7 @@
   - Finder's icon has a hole in the bands: its glass backing is see-through, so a band under it paled the icon.
 - In the Dock, an empty zone always has its head (its number and line, no room: an icon-wide gap would be one blank slot), in view or not. So no scroll changes the tiles: the Dock's width, the
   numbers and the lines stay as they are while a layout scrolls, even between displays, and only the bands move. A drag opens the rooms of the heads.
+  Every zone is in the Docks always, also when no zone has an app.
 - The bands move with a layout's scroll also while its Mission Control scrolls (wheel, two fingers, three fingers).
 - In a zone's Mission Control a scroll (wheel or two fingers) the app has no use for goes nowhere: the system would enlarge the card under the pointer.
 - PaneFlip asks for the Accessibility permission only. Nothing in the app may need Screen Recording (no window pictures, no window names or tags): a feature that does is built another way.
