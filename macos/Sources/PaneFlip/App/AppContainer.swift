@@ -401,7 +401,7 @@ final class AppContainer {
             capsLockKey.start()
             shortcut.start { press in
                 switch press {
-                case .scroll(let edge): scroller.scroll(toward: edge)
+                case .scroll(let edge): if !layoutMissionControl.turn(edge == .right ? 1 : -1) { scroller.scroll(toward: edge) }
                 case .focusZone(let direction): coordinator.focusZone(toward: direction)
                 case .undoWindow: coordinator.undoLast(); notices.dismissWindowNotice()
                 case .closeWindowUndoNotice: notices.closeNotice()
