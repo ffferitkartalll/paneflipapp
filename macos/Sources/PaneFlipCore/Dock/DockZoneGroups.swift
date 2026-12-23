@@ -1,7 +1,7 @@
 /// The Dock's zone groups: the apps of each zone side by side, zone after zone. Each display has a Dock of its own, so an app in several zones of a display is in each group; its first group there has the
 /// app's own tile, the others copies. Apps in no zone are not here: the payload leaves them after the groups, in the order the Dock has them.
 public enum DockZoneGroups {
-    /// `zones`: the apps of every zone (bundle identifiers, in the order of the zone's cards), the zones in the order they are numbered. An empty zone keeps its number and has one entry with `emptyZone` for an app: its group is shown only while an icon is dragged. With no app in any zone there is nothing.
+    /// `zones`: the apps of every zone (bundle identifiers, in the order of the zone's cards), the zones in the order they are numbered. An empty zone keeps its number and has one entry with `emptyZone` for an app, also when no zone has an app.
     public static let emptyZone = "-"
 
     /// What the payload tells the app for a click that is not a zone's number: the line after the groups, and the PaneFlip button at the left end of a bar
@@ -24,7 +24,7 @@ public enum DockZoneGroups {
                 result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: bundleID, isCopy: !seen[display, default: []].insert(bundleID).inserted))
             }
         }
-        return result.allSatisfy { $0.bundleID == emptyZone } ? [] : result
+        return result
     }
 
     /// The file the payload reads: one line per icon, "display zone copy label bundleID" (copy is 0 or 1).

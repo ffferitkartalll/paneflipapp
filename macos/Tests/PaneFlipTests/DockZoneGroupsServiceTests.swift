@@ -18,7 +18,7 @@ final class DockZoneGroupsServiceTests: XCTestCase {
                                             .init(display: "R", zone: 2, label: "-1", bundleID: "a", isCopy: false)])
     }
 
-    func testAZoneThatIsNotInUseHasNoGroup() {
+    func testOnlyTheZonesInUseHaveGroupsAlsoWhenEmpty() {
         let memory = StackMemory(store: MemoryDocumentStore())
         _ = memory.remember(zoneID: second, bundleID: "b", title: "B")
         let grouping = FakeDockZoneGrouping()
@@ -26,7 +26,7 @@ final class DockZoneGroupsServiceTests: XCTestCase {
 
         service.zonesDidChange()
 
-        XCTAssertEqual(grouping.told.last, [])
+        XCTAssertEqual(grouping.told.last, [.init(display: "L", zone: 1, label: "1", bundleID: DockZoneGroups.emptyZone, isCopy: false)], "the zone in use keeps its number")
     }
 
     func testADropNamesTheZonesByTheirPlaceAndComesFromItsOwnDisplay() {

@@ -17,8 +17,9 @@ struct DockZoneGroupsTests {
         #expect(result.map(\.bundleID) == ["a", DockZoneGroups.emptyZone, "b"])
     }
 
-    @Test func emptyZonesAloneAreNoGroups() {
-        #expect(entries([[], []]) == [])
+    @Test func emptyZonesAloneKeepTheirNumbers() {
+        #expect(entries([[], []]).map(\.zone) == [1, 2])
+        #expect(entries([[], []]).map(\.bundleID) == [DockZoneGroups.emptyZone, DockZoneGroups.emptyZone])
     }
 
     @Test func anAppInSeveralZonesOfADisplayIsInEachAndOnlyTheFirstIsItsOwnTile() {
