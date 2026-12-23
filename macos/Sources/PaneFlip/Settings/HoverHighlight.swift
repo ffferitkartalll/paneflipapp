@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Lights up whatever can be clicked while the pointer is on it, like the island's buttons do. A disabled control stays as it is.
+/// Lights up whatever can be clicked while the pointer is on it, like the app's buttons do. A disabled control stays as it is.
 struct HoverHighlight: ViewModifier {
     let radius: CGFloat
     @State private var hovered = false

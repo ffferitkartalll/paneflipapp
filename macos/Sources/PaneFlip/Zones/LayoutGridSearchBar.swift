@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The search bar over the grid of a whole layout, between the menu bar and the zones: the text typed, or what it is for, and at its right end how many zones and windows the grid
@@ -6,7 +7,7 @@ import SwiftUI
 struct LayoutGridSearchBar: View {
     @Bindable var search: LayoutGridSearch
     static let width = LayoutGridSearch.barWidth
-    /// On the ground the island of this display has.
+    /// On the ground of the menu bar of this display.
     var themed = true
     @State private var overButton = false
     @State private var selection: TextSelection?
@@ -56,7 +57,7 @@ struct LayoutGridSearchBar: View {
         .font(.system(size: 14))
         .padding(.horizontal, 12)
         .frame(width: Self.width, height: LayoutGridSearch.barHeight)
-        .background { RoundedRectangle(cornerRadius: 10).fill(IslandInk.ground(themed: themed).opacity(0.85)).shadow(color: CardEdge.shadow, radius: 16, y: 5) }
+        .background { RoundedRectangle(cornerRadius: 10).fill((themed ? Color(nsColor: .windowBackgroundColor) : .black).opacity(0.85)).shadow(color: CardEdge.shadow, radius: 16, y: 5) }
         .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(CardEdge.inner, lineWidth: 1) }
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .pointerStyle(.default)

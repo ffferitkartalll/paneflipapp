@@ -12,8 +12,6 @@ final class LayoutSearchPlace {
     }
     /// The bar's top, from the top of the panel (which begins at the top of the display).
     var top: CGFloat = 0
-    /// Where the island stands, in the panel: the bar comes down from behind it.
-    var islandCover: CGRect?
-    /// The display has a real notch: the bar is black as the island there is.
+    /// The display has a real notch: the bar is black there.
     var notched = false
 }

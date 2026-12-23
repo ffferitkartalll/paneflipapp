@@ -25,7 +25,6 @@ final class AppContainer {
     let appCatalog: AppCatalog
     let dockGroups: DockZoneGroupsService
     let settingsNavigation: SettingsNavigation
-    let menuBar: MenuBarController
     let notices: WindowNotices
     private let missionControlWatcher: MissionControlWatching
 
@@ -82,12 +81,8 @@ final class AppContainer {
         let layoutApps = LayoutAppsService(memory: memory, coordinator: coordinator, apps: apps, refresher: engine, settings: settings, windows: windows)
         layoutApps.scenes = (active: { [scenes] in scenes.activeScene.id }, memory: { [documents] in StackMemory(store: documents, scene: $0) })
         let overlay = SnapZoneOverlay(screens: screens)
-        let island = MenuBarIsland(coordinator: coordinator, repository: repository, settings: settings, screens: screens, screensNow: { [unowned engine] in engine.lastScreens }, planner: planner, viewport: viewport,
-                                   memory: memory, apps: apps)
-        engine.add(presenter: island)
         let notices = WindowNotices(coordinator: coordinator, repository: repository, settings: settings, screensNow: { [unowned engine] in engine.lastScreens },
                                    reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
-        notices.isBlocked = { [weak island] in island?.keepsNoticesAway ?? false }
         self.notices = notices
         // A Mission Control of any kind takes the notice out of sight the moment it opens, and gives it back the moment it is gone.
         let missionControlWatcher: MissionControlWatching = SkyLightMissionControlWatcher()
@@ -104,9 +99,10 @@ final class AppContainer {
                                                        windows: windows, cards: zoneCards, drags: GlobalCardDragWatcher(),
                                                        gapOf: { [repository, settings] screen in CGFloat(repository.activeLayout(for: screen.key)?.gap(in: settings.values) ?? settings.values.gap) },
                                                        scroll: LayoutCardScroll(cards: zoneCards, slider: zoneCards, metronome: { DisplayLinkMetronome.start(on: $0, $1) }))
+        let zoneWindowCards = ZoneWindowCards(coordinator: coordinator, memory: memory, apps: apps)
         let launchers = ZoneLaunchers(coordinator: coordinator, screens: screens,
                                       launcherZones: { [repository, screens] in screens.screens().reduce(into: Set<UUID>()) { $0.formUnion(repository.activeLayout(for: $1.key)?.launcherZones ?? []) } },
-                                      apps: layoutApps, cards: island, catalog: apps, installed: FolderInstalledApps(), ignored: { [settings] in Set(settings.values.ignoredApps) })
+                                      apps: layoutApps, cards: zoneWindowCards, catalog: apps, installed: FolderInstalledApps(), ignored: { [settings] in Set(settings.values.ignoredApps) })
         engine.add(presenter: launchers)
         let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings)
         self.editor = editor
@@ -158,17 +154,17 @@ final class AppContainer {
         let desk = DeskSpace(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         // Asks the mouse how its wheel turns (a smooth wheel in free spin is fingers, in ratchet a wheel); opens nothing until a smooth wheel event asks.
         let wheelModes: WheelModeReading = HIDPPWheelMode()
-        launchers.isQuiet = { [weak island, weak zoneWindows, coordinator] in
-            island?.isOpen != true && zoneWindows?.isShown != true && !coordinator.isScrolling
+        launchers.isQuiet = { [weak zoneWindows, coordinator] in
+            zoneWindows?.isShown != true && !coordinator.isScrolling
         }
-        island.staysClosed = { [weak zoneWindows] in zoneWindows?.isShown ?? false }
-        island.onCover = { [weak launchers] in launchers?.isCovered = $0 }
         coordinator.onActivity = { [weak zoneWindows] _ in zoneWindows?.prepare() }
         coordinator.deskRect = { desk.rect($0) }
         coordinator.displayOf = { desk.display(of: $0) }
-        coordinator.onFocusMoved = { [weak island, weak zoneWindows, weak dockGroups] in island?.focusDidMove(); zoneWindows?.prepare(); dockGroups?.lightsDidChange() }
-        zoneWindows.onHeldChanged = { [weak island, layoutMissionControl] in
-            island?.checkCover()
+        coordinator.onFocusMoved = { [weak zoneWindows, weak dockGroups] in zoneWindows?.prepare(); dockGroups?.lightsDidChange() }
+        let cover = ZoneCoverWatcher(screens: screens, isScrolling: { [coordinator] in coordinator.isScrolling }, isEditing: { [unowned editor] in editor.isShown })
+        cover.onChange = { [weak launchers] in launchers?.isCovered = $0 }
+        zoneWindows.onHeldChanged = { [cover, layoutMissionControl] in
+            cover.check()
             layoutMissionControl.heldChanged()
         }
 
@@ -194,34 +190,16 @@ final class AppContainer {
         self.updates = UpdatesModel(
             currentVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
             checker: GitHubReleaseChecker(repository: "ffferitkartalll/paneflipapp"), installer: DiskImageUpdateInstaller())
-        island.isSuppressed = { [unowned editor] in editor.isShown }
-        let menuContent = MenuContent(scenes: scenes, sceneManager: sceneService, editor: editor,
-                                                       openSettings: SettingsWindowOpener.open)
-        // A menu does not take the app's language by itself: the one the app started with, as the scenes have it.
-        let menu = NSHostingMenu(rootView: menuContent.environment(\.locale, Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")))
-        let menuBar = MenuBarController(settings: settings, menu: menu)
-        self.menuBar = menuBar
-        menuBar.onOpenIsland = { [weak island] in island?.openUnderIcon() }
-        island.iconFrame = { [weak menuBar] in menuBar?.iconFrame }
-        settings.onIslandChanged = { [weak island] in island?.modeDidChange() }
         let snap = SnapDragController(windows: windows, screens: screens, coordinator: coordinator, settings: settings,
-                                      keys: keys, overlay: overlay, island: island,
+                                      keys: keys, overlay: overlay,
                                       background: { DispatchQueue.global(qos: .userInteractive).async(execute: $0) })
+        notices.isBlocked = { [unowned editor, weak snap] in editor.isShown || snap?.isDragging == true }
         let resizer = DividerResizer(layouts: layouts, repository: repository, planner: planner, screens: screens, settings: settings, viewport: viewport, keys: keys, capsLock: capsLockState, screensNow: { [unowned engine] in engine.lastScreens },
                                      isBlocked: { [editor] in editor.isShown })
         engine.add(presenter: resizer)
         resizer.onChange = { [weak notices] in notices?.setEditing($0) }
         notices.onFinishEditing = { [weak resizer] in resizer?.finish() }
-        island.onEditEdges = { [weak resizer] in resizer?.toggle() }
         notices.onUndoEdit = { [weak resizer] in resizer?.undo() }
-        island.onCornerAction = { [editor, layoutMissionControl] action in
-            switch action {
-            case .editLayout: editor.toggleAtPointer()
-            case .gridView: layoutMissionControl.show()
-            case .settings: SettingsWindowOpener.open()
-            case .quit: NSApp.terminate(nil)
-            }
-        }
         resizer.onUndoChange = { [weak notices] in notices?.setEditUndo($0) }
         let shortcut: KeyShortcutListening = EventTapKeyShortcut(capsLock: capsLockState) { [settings] in
             let v = settings.values
@@ -235,42 +213,38 @@ final class AppContainer {
         }
         let capsLock: CapsLockControlling = HIDCapsLockControl()
         let capsLockKey = EventTapCapsLockKey(state: capsLockState, isOn: { [settings] in settings.values.capsLockAsModifier }, toggle: capsLock.toggleLock)
-        let placement = ZonePlacement(repository: repository, screens: screens, windows: windows, coordinator: coordinator, island: island,
-                                      isBlocked: { [editor] in editor.isShown })
         let deskPointer = DeskPointerRouter(screens: screens, arrangement: { [settings] in settings.values.deskArrangement })
         let pointerCrossing = EventTapPointerCrossing(crossing: { deskPointer.target(from: $0, delta: $1) })
-        let placementKeys = EventTapPlacementKeys(capsLock: capsLockState, chord: { [settings] in KeyChord(settings.values.sendToZoneKeys) }, isChoosing: { placement.isChoosing }, canBegin: { placement.canBegin })
         // The arrow keys and Return in the zone's Mission Control; held with a modifier key they stay the shortcuts they are.
         var touching = false
-        let layoutSearch = LayoutSearch(layout: layoutMissionControl, source: { [weak island] in island }, screens: screens, cards: zoneCards, dimmer: zoneExposer,
-                                        shown: LayoutSearchPanel(islandShape: { [weak island] in island?.restingFrame(on: $0) }),
+        let layoutSearch = LayoutSearch(layout: layoutMissionControl, source: zoneWindowCards, screens: screens, cards: zoneCards, dimmer: zoneExposer,
+                                        shown: LayoutSearchPanel(),
                                         appName: { NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0).map { FileManager.default.displayName(atPath: $0.path).replacingOccurrences(of: ".app", with: "") } ?? "" },
                                         touching: { touching })
         layoutMissionControl.onOpen = { layoutSearch.begin() }
         layoutMissionControl.onChange = { layoutSearch.refresh() }
         layoutMissionControl.onClose = { layoutSearch.end() }
-        layoutMissionControl.onFollow = { [weak island] in island?.follow(on: $0, offset: $1) }
         let searchKeys = EventTapSearchKeys(isListening: { layoutMissionControl.isOpen })
         let cardKeys = ZoneCardKeys(cards: zoneCards, screens: screens, windows: { zoneWindows.windows })
-        let cardKeyTap = EventTapPlacementKeys(capsLock: capsLockState, chord: { nil }, isChoosing: { zoneWindows.isOpen }, canBegin: { false },
-                                                                          takes: { key, flags in key != .cancel && key != .remove && flags.chordModifiers(capsLockState).isEmpty })
+        let cardKeyTap = EventTapPlacementKeys(isChoosing: { zoneWindows.isOpen },
+                                                                          takes: { key, flags in key != .cancel && flags.chordModifiers(capsLockState).isEmpty })
         // The tap asks this for every scroll event (momentum included): a window list each time would stall the main thread, so the answer is kept for a moment.
         var missionControlAsked = (at: Date.distantPast, active: false)
         let missionControl: () -> Bool = { [screens] in
             if Date().timeIntervalSince(missionControlAsked.at) > 0.3 { missionControlAsked = (Date(), screens.isMissionControlActive) }
             return missionControlAsked.active
         }
-        // Where a grid may be opened or closed from now: nothing else is being placed, edited or shown, and the pointer is on the zone that has the focus (not on the island).
-        let canLeadGrid: () -> Bool = { [coordinator, editor, island] in
-            !coordinator.placementOnly() && !editor.isShown && !island.covers(NSEvent.mouseLocation) && !missionControl()
+        // Where a grid may be opened or closed from now: nothing else is being placed, edited or shown, and the pointer is on the zone that has the focus.
+        let canLeadGrid: () -> Bool = { [coordinator, editor] in
+            !coordinator.placementOnly() && !editor.isShown && !missionControl()
                 && zoneWindows.pointedZone != nil
         }
         // The Mission Control of the whole layout needs no zone under the pointer; it is for the whole desk.
-        let canLeadLayoutGrid: () -> Bool = { [coordinator, editor, island] in
-            !coordinator.placementOnly() && !editor.isShown && !island.covers(NSEvent.mouseLocation) && !missionControl() && !zoneWindows.isShown
+        let canLeadLayoutGrid: () -> Bool = { [coordinator, editor] in
+            !coordinator.placementOnly() && !editor.isShown && !missionControl() && !zoneWindows.isShown
         }
         let fingerSwipes = MultitouchSwipes(gain: { [settings] in SystemTrackpadSpeed().scrollGain(multiplier: settings.values.trackpadSpeed) },
-                                                       isOn: { [settings, island] in settings.values.trackpadMethod == .threeAndFourFingers && !island.covers(NSEvent.mouseLocation) }, grid: canLeadGrid,
+                                                       isOn: { [settings] in settings.values.trackpadMethod == .threeAndFourFingers }, grid: canLeadGrid,
                                                        layoutGrid: canLeadLayoutGrid)
         // A touch readies the zone for the system's gesture before the fingers move (what may have changed since: the editor, the grid).
         fingerSwipes.onTouch = { [weak zoneExposer, weak zoneWindows, layoutMissionControl] in
@@ -296,26 +270,19 @@ final class AppContainer {
         })
         let scrollSwitch: ScrollSwitchListening = EventTapScrollSwitch(gain: { [settings] in SystemTrackpadSpeed().scrollGain(multiplier: settings.values.trackpadSpeed) },
                                                        twoFingers: { [settings] in settings.values.trackpadMethod == .keysAndTwoFingers },
-                                                       overIsland: { [coordinator, editor, island] in
-            if layoutMissionControl.isOpen { return .strip }   // two fingers with no key held scroll its display, as the wheel does
-            // The cheap test first: nearly every scroll event of the system is not over the island.
-            guard let target = island.scrollTarget(at: NSEvent.mouseLocation) else { return nil }
-            guard !coordinator.placementOnly(), !editor.isShown else { return nil }
-            // Asked last, only over the island: it costs a window list, and every scroll event of the system comes through here.
-            return missionControl() ? nil : target
-        }, fingers: { fingerSwipes.fingers },
+                                                       overMissionControl: { layoutMissionControl.isOpen },   // two fingers with no key held scroll its display, as the wheel does
+                                                       fingers: { fingerSwipes.fingers },
                                                        crowded: { [settings] in settings.values.trackpadMethod == .threeAndFourFingers && fingerSwipes.crowded }, grid: { zoneWindows.isOpen || canLeadGrid() },
                                                        // With it open, two fingers down with its keys close it.
-                                                       layoutGrid: { [settings, keys] in layoutMissionControl.isOpen ? settings.values.stripScrollKeys.isHeld(using: keys) : canLeadLayoutGrid() }, wheelMode: { wheelModes.mode() }) { [settings, keys, coordinator, editor, island] in
+                                                       layoutGrid: { [settings, keys] in layoutMissionControl.isOpen ? settings.values.stripScrollKeys.isHeld(using: keys) : canLeadLayoutGrid() }, wheelMode: { wheelModes.mode() }) { [settings, keys, coordinator, editor] in
             if layoutMissionControl.isOpen { return .strip }   // the wheel turns the display under the pointer, with no key held
             let v = settings.values
-            // With the keys held, nothing is opened or scrolled with the pointer on the island: there the wheel and two fingers with no key held are the layout's.
-            guard !coordinator.placementOnly(), !editor.isShown, !island.covers(NSEvent.mouseLocation) else { return nil }
+            guard !coordinator.placementOnly(), !editor.isShown else { return nil }
             let strip = v.stripScrollKeys.isHeld(using: keys)
             let windows = v.windowScrollKeys.isHeld(using: keys)
             // The keys of the one are those of the other and more (Command, Option, Control against Option and Control): the longer wins.
             if strip && (!windows || v.stripScrollKeys.keys.count >= v.windowScrollKeys.keys.count) { return missionControl() ? nil : .strip }
-            let target: ScrollSwitchTarget? = windows && !island.isOpen ? .zone : nil
+            let target: ScrollSwitchTarget? = windows ? .zone : nil
             // Asked only once a key is held: it costs a window list. Nothing of ours moves under Mission Control or App Exposé.
             return target != nil && missionControl() && !zoneWindows.isOpen ? nil : target   // the zone's own: two fingers down close it
         }
@@ -342,8 +309,6 @@ final class AppContainer {
         let scrollSwitchHandler = ScrollSwitchHandler(scroller: scroller, grid: zoneWindows, layoutGrid: layoutMissionControl) { [coordinator, editor] target in
             return !coordinator.placementOnly() && !editor.isShown && (!missionControl() || target == .grid && zoneWindows.isOpen || target == .layoutGrid && layoutMissionControl.isOpen)
         }
-        // The frame of the screen in the island's picture, dragged with the mouse, leads the layout as fingers do.
-        island.onFrameSwipe = { scrollSwitchHandler.handle($0) }
         let zoneFlash = ZoneFlash(screens: screens, reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
         coordinator.flashZone = { zoneFlash.flash($0) }
         coordinator.flashZoneAhead = { zoneFlash.expect($0) }
@@ -381,12 +346,13 @@ final class AppContainer {
         coordinator.edgeMarginOf = { [planner] rect in screenOf(rect).map { planner.spacing(for: $0.key).margin } ?? 0 }
         coordinator.onFocusBeyondTheEdge = { [weak scroller] zone in scroller?.reveal(zone: zone) }
         coordinator.onReachBeyondTheEdge = { [weak scroller] zone, standsAt in scroller?.reveal(zone: zone, standsAt: standsAt) ?? false }
-        scroller.onFollow = { [weak island, weak dockGroups] screen, offset in
-            island?.follow(on: screen, offset: offset)
+        layoutMissionControl.onFollow = { [weak dockGroups] screen, offset in
             dockGroups?.followScroll(display: String(screen.key.prefix { $0 != "|" }), offset: offset)
         }
-        scroller.onGlide = { [weak island, weak dockGroups] screen, from, to in
-            island?.glide(on: screen, from: from, to: to)
+        scroller.onFollow = { [weak dockGroups] screen, offset in
+            dockGroups?.followScroll(display: String(screen.key.prefix { $0 != "|" }), offset: offset)
+        }
+        scroller.onGlide = { [weak dockGroups] screen, _, to in
             dockGroups?.followScroll(display: String(screen.key.prefix { $0 != "|" }), offset: to, glide: true)
         }
         scroller.onRide = { zoneFlash.ride(by: $0, duration: $1) }
@@ -405,7 +371,6 @@ final class AppContainer {
             payload.restartDockSlidingAway()
             Self.followTrackpadMethod(settings: settings, payload: payload, gesture: gesture, zoneWindows: zoneWindows)
             navigation.isUnlocked = true
-            menuBar.install()
             layouts.migrateKeys()
             layouts.prune()   // drop remembered apps whose zone no longer exists in any layout
             settings.onCapsLockChanged = { [settings] in capsLock.remap(settings.values.capsLockAsModifier) }
@@ -413,13 +378,12 @@ final class AppContainer {
             focusWatcher.start { [coordinator] in if !coordinator.isScrolling { coordinator.followFocus() } }
             closedMonitor.start()
             settingsContent.start()
-            island.start()
+            cover.start()
             dockGroups.start()
             snap.start()
             resizer.start()
             scrollSwitch.start(onEvent: scrollSwitchHandler.handle)
             fingerSwipes.start(onEvent: scrollSwitchHandler.handle)
-            placementKeys.start(onEvent: placement.handle)
             cardKeyTap.start(onEvent: cardKeys.handle)
             cardChoice.start()
             searchKeys.start(takes: layoutSearch.take)   // after the cards' tap: it hears the keys first

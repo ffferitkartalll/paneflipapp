@@ -22,7 +22,6 @@ public final class AppSettings {
                 values = values.switchingStandardShortcuts(wasCapsLock: oldValue.capsLockAsModifier)
             }
             storage.save(values)
-            if values.islandEnabled != oldValue.islandEnabled { onIslandChanged?() }
             if values.ignoredApps != oldValue.ignoredApps { onIgnoredAppsChanged?() }
             if values.capsLockAsModifier != oldValue.capsLockAsModifier { onCapsLockChanged?() }
             if values.dockFocusedZoneLight != oldValue.dockFocusedZoneLight { onDockFocusedZoneLightChanged?() }
@@ -31,7 +30,6 @@ public final class AppSettings {
 
     /// The language the app started with: a different choice only takes effect after a restart.
     @ObservationIgnored public let launchLanguage: String
-    @ObservationIgnored public var onIslandChanged: (() -> Void)?
     @ObservationIgnored public var onIgnoredAppsChanged: (() -> Void)?
     @ObservationIgnored public var onCapsLockChanged: (() -> Void)?
     @ObservationIgnored public var onDockFocusedZoneLightChanged: (() -> Void)?

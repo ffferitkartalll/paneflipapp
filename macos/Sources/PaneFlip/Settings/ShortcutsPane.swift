@@ -9,7 +9,7 @@ struct ShortcutsPane: View {
 
     private typealias ChordPath = WritableKeyPath<SettingsValues, SnapTrigger>
     private static let chordPaths: [ChordPath] = [\.scrollRightShortcut, \.scrollLeftShortcut,
-                                              \.zoneUpShortcut, \.zoneLeftShortcut, \.zoneDownShortcut, \.zoneRightShortcut, \.undoWindowShortcut, \.closeWindowUndoNoticeShortcut, \.enlargeWindowShortcut, \.zoneWindowsShortcut, \.layoutGridShortcut, \.sendToZoneKeys]
+                                              \.zoneUpShortcut, \.zoneLeftShortcut, \.zoneDownShortcut, \.zoneRightShortcut, \.undoWindowShortcut, \.closeWindowUndoNoticeShortcut, \.enlargeWindowShortcut, \.zoneWindowsShortcut, \.layoutGridShortcut]
 
     var body: some View {
         Form {
@@ -40,11 +40,6 @@ struct ShortcutsPane: View {
                 row(.windowScroll, title: "Hold for a zone's windows",
                     detail: "Hold these keys and click the wheel button of the mouse over a zone to see its windows. Two fingers up and down open and close them too when Keys and two fingers is chosen in the Trackpad tab.",
                     value: settings.values.windowScrollKeys, standard: standard(\.windowScrollKeys)) { settings.values.windowScrollKeys = $0 }
-            }
-
-            Section("Sending a window to a zone") {
-                chordRow(.sendToZone, title: "Send window to zone", path: \.sendToZoneKeys,
-                         detail: "Press these keys to choose a zone for the focused window in the island: the arrow keys move the choice, Return puts the window there, Backspace takes it out of its zone, Escape cancels.")
             }
 
             Section("Undo") {

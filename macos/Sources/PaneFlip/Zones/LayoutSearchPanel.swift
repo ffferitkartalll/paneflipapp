@@ -6,12 +6,9 @@ import SwiftUI
 final class LayoutSearchPanel: LayoutSearchShowing {
     private var panel: Window?
     private let place = LayoutSearchPlace()
-    private let islandShape: (ScreenInfo) -> CGRect?
     /// On its way out.
     private var leaving: Window?
     private lazy var driver = AppearDriver { [place] in place.appear = $0 }
-
-    init(islandShape: @escaping (ScreenInfo) -> CGRect?) { self.islandShape = islandShape }
 
     func show(_ search: LayoutGridSearch, on screen: ScreenInfo, top: CGFloat) {
         panel?.orderOut(nil)
@@ -22,7 +19,6 @@ final class LayoutSearchPanel: LayoutSearchShowing {
         driver.reset()
         place.top = top
         place.notched = screen.notchWidth > 0
-        place.islandCover = islandShape(screen).map { CGRect(x: $0.minX - frame.minX, y: frame.maxY - $0.maxY, width: $0.width, height: $0.height) }
         let panel = Window(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .statusBar   // the grid's own
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]

@@ -1,7 +1,7 @@
 import PaneFlipCore
 import SwiftUI
 
-/// The sheet of a scene: its name, the layouts of its displays with their zones as the island shows them, one zone chosen, and below them the layouts of the other
+/// The sheet of a scene: its name, the layouts of its displays with their zones, one zone chosen, and below them the layouts of the other
 /// displays, in which the zone that the windows of the chosen one go to when its display is unplugged is chosen.
 struct SceneEditSheet: View {
     let scene: DisplayScene

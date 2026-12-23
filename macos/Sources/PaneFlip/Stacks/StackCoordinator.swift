@@ -12,7 +12,7 @@ final class StackCoordinator {
     /// Windows the user took out of their zone (or a newcomer pushed out): an app's rule must not pull them back.
     /// Kept for the session only.
     private(set) var pulledOut: Set<CGWindowID> = []
-    /// When each app was last opened (by the island, a layout, or from the Dock): its window goes to the app's slot wherever it opens, also on another display than the zone's.
+    /// When each app was last opened (by a layout or from the Dock): its window goes to the app's slot wherever it opens, also on another display than the zone's.
     private var openedAt: [String: Date] = [:]
     /// Windows the user sent to another zone from a Dock: they travel there, in front of their new zone, when they are attached.
     private(set) var sentAway: Set<CGWindowID> = []
@@ -37,23 +37,23 @@ final class StackCoordinator {
     }
     /// Runs the question "which window has the focus" off the main thread (nil: where it is asked, in tests). The app that has just come to the front
     /// can be slow to answer it (a mail client busy bringing its window up held the whole app for about a second); asked here, the answer would
-    /// hold up everything else, the island and the slides included.
+    /// hold up everything else, the slides included.
     var focusQueue: ((@escaping () -> Void) -> Void)?
     private var askingFocus = false
     private var askAgain = false
     /// The size a window had before a zone took it in, for giving it back when the user pulls it out.
     private var originalSizes: [CGWindowID: CGSize] = [:]
-    /// Called when the zone the focus goes to changed by a shortcut or a click, before the window has it: the island lights the zone at once.
+    /// Called when the zone the focus goes to changed by a shortcut or a click, before the window has it: the Dock's bands follow at once.
     var onFocusMoved: (() -> Void)?
     /// Moves a rectangle from where the system arranges the displays to where they stand on the desk (the moves from one display to the next follow the desk).
     var deskRect: (CGRect) -> CGRect = { $0 }
     /// The display a rectangle belongs to (nil when that is not known): the focus goes on to another display only after the zones of its own, beyond its edge included.
     var displayOf: (CGRect) -> String? = { _ in nil }
-    /// Called when a stack changed in a way the island should show (window added, tab switched).
+    /// Called when a stack changed (window added, another brought to the front).
     var onActivity: ((UUID) -> Void)?
-    /// A window was added to a zone or taken out of one by the person: the island tells it, with a button to undo it.
+    /// A window was added to a zone or taken out of one by the person: the notice tells it, with a button to undo it.
     var onWindowChange: ((WindowChange) -> Void)?
-    /// The window that was enlarged is back in its zone (or gone): the island closes its message.
+    /// The window that was enlarged is back in its zone (or gone): the notice closes.
     var onEnlargementEnd: (() -> Void)?
     /// The usable area of the screen that shows most of a rectangle (nil: none shows it).
     var usableAreaOf: (CGRect) -> CGRect? = { _ in nil }
@@ -85,7 +85,7 @@ final class StackCoordinator {
     /// remembered before is changed.
     var placementOnly: () -> Bool = { false }
     /// A screen's layout is being scrolled: its windows follow the fingers, nothing else writes their frames or asks them
-    /// anything, and the island follows.
+    /// anything.
     var isScrolling = false
     /// Windows are in motion in a way that makes a look at the window list untrue.
     var blocksClosedWindowCheck: Bool { isScrolling || exposesZone || zoneHeld() }
@@ -112,7 +112,7 @@ final class StackCoordinator {
     /// Called when the focus moved to a window: the layout scrolls to its zone if it is out of sight beyond the screen's edge, or back to the screen itself
     /// if the zone is one of the screen's own and the layout is scrolled away.
     var onFocusBeyondTheEdge: ((UUID) -> Void)?
-    /// A shortcut or a click on the island moved the focus to a zone: the layout should scroll to it (beyond the edge) or back (a zone of the screen itself),
+    /// A shortcut or a click on a zone moved the focus to a zone: the layout should scroll to it (beyond the edge) or back (a zone of the screen itself),
     /// without showing the map of the strip. It tells where the zone will stand when the scroll is over, as the scroll starts. True when a scroll started
     /// or runs: the window comes forward when it is over.
     var onReachBeyondTheEdge: ((UUID, _ standsAt: @escaping (CGRect) -> Void) -> Bool)?
@@ -389,7 +389,7 @@ final class StackCoordinator {
         }
     }
 
-    /// A click on a card of the island: the window comes to the front of its zone at once. A zone without the focus takes it (one beyond the
+    /// A click on a card of a zone's window list: the window comes to the front of its zone at once. A zone without the focus takes it (one beyond the
     /// screen's edge is scrolled into view first, and the window comes forward there).
     func clickSelect(_ id: CGWindowID, in stack: ZoneStack) {
         guard !placementOnly(), let ref = stack.refs[id] else { return }
@@ -412,7 +412,7 @@ final class StackCoordinator {
         return true
     }
 
-    /// A click on a zone of the island: the focus goes to the front window of that zone, unless the focus is in the zone already (or it
+    /// A click on a zone of the picture: the focus goes to the front window of that zone, unless the focus is in the zone already (or it
     /// has no window). A zone beyond the screen's edge is scrolled into view first. At once, with no frame sliding over from the zone that had the focus, as it does for the shortcuts.
     func focus(zone id: UUID) {
         guard !placementOnly(), focusedZoneID != id,
@@ -423,7 +423,7 @@ final class StackCoordinator {
         focusedZoneID = id
         onFocusMoved?()
         // Beyond the screen's edge, or on the screen with the layout scrolled away: as for the shortcuts, the layout scrolls and the window comes forward once
-        // it stands there (flashed: a click on the island shows no frame, as for a zone that is in view).
+        // it stands there (flashed: a click on a zone shows no frame, as for a zone that is in view).
         if onReachBeyondTheEdge?(id, { _ in }) == true || target.isParked {
             focusPending = (id, ref, Date().addingTimeInterval(4), true)
             return
@@ -432,7 +432,7 @@ final class StackCoordinator {
         if let focusQueue { focusQueue { [windows] in windows.raise(ref) } } else { windows.raise(ref) }
     }
 
-    /// The window and zone a click on the island chose, until the focus has been seen there.
+    /// The window and zone a click on a zone chose, until the focus has been seen there.
     private var chosenFocus: (zone: UUID, window: CGWindowID, until: Date)?
 
     /// Control+Option+O/K/L/;: the focus goes to the front window of the zone beside the zone of the window in focus (the zone of the window
@@ -507,18 +507,6 @@ final class StackCoordinator {
         flashZone(zone.rect)
     }
 
-    /// A window was sent to a zone: the layout scrolls so that the zone is in view, as it does when the focus goes to a window there (to a zone beyond the screen's edge;
-    /// from beyond the edge to a zone of the screen itself, back, so that no zone beyond the edge is in view), and the window comes forward when the scroll is over,
-    /// without the frame that marks a zone the focus went to. Nothing happens where no scroll is needed.
-    func revealSent(_ ref: WindowRef, in zoneID: UUID) {
-        guard stacks[zoneID] != nil, onReachBeyondTheEdge?(zoneID, { _ in }) == true else { return }
-        chosenFocus = (zoneID, ref.id, Date().addingTimeInterval(4))
-        focusedZoneID = zoneID
-        onFocusMoved?()
-        // It counts as flashed from the start: the zone already shows where the window went.
-        focusPending = (zoneID, ref, Date().addingTimeInterval(4), true)
-    }
-
     /// The scroll is over: if the zone the shortcut asked for is in view now, its window comes forward and its frame shows.
     func finishFocusBeyondTheEdge() {
         guard let pending = focusPending else { return }
@@ -551,7 +539,7 @@ final class StackCoordinator {
         onActivity?(stack.id)
     }
 
-    /// Makes the island's front card the window that is really in front in the zone (restored windows are not raised,
+    /// Makes the zone's front card the window that is really in front in the zone (restored windows are not raised,
     /// so the first one attached must not count as the active one).
     func followFrontmost(in stack: ZoneStack) {
         guard let front = windows.windowIDsFrontToBack().first(where: { stack.refs[$0] != nil }), stack.activeID != front else { return }
@@ -603,12 +591,12 @@ final class StackCoordinator {
 
     private func title(of ref: WindowRef) -> String { windows.title(of: ref) ?? apps.app(pid: ref.pid)?.name ?? "" }
 
-    /// The name the island's card of a window in a zone carries: the app's name, plus the title when the zone holds several windows of the app.
+    /// The name the card of a window in a zone carries: the app's name, plus the title when the zone holds several windows of the app.
     func shownName(of id: CGWindowID) -> String? {
         stack(containing: id)?.tabs.first { $0.id == id }.map { $0.displayName.isEmpty ? $0.appName : $0.displayName }
     }
 
-    // MARK: Closing, hiding, minimizing and quitting (the buttons of a card in the island)
+    // MARK: Closing, hiding, minimizing and quitting (the buttons of a card)
 
     func close(_ ref: WindowRef) { windows.close(ref) }
     func minimize(_ ref: WindowRef) { windows.minimize(ref) }
@@ -634,7 +622,7 @@ final class StackCoordinator {
         enlarge(ref)
     }
 
-    /// The same for a window of a zone that is known (a double click on its card in the island).
+    /// The same for a window of a zone that is known (a double click on its card).
     func enlarge(_ ref: WindowRef) {
         guard !placementOnly(), let stack = stack(containing: ref.id), !stack.isParked, let usable = usableAreaOf(stack.rect) else { return }
         let margin = edgeMarginOf(stack.rect), area = usable.insetBy(dx: margin, dy: margin)
@@ -721,12 +709,12 @@ final class StackCoordinator {
         removeFromStack(window: id)
     }
 
-    /// Why the last window of an app left its zone, for the card that stands for the app in the island.
+    /// Why the last window of an app left its zone, for the card that stands for the app.
     private(set) var absences: [String: WindowAbsence] = [:]
 
     private func app(of ref: WindowRef) -> String? { apps.app(pid: ref.pid)?.bundleID }
 
-    /// A slot of a zone was put in the place of another one (a card of the island was dragged): the windows of the zone stand in the new order.
+    /// A slot of a zone was put in the place of another one (a card was dragged): the windows of the zone stand in the new order.
     func moveSlot(_ i: Int, toPlaceOf j: Int, inZone zone: UUID) {
         memory.moveSlot(i, toPlaceOf: j)
         sortTabs(of: zone)
@@ -748,7 +736,7 @@ final class StackCoordinator {
     }
 
     /// Removes a window from the live stack only; the memory is the caller's business. Nothing is brought to the
-    /// front: the system decides what is revealed, and the island's front card follows the focus. The zone tells it at once.
+    /// front: the system decides what is revealed, and the front card follows the focus. The zone tells it at once.
     func removeFromStack(window id: CGWindowID) {
         if enlarged?.window.id == id { forgetEnlargement() }   // it left its zone: nothing to go back to
         glide?.cancel(id)
@@ -759,7 +747,7 @@ final class StackCoordinator {
             stack.refreshNames()
             stack.mru.removeAll { $0 == id }
             if stack.activeID == id {
-                // The island shows the window that was in front before this one; the window itself is not raised.
+                // The window list shows the window that was in front before this one; the window itself is not raised.
                 stack.activeID = stack.mru.first { stack.refs[$0] != nil } ?? stack.tabs.last?.id
                 arrange(stack)
             }
@@ -838,7 +826,7 @@ final class StackCoordinator {
         if let chosen = chosenFocus, chosen.until < Date() || focused?.id == chosen.window { chosenFocus = nil }
         let wasFocused = focusedZoneID
         focusedZoneID = focusPending.flatMap { $0.flashed && $0.until > Date() ? $0.zone : nil } ?? chosenFocus?.zone ?? focused.flatMap { stack(containing: $0.id)?.id }
-        // The island and the Dock bands follow this; without it only their timers would.
+        // The Dock bands follow this; without it only their timers would.
         if focusedZoneID != wasFocused { onFocusMoved?() }
         // Only a focus that has just moved there asks for the scroll: a window the user scrolled away from keeps the focus without
         // the layout scrolling back to it.

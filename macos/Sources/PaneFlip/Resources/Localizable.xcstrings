@@ -1966,287 +1966,6 @@
         }
       }
     },
-    "Activity" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "النشاط"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Активност"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "কার্যকলাপ"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activitat"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivita"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivitet"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivität"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Δραστηριότητα"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actividad"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tegevus"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "فعالیت"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toiminta"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktibidad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activité"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "פעילות"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "गतिविधि"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivnost"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tevékenység"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivitas"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Attività"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アクティビティ"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "활동"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Veikla"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivitāte"
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अ‍ॅक्टिव्हिटी"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviti"
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivitet"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activiteit"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktywność"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atividade"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Atividade"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activitate"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Активность"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivita"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dejavnost"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Активност"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivitet"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "செயல்பாடு"
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "కార్యకలాపం"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กิจกรรม"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktivite"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Активність"
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "سرگرمی"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hoạt động"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活動"
-          }
-        }
-      }
-    },
     "Add" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -33146,287 +32865,6 @@
         }
       }
     },
-    "Press these keys to choose a zone for the focused window in the island: the arrow keys move the choice, Return puts the window there, Backspace takes it out of its zone, Escape cancels." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اضغط هذه المفاتيح لاختيار منطقة للنافذة الحالية في الجزيرة: تحرّك مفاتيح الأسهم الاختيار، ويضع Return النافذة هناك، ويُخرجها Backspace من منطقتها، ويلغي Escape العملية."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Натиснете тези клавиши, за да изберете зона за активния прозорец в острова: стрелките местят избора, Return поставя прозореца там, Backspace го изважда от зоната му, Escape отказва."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "দ্বীপে ফোকাস করা উইন্ডোর জন্য একটি জোন বেছে নিতে এই কিগুলো চাপুন: অ্যারো কি নির্বাচন সরায়, Return উইন্ডোটি সেখানে রাখে, Backspace এটিকে জোন থেকে বের করে, Escape বাতিল করে।"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prem aquestes tecles per triar una zona per a la finestra activa a l'illa: les fletxes mouen l'elecció, Retorn hi posa la finestra, Retrocés la treu de la seva zona i Esc ho cancel·la."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stiskněte tyto klávesy a vyberte v ostrůvku zónu pro aktivní okno: šipky posouvají výběr, Return okno do zóny umístí, Backspace ho ze zóny vyjme, Escape akci zruší."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tryk på disse taster for at vælge en zone til det aktive vindue i øen: piletasterne flytter valget, Retur placerer vinduet der, Slet tager det ud af dets zone, Esc annullerer."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drücke diese Tasten, um in der Insel eine Zone für das aktive Fenster zu wählen: Die Pfeiltasten verschieben die Auswahl, Return legt das Fenster dort ab, Rückschritt nimmt es aus seiner Zone, Esc bricht ab."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Πατήστε αυτά τα πλήκτρα για να επιλέξετε ζώνη για το ενεργό παράθυρο στο νησί: τα βέλη μετακινούν την επιλογή, το Return τοποθετεί εκεί το παράθυρο, το Backspace το βγάζει από τη ζώνη του και το Escape ακυρώνει."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pulsa estas teclas para elegir una zona para la ventana activa en la isla: las flechas mueven la selección, Retorno coloca allí la ventana, Retroceso la saca de su zona y Escape cancela."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vajuta neid klahve, et valida saarel aktiivsele aknale tsoon: nooleklahvid liigutavad valikut, Return paneb akna sinna, Backspace võtab selle tsoonist välja ja Escape tühistab."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "این کلیدها را فشار دهید تا در جزیره ناحیه‌ای برای پنجرهٔ فعال انتخاب کنید: کلیدهای جهت‌دار انتخاب را جابه‌جا می‌کنند، Return پنجره را آنجا می‌گذارد، Backspace آن را از ناحیه‌اش بیرون می‌آورد و Escape لغو می‌کند."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paina näitä näppäimiä valitaksesi saaressa alueen aktiiviselle ikkunalle: nuolinäppäimet siirtävät valintaa, Return sijoittaa ikkunan sinne, askelpalautin ottaa sen pois alueestaan ja Escape peruu."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pindutin ang mga key na ito para pumili ng zone para sa naka-focus na window sa isla: inililipat ng mga arrow key ang pinili, inilalagay ng Return ang window doon, inaalis ito ng Backspace sa zone nito, at kinakansela ng Escape."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appuyez sur ces touches pour choisir une zone pour la fenêtre active dans l'île : les flèches déplacent le choix, Retour y place la fenêtre, Suppr l'extrait de sa zone et Échap annule."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לחצו על המקשים האלה כדי לבחור באי אזור לחלון הפעיל: מקשי החצים מזיזים את הבחירה, Return מניח שם את החלון, Backspace מוציא אותו מהאזור שלו ו-Escape מבטל."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "द्वीप में सक्रिय विंडो के लिए ज़ोन चुनने हेतु इन कुंजियों को दबाएँ: ऐरो कुंजियाँ चयन को खिसकाती हैं, Return विंडो को वहाँ रखती है, Backspace उसे उसके ज़ोन से बाहर निकालती है और Escape रद्द करती है।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pritisnite ove tipke da biste u otoku odabrali zonu za aktivni prozor: strelice pomiču odabir, Return stavlja prozor tamo, Backspace ga vadi iz njegove zone, a Escape odustaje."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nyomd meg ezeket a billentyűket, hogy a szigeten zónát válassz az aktív ablaknak: a nyilak mozgatják a kijelölést, a Return oda helyezi az ablakot, a Backspace kiveszi a zónájából, az Escape megszakítja."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tekan tombol-tombol ini untuk memilih zona bagi jendela aktif di pulau: tombol panah menggeser pilihan, Return menaruh jendela di sana, Backspace mengeluarkannya dari zonanya, Escape membatalkan."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Premi questi tasti per scegliere nell'isola una zona per la finestra attiva: le frecce spostano la scelta, Invio vi colloca la finestra, Backspace la toglie dalla sua zona, Esc annulla."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これらのキーを押すと、アイランドでフォーカス中のウインドウのゾーンを選べます。矢印キーで選択を動かし、Return でウインドウをそこへ置き、Backspace でゾーンから外し、Escape で取り消します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 키를 누르면 아일랜드에서 활성 윈도우를 보낼 영역을 고를 수 있습니다. 화살표 키로 선택을 옮기고, Return으로 윈도우를 그곳에 두고, Backspace로 영역에서 빼내고, Escape로 취소합니다."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paspauskite šiuos klavišus, kad saloje pasirinktumėte zoną aktyviam langui: rodyklės perkelia pasirinkimą, Return deda langą ten, Backspace išima jį iš zonos, Escape atšaukia."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nospiediet šos taustiņus, lai salā izvēlētos zonu aktīvajam logam: bultiņas pārvieto izvēli, Return novieto logu tur, Backspace izņem to no zonas, Escape atceļ."
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बेटावर सक्रिय विंडोसाठी झोन निवडण्यासाठी या कळा दाबा: ॲरो कळा निवड हलवतात, Return विंडो तिथे ठेवते, Backspace ती तिच्या झोनमधून बाहेर काढते आणि Escape रद्द करते."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tekan kekunci ini untuk memilih zon bagi tetingkap aktif pada pulau: kekunci anak panah menggerakkan pilihan, Return meletakkan tetingkap di sana, Backspace mengeluarkannya dari zonnya, Escape membatalkan."
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trykk på disse tastene for å velge en sone til det aktive vinduet i øya: piltastene flytter valget, Retur plasserer vinduet der, Slett tar det ut av sonen sin, Esc avbryter."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Druk op deze toetsen om op het eiland een zone voor het actieve venster te kiezen: de pijltjestoetsen verplaatsen de keuze, Return zet het venster daar neer, Backspace haalt het uit zijn zone, Esc annuleert."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naciśnij te klawisze, aby wybrać na wyspie strefę dla aktywnego okna: strzałki przesuwają wybór, Return umieszcza tam okno, Backspace wyjmuje je z jego strefy, a Escape anuluje."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prima estas teclas para escolher uma zona para a janela ativa na ilha: as setas movem a escolha, Return coloca lá a janela, Retrocesso tira-a da sua zona e Escape cancela."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pressione estas teclas para escolher uma zona para a janela ativa na ilha: as setas movem a escolha, Return coloca a janela lá, Delete a tira da zona dela e Esc cancela."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apasă aceste taste pentru a alege în insulă o zonă pentru fereastra activă: săgețile mută alegerea, Return pune fereastra acolo, Backspace o scoate din zona ei, iar Escape anulează."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите эти клавиши, чтобы выбрать на острове зону для активного окна: стрелки перемещают выбор, Return помещает окно туда, Backspace убирает его из зоны, Escape отменяет."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stlačte tieto klávesy a vyberte na ostrove zónu pre aktívne okno: šípky posúvajú výber, Return tam okno umiestni, Backspace ho zo zóny vyberie, Escape akciu zruší."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pritisnite te tipke in na otoku izberite območje za dejavno okno: puščice premikajo izbiro, Return tja postavi okno, Backspace ga vzame iz njegovega območja, Escape prekliče."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Притисните ове тастере да бисте на острву изабрали зону за активни прозор: стрелице померају избор, Return ставља прозор тамо, Backspace га вади из његове зоне, а Escape отказује."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tryck på de här tangenterna för att välja en zon åt det aktiva fönstret i ön: piltangenterna flyttar valet, Retur placerar fönstret där, Backsteg tar ut det ur dess zon och Esc avbryter."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "தீவில் செயலில் உள்ள சாளரத்திற்கான மண்டலத்தைத் தேர்ந்தெடுக்க இந்த விசைகளை அழுத்தவும்: அம்புக்குறி விசைகள் தேர்வை நகர்த்தும், Return சாளரத்தை அங்கே வைக்கும், Backspace அதை அதன் மண்டலத்திலிருந்து வெளியே எடுக்கும், Escape ரத்து செய்யும்."
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ద్వీపంలో క్రియాశీల విండోకు జోన్‌ను ఎంచుకోవడానికి ఈ కీలను నొక్కండి: బాణం కీలు ఎంపికను కదిలిస్తాయి, Return విండోను అక్కడ ఉంచుతుంది, Backspace దాన్ని దాని జోన్ నుండి తీసివేస్తుంది, Escape రద్దు చేస్తుంది."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "กดปุ่มเหล่านี้เพื่อเลือกโซนให้หน้าต่างที่ใช้งานอยู่ในไอแลนด์: ปุ่มลูกศรเลื่อนตัวเลือก Return วางหน้าต่างไว้ที่นั่น Backspace นำหน้าต่างออกจากโซน และ Escape ยกเลิก"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Adada odaktaki pencere için bir bölge seçmek üzere bu tuşlara basın: yön tuşları seçimi taşır, Return pencereyi oraya yerleştirir, Backspace pencereyi bölgesinden çıkarır, Escape iptal eder."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Натисніть ці клавіші, щоб вибрати на острові зону для активного вікна: стрілки переміщують вибір, Return розміщує вікно там, Backspace забирає його із зони, Escape скасовує."
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جزیرے میں فعال ونڈو کے لیے زون چننے کے لیے یہ کیز دبائیں: ایرو کیز انتخاب کو آگے بڑھاتی ہیں، Return ونڈو کو وہاں رکھتی ہے، Backspace اسے اس کے زون سے نکال دیتی ہے اور Escape منسوخ کرتی ہے۔"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấn các phím này để chọn vùng cho cửa sổ đang hoạt động trong hòn đảo: phím mũi tên di chuyển lựa chọn, Return đặt cửa sổ vào đó, Backspace đưa nó ra khỏi vùng của nó, Escape hủy."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按下这些键,在岛中为当前窗口选择区域:方向键移动选择,Return 把窗口放到那里,Backspace 把它移出所在区域,Escape 取消。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按下這些鍵,在島中為目前視窗選擇區域:方向鍵移動選擇,Return 把視窗放到那裡,Backspace 把它移出所在區域,Escape 取消。"
-          }
-        }
-      }
-    },
     "Press these keys twice quickly to show a handle on each line between the zones. A line moves by its handle. Done or Escape ends it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -37922,287 +37360,6 @@
         }
       }
     },
-    "Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the island and the grid view." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "انقر بزر الماوس الأيمن على تخطيط لرؤية التطبيقات في مناطقه، أو تغيير ترتيبها، أو نقلها إلى منطقة أخرى، أو إخراجها. هذا لا ينطبق على التخطيط قيد الاستخدام: تُغيَّر تطبيقاته من الجزيرة وعرض الشبكة."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Щракнете с десния бутон върху оформление, за да видите приложенията в зоните му, да смените реда им, да ги преместите в друга зона или да ги премахнете. Не и за оформлението в употреба: приложенията му се променят от острова и от изгледа в мрежа."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "কোনো লেআউটে রাইট-ক্লিক করে তার জোনের অ্যাপগুলো দেখুন, ক্রম বদলান, অন্য জোনে সরান বা সরিয়ে দিন। ব্যবহারে থাকা লেআউটের জন্য নয়: তার অ্যাপ আইল্যান্ড ও গ্রিড ভিউ থেকে বদলাতে হয়।"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Feu clic amb el botó dret en una disposició per veure les aplicacions de les seves zones, canviar-ne l'ordre, moure-les a una altra zona o treure-les. No és per a la disposició en ús: les seves aplicacions es canvien a l'illa i a la vista de graella."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klikněte pravým tlačítkem na rozvržení, abyste viděli aplikace v jeho zónách, změnili jejich pořadí, přesunuli je do jiné zóny nebo je odebrali. Neplatí pro rozvržení, které se právě používá: jeho aplikace se mění na ostrově a v zobrazení mřížky."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Højreklik på et layout for at se apps i dets zoner, ændre deres rækkefølge, flytte dem til en anden zone eller fjerne dem. Ikke for det layout, der er i brug: dets apps ændres i øen og i gittervisningen."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klicke mit der rechten Maustaste auf ein Layout, um die Apps in seinen Zonen zu sehen, ihre Reihenfolge zu ändern, sie in eine andere Zone zu verschieben oder zu entfernen. Nicht für das Layout in Benutzung: seine Apps änderst du in der Insel und in der Rasteransicht."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Κάντε δεξί κλικ σε μια διάταξη για να δείτε τις εφαρμογές στις ζώνες της, να αλλάξετε τη σειρά τους, να τις μετακινήσετε σε άλλη ζώνη ή να τις αφαιρέσετε. Όχι για τη διάταξη που χρησιμοποιείται: οι εφαρμογές της αλλάζουν από το νησί και την προβολή πλέγματος."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Haz clic derecho en un diseño para ver las apps de sus zonas, cambiar su orden, moverlas a otra zona o quitarlas. No para el diseño en uso: sus apps se cambian en la isla y en la vista de cuadrícula."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paremklõpsake paigutusel, et näha selle tsoonide rakendusi, muuta nende järjekorda, liigutada need teise tsooni või eemaldada. Mitte kasutusel oleva paigutuse jaoks: selle rakendusi muudetakse saarel ja ruudustikuvaates."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "روی یک چیدمان راست‌کلیک کنید تا برنامه‌های منطقه‌هایش را ببینید، ترتیب آن‌ها را عوض کنید، به منطقهٔ دیگری ببرید یا بردارید. برای چیدمانی که در حال استفاده است نه: برنامه‌هایش از جزیره و نمای شبکه‌ای تغییر می‌کنند."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Napsauta asettelua hiiren kakkospainikkeella nähdäksesi sen vyöhykkeiden sovellukset, muuttaaksesi niiden järjestystä, siirtääksesi ne toiseen vyöhykkeeseen tai poistaaksesi ne. Ei käytössä olevalle asettelulle: sen sovelluksia muutetaan saarella ja ruudukkonäkymässä."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mag-right-click sa isang layout para makita ang mga app sa mga zone nito, baguhin ang pagkakasunod-sunod, ilipat sa ibang zone o alisin. Hindi para sa layout na ginagamit: ang mga app nito ay binabago sa island at sa grid view."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faites un clic droit sur une disposition pour voir les apps de ses zones, changer leur ordre, les déplacer dans une autre zone ou les retirer. Pas pour la disposition en cours d'utilisation : ses apps se modifient dans l'îlot et dans la vue en grille."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "לחצו לחיצה ימנית על פריסה כדי לראות את האפליקציות באזורים שלה, לשנות את הסדר שלהן, להעביר אותן לאזור אחר או להוציא אותן. לא עבור הפריסה שבשימוש: את האפליקציות שלה משנים באי ובתצוגת הרשת."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "किसी लेआउट पर राइट-क्लिक करके उसके ज़ोन के ऐप्स देखें, उनका क्रम बदलें, उन्हें दूसरे ज़ोन में ले जाएँ या हटाएँ। उपयोग में चल रहे लेआउट के लिए नहीं: उसके ऐप्स आइलैंड और ग्रिड व्यू में बदले जाते हैं।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Desnom tipkom miša kliknite raspored da vidite aplikacije u njegovim zonama, promijenite njihov redoslijed, premjestite ih u drugu zonu ili ih uklonite. Ne vrijedi za raspored koji je u upotrebi: njegove se aplikacije mijenjaju na otoku i u prikazu mreže."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kattintson jobb gombbal egy elrendezésre, hogy lássa a zónáiban lévő alkalmazásokat, módosítsa a sorrendjüket, áthelyezze őket másik zónába, vagy eltávolítsa őket. A használatban lévő elrendezésre nem érvényes: az alkalmazásait a szigeten és a rácsnézetben módosíthatja."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klik kanan pada tata letak untuk melihat app di zonanya, mengubah urutannya, memindahkannya ke zona lain, atau mengeluarkannya. Tidak untuk tata letak yang sedang digunakan: app-nya diubah di pulau dan tampilan kisi."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fai clic destro su un layout per vedere le app nelle sue zone, cambiarne l'ordine, spostarle in un'altra zona o rimuoverle. Non per il layout in uso: le sue app si cambiano nell'isola e nella vista a griglia."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "レイアウトを右クリックすると、そのゾーンにあるAppの確認、順番の変更、別のゾーンへの移動、取り除きができます。使用中のレイアウトでは使えません。そのAppはアイランドとグリッド表示で変更します。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "레이아웃을 마우스 오른쪽 버튼으로 클릭하면 해당 영역의 앱을 보고, 순서를 바꾸고, 다른 영역으로 옮기거나 제거할 수 있습니다. 사용 중인 레이아웃에서는 사용할 수 없습니다. 해당 앱은 아일랜드와 그리드 보기에서 변경합니다."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spustelėkite išdėstymą dešiniuoju pelės mygtuku, kad pamatytumėte jo zonų programas, pakeistumėte jų tvarką, perkeltumėte į kitą zoną arba pašalintumėte. Tai netaikoma naudojamam išdėstymui: jo programos keičiamos saloje ir tinklelio rodinyje."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ar peles labo pogu noklikšķiniet uz izkārtojuma, lai redzētu tā zonu lietotnes, mainītu to secību, pārvietotu uz citu zonu vai noņemtu. Tas neattiecas uz izmantoto izkārtojumu: tā lietotnes maina salā un režģa skatā."
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "एखाद्या लेआउटवर राईट-क्लिक करून त्याच्या झोनमधील अॅप्स पाहा, त्यांचा क्रम बदला, दुसऱ्या झोनमध्ये हलवा किंवा काढून टाका. वापरात असलेल्या लेआउटसाठी नाही: त्याचे अॅप्स आयलंड आणि ग्रिड व्ह्यूमध्ये बदलता येतात."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klik kanan pada reka letak untuk melihat apl dalam zonnya, menukar susunannya, mengalihkannya ke zon lain atau mengeluarkannya. Tidak untuk reka letak yang sedang digunakan: aplnya diubah di pulau dan paparan grid."
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Høyreklikk på en layout for å se appene i sonene, endre rekkefølgen, flytte dem til en annen sone eller fjerne dem. Ikke for layouten som er i bruk: appene endres i øya og rutenettvisningen."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Klik met de rechtermuisknop op een indeling om de apps in de zones te zien, de volgorde te wijzigen, ze naar een andere zone te verplaatsen of ze te verwijderen. Niet voor de indeling die in gebruik is: de apps ervan wijzig je in het eiland en de rasterweergave."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknij układ prawym przyciskiem myszy, aby zobaczyć aplikacje w jego strefach, zmienić ich kolejność, przenieść je do innej strefy lub usunąć. Nie dotyczy układu, który jest w użyciu: jego aplikacje zmienia się na wyspie i w widoku siatki."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clique com o botão direito num esquema para ver as apps das suas zonas, alterar a ordem, movê-las para outra zona ou retirá-las. Não para o esquema em uso: as suas apps alteram-se na ilha e na vista em grelha."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clique com o botão direito em um layout para ver os apps das suas zonas, mudar a ordem, movê-los para outra zona ou retirá-los. Não vale para o layout em uso: os apps dele são alterados na ilha e na visualização em grade."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Faceți clic dreapta pe un aspect pentru a vedea aplicațiile din zonele lui, a le schimba ordinea, a le muta în altă zonă sau a le scoate. Nu pentru aspectul în uz: aplicațiile lui se schimbă în insulă și în vizualizarea grilă."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нажмите правой кнопкой мыши на макет, чтобы увидеть приложения в его зонах, изменить их порядок, переместить в другую зону или убрать. Не для макета, который используется: его приложения меняются на острове и в режиме сетки."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kliknite pravým tlačidlom na rozloženie, aby ste videli aplikácie v jeho zónach, zmenili ich poradie, presunuli ich do inej zóny alebo ich odstránili. Neplatí pre rozloženie, ktoré sa používa: jeho aplikácie sa menia na ostrove a v zobrazení mriežky."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Z desnim klikom na razporeditev si oglejte aplikacije v njenih conah, spremenite njihovo zaporedje, jih premaknite v drugo cono ali odstranite. Ne velja za razporeditev, ki je v uporabi: njene aplikacije spremenite na otoku in v pogledu mreže."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Кликните десним тастером миша на распоред да видите апликације у његовим зонама, промените њихов редослед, преместите их у другу зону или их уклоните. Не важи за распоред који је у употреби: његове апликације се мењају на острву и у приказу мреже."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Högerklicka på en layout för att se apparna i dess zoner, ändra ordningen, flytta dem till en annan zon eller ta bort dem. Inte för layouten som används: dess appar ändras i ön och i rutnätsvyn."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ஒரு லேஅவுட்டில் வலது-கிளிக் செய்து அதன் மண்டலங்களிலுள்ள ஆப்ஸைப் பார்க்கலாம், வரிசையை மாற்றலாம், வேறு மண்டலத்துக்கு நகர்த்தலாம் அல்லது நீக்கலாம். பயன்பாட்டில் உள்ள லேஅவுட்டுக்கு இல்லை: அதன் ஆப்ஸ் தீவிலும் கிரிட் வியூவிலும் மாற்றப்படும்."
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "లేఅవుట్‌పై రైట్-క్లిక్ చేసి దాని జోన్‌లలోని యాప్‌లను చూడండి, క్రమాన్ని మార్చండి, మరొక జోన్‌కు తరలించండి లేదా తొలగించండి. వాడుకలో ఉన్న లేఅవుట్‌కు కాదు: దాని యాప్‌లను ఐలాండ్‌లో, గ్రిడ్ వ్యూలో మార్చవచ్చు."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "คลิกขวาที่เลย์เอาต์เพื่อดูแอปในโซนของเลย์เอาต์นั้น เปลี่ยนลำดับ ย้ายไปโซนอื่น หรือนำออก ใช้ไม่ได้กับเลย์เอาต์ที่กำลังใช้งาน: แอปของเลย์เอาต์นั้นเปลี่ยนได้ที่เกาะและมุมมองตาราง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bir düzenin bölgelerindeki uygulamaları görmek, sıralarını değiştirmek, başka bir bölgeye taşımak veya çıkarmak için düzene sağ tıklayın. Kullanımdaki düzen için geçerli değildir: onun uygulamaları adada ve ızgara görünümünde değiştirilir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Клацніть правою кнопкою миші макет, щоб побачити застосунки в його зонах, змінити їхній порядок, перемістити в іншу зону або прибрати. Не для макета, що використовується: його застосунки змінюють на острові та в режимі сітки."
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "کسی لے آؤٹ پر رائٹ کلک کر کے اس کے زونز کی ایپس دیکھیں، ان کی ترتیب بدلیں، انہیں دوسرے زون میں منتقل کریں یا ہٹا دیں۔ زیرِ استعمال لے آؤٹ کے لیے نہیں: اس کی ایپس جزیرے اور گرڈ ویو میں بدلی جاتی ہیں۔"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nhấp chuột phải vào một bố cục để xem các ứng dụng trong vùng của nó, đổi thứ tự, chuyển sang vùng khác hoặc gỡ ra. Không áp dụng cho bố cục đang dùng: ứng dụng của nó được đổi trong đảo và chế độ lưới."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "右键点按布局，可查看其区域中的App、更改顺序、移到其他区域或移除。正在使用的布局除外：其App在灵动岛和网格视图中更改。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "對版面配置按一下滑鼠右鍵，即可檢視其區域中的 App、更改順序、移到其他區域或移除。使用中的版面配置除外：其 App 在島嶼與格狀檢視中更改。"
-          }
-        }
-      }
-    },
     "Rows" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -42414,568 +41571,6 @@
         }
       }
     },
-    "Send window to zone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إرسال النافذة إلى منطقة"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изпращане на прозореца в зона"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইন্ডো জোনে পাঠান"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envia la finestra a una zona"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odeslat okno do zóny"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send vindue til zone"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster an Zone senden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αποστολή παραθύρου σε ζώνη"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar ventana a zona"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Saada aken tsooni"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ارسال پنجره به ناحیه"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lähetä ikkuna alueelle"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ipadala ang window sa zone"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer la fenêtre dans une zone"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שלח חלון לאזור"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विंडो को ज़ोन में भेजें"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pošalji prozor u zonu"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ablak küldése zónába"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kirim jendela ke zona"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Invia finestra a una zona"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウインドウをゾーンへ送る"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "윈도우를 영역으로 보내기"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siųsti langą į zoną"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sūtīt logu uz zonu"
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विंडो झोनमध्ये पाठवा"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hantar tetingkap ke zon"
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send vindu til sone"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Venster naar zone sturen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wyślij okno do strefy"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar janela para zona"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar janela para zona"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trimite fereastra într-o zonă"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправить окно в зону"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odoslať okno do zóny"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pošlji okno v območje"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пошаљи прозор у зону"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skicka fönster till zon"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "சாளரத்தை மண்டலத்திற்கு அனுப்பு"
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "విండోను జోన్‌కు పంపండి"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ส่งหน้าต่างไปยังโซน"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pencereyi bölgeye gönder"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Надіслати вікно в зону"
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ونڈو کو زون میں بھیجیں"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gửi cửa sổ đến vùng"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将窗口发送到区域"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將視窗傳送到區域"
-          }
-        }
-      }
-    },
-    "Sending a window to a zone" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "إرسال نافذة إلى منطقة"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изпращане на прозорец в зона"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইন্ডো একটি জোনে পাঠানো"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar una finestra a una zona"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odeslání okna do zóny"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send et vindue til en zone"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fenster an eine Zone senden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Αποστολή παραθύρου σε ζώνη"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar una ventana a una zona"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Akna saatmine tsooni"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ارسال پنجره به یک ناحیه"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ikkunan lähettäminen alueelle"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Magpadala ng window sa isang zone"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Envoyer une fenêtre dans une zone"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שליחת חלון לאזור"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विंडो को ज़ोन में भेजना"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Slanje prozora u zonu"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ablak küldése zónába"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mengirim jendela ke zona"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inviare una finestra a una zona"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウインドウをゾーンへ送る"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "윈도우를 영역으로 보내기"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lango siuntimas į zoną"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loga sūtīšana uz zonu"
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विंडो झोनमध्ये पाठवणे"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Menghantar tetingkap ke zon"
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sende et vindu til en sone"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Een venster naar een zone sturen"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wysyłanie okna do strefy"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar uma janela para uma zona"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enviar uma janela para uma zona"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trimiterea unei ferestre într-o zonă"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Отправка окна в зону"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Odoslanie okna do zóny"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pošiljanje okna v območje"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Слање прозора у зону"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skicka ett fönster till en zon"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "சாளரத்தை மண்டலத்திற்கு அனுப்புதல்"
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "విండోను జోన్‌కు పంపడం"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ส่งหน้าต่างไปยังโซน"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pencereyi bir bölgeye gönderme"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Надсилання вікна в зону"
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ونڈو کو زون میں بھیجنا"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gửi cửa sổ đến một vùng"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将窗口发送到区域"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將視窗傳送到區域"
-          }
-        }
-      }
-    },
     "Settings" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -43815,287 +42410,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "快速鍵"
-          }
-        }
-      }
-    },
-    "Show PaneFlip as an island at the middle of the menu bar. When off, a click on the menu bar icon opens the island below it." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اعرض PaneFlip كجزيرة في منتصف شريط القوائم. عند الإيقاف، يفتح النقر على أيقونة شريط القوائم الجزيرة أسفلها."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показвайте PaneFlip като остров в средата на лентата с менюта. Когато е изключено, щракване върху иконата в лентата с менюта отваря острова под нея."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip-কে মেনু বারের মাঝখানে দ্বীপ হিসেবে দেখান। বন্ধ থাকলে মেনু বার আইকনে ক্লিক করলে তার নিচে দ্বীপ খোলে।"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra PaneFlip com una illa al mig de la barra de menús. Si està desactivat, en fer clic a la icona de la barra de menús s'obre l'illa a sota."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazujte PaneFlip jako ostrůvek uprostřed řádku nabídek. Když je vypnuto, kliknutí na ikonu v řádku nabídek otevře ostrůvek pod ní."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vis PaneFlip som en ø midt i menulinjen. Når det er slået fra, åbner et klik på ikonet i menulinjen øen under det."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zeige PaneFlip als Insel in der Mitte der Menüleiste. Ist die Option aus, öffnet ein Klick auf das Symbol in der Menüleiste die Insel darunter."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Εμφανίστε το PaneFlip ως νησί στη μέση της γραμμής μενού. Όταν είναι απενεργοποιημένο, ένα κλικ στο εικονίδιο της γραμμής μενού ανοίγει το νησί από κάτω."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Muestra PaneFlip como una isla en el centro de la barra de menús. Si está desactivado, al hacer clic en el icono de la barra de menús se abre la isla debajo."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kuva PaneFlip saarena menüüriba keskel. Väljalülitatuna avab klõps menüüriba ikoonil saare selle all."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip را به‌صورت جزیره در وسط نوار منو نمایش دهید. وقتی خاموش باشد، کلیک روی نماد نوار منو جزیره را زیر آن باز می‌کند."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Näytä PaneFlip saarena valikkorivin keskellä. Kun asetus on pois päältä, valikkorivin kuvakkeen napsautus avaa saaren sen alle."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ipakita ang PaneFlip bilang isla sa gitna ng menu bar. Kapag naka-off, bubuksan ng pag-click sa icon ng menu bar ang isla sa ilalim nito."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affichez PaneFlip sous forme d'îlot au milieu de la barre des menus. Désactivé, un clic sur l'icône de la barre des menus ouvre l'îlot en dessous."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "הציגו את PaneFlip כאי באמצע שורת התפריטים. כשהאפשרות כבויה, לחיצה על הסמל בשורת התפריטים פותחת את האי מתחתיו."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip को मेन्यू बार के बीच में द्वीप के रूप में दिखाएँ। बंद होने पर मेन्यू बार आइकन पर क्लिक करने से द्वीप उसके नीचे खुलता है।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prikaži PaneFlip kao otok na sredini trake izbornika. Kad je isključeno, klik na ikonu u traci izbornika otvara otok ispod nje."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jelenítsd meg a PaneFlipet szigetként a menüsor közepén. Kikapcsolva a menüsor ikonjára kattintva a sziget alatta nyílik meg."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tampilkan PaneFlip sebagai pulau di tengah bilah menu. Jika mati, mengeklik ikon bilah menu akan membuka pulau di bawahnya."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostra PaneFlip come un'isola al centro della barra dei menu. Se disattivato, un clic sull'icona della barra dei menu apre l'isola sotto di essa."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlipをメニューバーの中央にアイランドとして表示します。オフのときは、メニューバーのアイコンをクリックすると、その下にアイランドが開きます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip을 메뉴 막대 가운데에 아일랜드로 표시합니다. 끄면 메뉴 막대 아이콘을 클릭할 때 그 아래에 아일랜드가 열립니다."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rodykite PaneFlip kaip salą meniu juostos viduryje. Kai išjungta, spustelėjus meniu juostos piktogramą, po ja atsidaro sala."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rādiet PaneFlip kā salu izvēlņu joslas vidū. Ja izslēgts, noklikšķinot uz izvēlņu joslas ikonas, zem tās atveras sala."
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip मेनू बारच्या मध्यभागी बेट म्हणून दाखवा. बंद असताना मेनू बार आयकॉनवर क्लिक केल्यास त्याखाली बेट उघडते."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paparkan PaneFlip sebagai pulau di tengah bar menu. Apabila dimatikan, mengklik ikon bar menu membuka pulau di bawahnya."
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vis PaneFlip som en øy midt i menylinjen. Når det er slått av, åpner et klikk på ikonet i menylinjen øya under det."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toon PaneFlip als eiland midden in de menubalk. Als dit uit staat, opent een klik op het symbool in de menubalk het eiland eronder."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pokazuj PaneFlip jako wyspę pośrodku paska menu. Gdy wyłączone, kliknięcie ikony na pasku menu otwiera wyspę pod nią."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostre o PaneFlip como uma ilha no meio da barra de menus. Se estiver desativado, clicar no ícone da barra de menus abre a ilha por baixo."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mostre o PaneFlip como uma ilha no meio da barra de menus. Se estiver desativado, clicar no ícone da barra de menus abre a ilha logo abaixo."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afișați PaneFlip ca insulă în mijlocul barei de meniu. Dezactivat, un clic pe pictograma din bara de meniu deschide insula sub ea."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показывать PaneFlip в виде острова посередине строки меню. Если выключено, щелчок по значку в строке меню открывает остров под ним."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zobrazujte PaneFlip ako ostrov uprostred panela s ponukami. Keď je vypnuté, kliknutie na ikonu v paneli s ponukami otvorí ostrov pod ňou."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prikažite PaneFlip kot otok na sredini menijske vrstice. Ko je izklopljeno, klik na ikono v menijski vrstici odpre otok pod njo."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Прикажите PaneFlip као острво на средини траке менија. Када је искључено, клик на икону у траци менија отвара острво испод ње."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Visa PaneFlip som en ö mitt i menyraden. När det är avstängt öppnar ett klick på ikonen i menyraden ön under den."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "மெனு பட்டியின் நடுவில் PaneFlip-ஐ தீவாகக் காட்டவும். அணைத்திருந்தால், மெனு பட்டி ஐகானைக் கிளிக் செய்தால் அதன் கீழே தீவு திறக்கும்."
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "మెనూ బార్ మధ్యలో PaneFlip ను ద్వీపంగా చూపించండి. ఆఫ్‌లో ఉంటే, మెనూ బార్ ఐకాన్‌పై క్లిక్ చేస్తే దాని కింద ద్వీపం తెరుచుకుంటుంది."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แสดง PaneFlip เป็นเกาะตรงกลางแถบเมนู เมื่อปิด การคลิกไอคอนบนแถบเมนูจะเปิดเกาะไว้ใต้ไอคอนนั้น"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip'i menü çubuğunun ortasında ada olarak gösterin. Kapalıyken menü çubuğundaki simgeye tıklamak adayı simgenin altında açar."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показувати PaneFlip як острів посередині рядка меню. Якщо вимкнено, клацання значка в рядку меню відкриває острів під ним."
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PaneFlip کو مینو بار کے بیچ میں جزیرے کے طور پر دکھائیں۔ بند ہونے پر مینو بار آئیکن پر کلک کرنے سے اس کے نیچے جزیرہ کھلتا ہے۔"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hiển thị PaneFlip dưới dạng đảo ở giữa thanh menu. Khi tắt, nhấp vào biểu tượng trên thanh menu sẽ mở đảo bên dưới nó."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在菜单栏中间将 PaneFlip 显示为岛。关闭后，点按菜单栏图标会在其下方打开岛。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在選單列中間將 PaneFlip 顯示為島。關閉後，點按選單列圖像會在其下方開啟島。"
           }
         }
       }
@@ -47188,287 +45502,6 @@
         }
       }
     },
-    "Switch to grid view" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التبديل إلى عرض الشبكة"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Превключване към изглед на мрежа"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "গ্রিড ভিউতে যান"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Canvia a la vista de quadrícula"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Přepnout na zobrazení mřížky"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skift til gittervisning"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zur Rasteransicht wechseln"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Μετάβαση σε προβολή πλέγματος"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambiar a la vista de cuadrícula"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lülitu ruudustikuvaatele"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "رفتن به نمای شبکه‌ای"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vaihda ruudukkonäkymään"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lumipat sa grid view"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passer à la vue en grille"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "מעבר לתצוגת רשת"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ग्रिड दृश्य पर जाएँ"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prebaci na prikaz rešetke"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Váltás rácsnézetre"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beralih ke tampilan kisi"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Passa alla vista a griglia"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "グリッド表示に切り替え"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "격자 보기로 전환"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Perjungti į tinklelio rodinį"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pārslēgt uz režģa skatu"
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ग्रिड दृश्यावर जा"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tukar ke paparan grid"
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bytt til rutenettvisning"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naar rasterweergave"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przełącz na widok siatki"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mudar para a vista em grelha"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mudar para a visualização em grade"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comută la vizualizarea grilă"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейти к виду сетки"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prepnúť na zobrazenie mriežky"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preklopi na mrežni pogled"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пређи на приказ мреже"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Växla till rutnätsvy"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "கட்டக் காட்சிக்கு மாறு"
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "గ్రిడ్ వీక్షణకు మారండి"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "สลับไปยังมุมมองตาราง"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Izgara görünümüne geç"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Перейти до вигляду сітки"
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "گرڈ ویو پر جائیں"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chuyển sang chế độ xem lưới"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切换到网格视图"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "切換到格狀顯示"
-          }
-        }
-      }
-    },
     "System Integrity Protection" : {
       "localizations" : {
         "ar" : {
@@ -48307,287 +46340,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tab"
-          }
-        }
-      }
-    },
-    "The apps placed in the zones of this layout, in the order the island shows them. Drag an app by its handle to change the order, or move it to another zone." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "التطبيقات الموضوعة في مناطق هذا التخطيط، بالترتيب الذي تعرضه الجزيرة. اسحب تطبيقًا من مقبضه لتغيير الترتيب، أو انقله إلى منطقة أخرى."
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приложенията в зоните на това оформление, в реда, в който ги показва островът. Плъзнете приложение за дръжката, за да смените реда, или го преместете в друга зона."
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "এই লেআউটের জোনে রাখা অ্যাপগুলি, আইল্যান্ড যে ক্রমে দেখায় সেই ক্রমে। ক্রম বদলাতে একটি অ্যাপকে হ্যান্ডেল ধরে টানুন, অথবা অন্য জোনে সরান।"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les aplicacions col·locades a les zones d'aquesta disposició, en l'ordre en què les mostra l'illa. Arrossega una aplicació per la nansa per canviar l'ordre, o mou-la a una altra zona."
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikace umístěné v zónách tohoto rozvržení v pořadí, v jakém je zobrazuje ostrov. Přetažením aplikace za úchyt změníte pořadí, nebo ji přesuňte do jiné zóny."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apps placeret i zonerne i dette layout, i den rækkefølge øen viser dem. Træk en app i dens håndtag for at ændre rækkefølgen, eller flyt den til en anden zone."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Apps in den Zonen dieses Layouts, in der Reihenfolge, in der die Insel sie zeigt. Ziehe eine App am Griff, um die Reihenfolge zu ändern, oder verschiebe sie in eine andere Zone."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Οι εφαρμογές στις ζώνες αυτής της διάταξης, με τη σειρά που τις εμφανίζει το νησί. Σύρετε μια εφαρμογή από τη λαβή για να αλλάξετε τη σειρά ή μετακινήστε την σε άλλη ζώνη."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Las apps colocadas en las zonas de este diseño, en el orden en que las muestra la isla. Arrastra una app por su asa para cambiar el orden, o muévela a otra zona."
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Selle paigutuse tsoonidesse paigutatud rakendused selles järjekorras, milles saar neid näitab. Järjekorra muutmiseks lohista rakendust käepidemest või liiguta see teise tsooni."
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "برنامه‌های قرار گرفته در ناحیه‌های این چیدمان، به ترتیبی که جزیره نشان می‌دهد. برای تغییر ترتیب، برنامه را از دستگیره بکشید یا به ناحیه‌ای دیگر ببرید."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tämän asettelun alueille sijoitetut sovellukset siinä järjestyksessä, jossa saari ne näyttää. Muuta järjestystä vetämällä sovellusta kahvasta tai siirrä se toiselle alueelle."
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ang mga app na nakalagay sa mga zone ng layout na ito, ayon sa pagkakasunod na ipinapakita ng island. I-drag ang app sa hawakan nito para baguhin ang pagkakasunod, o ilipat ito sa ibang zone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les apps placées dans les zones de cette disposition, dans l'ordre où l'îlot les montre. Faites glisser une app par sa poignée pour changer l'ordre, ou déplacez-la vers une autre zone."
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "האפליקציות שהוצבו באזורי הפריסה הזו, לפי הסדר שבו האי מציג אותן. גררו אפליקציה בידית כדי לשנות את הסדר, או העבירו אותה לאזור אחר."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इस लेआउट के ज़ोन में रखे गए ऐप, उसी क्रम में जिसमें आइलैंड उन्हें दिखाता है। क्रम बदलने के लिए किसी ऐप को हैंडल से खींचें, या उसे दूसरे ज़ोन में ले जाएँ।"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacije smještene u zonama ovog rasporeda, redoslijedom kojim ih prikazuje otok. Povucite aplikaciju za ručku kako biste promijenili redoslijed ili je premjestite u drugu zonu."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az elrendezés zónáiba helyezett alkalmazások abban a sorrendben, ahogy a sziget mutatja őket. A sorrend módosításához húzza az alkalmazást a fogantyújánál fogva, vagy helyezze át másik zónába."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikasi yang ditempatkan di zona tata letak ini, sesuai urutan yang ditampilkan pulau. Seret aplikasi pada gagangnya untuk mengubah urutan, atau pindahkan ke zona lain."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le app collocate nelle zone di questo layout, nell'ordine in cui le mostra l'isola. Trascina un'app dalla maniglia per cambiare l'ordine, oppure spostala in un'altra zona."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このレイアウトのゾーンに置かれたアプリを、アイランドが表示する順に並べています。ハンドルをドラッグして順番を変えるか、別のゾーンへ移動できます。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "이 레이아웃의 영역에 배치된 앱이 아일랜드에 표시되는 순서로 나열됩니다. 핸들을 끌어 순서를 바꾸거나 다른 영역으로 옮기세요."
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Šio išdėstymo zonose esančios programos tokia tvarka, kokia jas rodo sala. Vilkite programą už rankenėlės, kad pakeistumėte tvarką, arba perkelkite ją į kitą zoną."
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Šī izkārtojuma zonās novietotās lietotnes tādā secībā, kādā tās rāda sala. Velciet lietotni aiz roktura, lai mainītu secību, vai pārvietojiet to uz citu zonu."
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "या लेआउटच्या झोनमध्ये ठेवलेले अ‍ॅप्स, आयलंड ज्या क्रमाने दाखवतो त्या क्रमाने. क्रम बदलण्यासाठी अ‍ॅप हँडलने ओढा, किंवा दुसऱ्या झोनमध्ये हलवा."
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikasi yang diletakkan dalam zon reka letak ini, mengikut susunan yang dipaparkan oleh pulau. Seret aplikasi pada pemegangnya untuk menukar susunan, atau alihkannya ke zon lain."
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appene som er plassert i sonene i dette oppsettet, i den rekkefølgen øya viser dem. Dra en app i håndtaket for å endre rekkefølgen, eller flytt den til en annen sone."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De apps in de zones van deze indeling, in de volgorde waarin het eiland ze toont. Sleep een app aan de greep om de volgorde te wijzigen, of verplaats hem naar een andere zone."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacje umieszczone w strefach tego układu, w kolejności, w jakiej pokazuje je wyspa. Przeciągnij aplikację za uchwyt, aby zmienić kolejność, lub przenieś ją do innej strefy."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As apps colocadas nas zonas deste esquema, pela ordem em que a ilha as mostra. Arraste uma app pela pega para mudar a ordem ou mova-a para outra zona."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os apps colocados nas zonas deste layout, na ordem em que a ilha os mostra. Arraste um app pela alça para mudar a ordem ou mova-o para outra zona."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplicațiile plasate în zonele acestei dispuneri, în ordinea în care le arată insula. Trageți o aplicație de mâner pentru a schimba ordinea sau mutați-o în altă zonă."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Приложения, размещённые в зонах этой раскладки, в том порядке, в котором их показывает остров. Перетащите приложение за ручку, чтобы изменить порядок, или переместите его в другую зону."
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikácie umiestnené v zónach tohto rozloženia v poradí, v akom ich zobrazuje ostrov. Potiahnutím aplikácie za úchyt zmeníte poradie alebo ju presuňte do inej zóny."
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aplikacije, nameščene v conah te razporeditve, v vrstnem redu, v katerem jih prikazuje otok. Povlecite aplikacijo za ročaj, da spremenite vrstni red, ali jo premaknite v drugo cono."
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Апликације постављене у зонама овог распореда, редоследом којим их приказује острво. Превуците апликацију за ручицу да промените редослед или је преместите у другу зону."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apparna som är placerade i zonerna i den här layouten, i den ordning ön visar dem. Dra en app i handtaget för att ändra ordningen, eller flytta den till en annan zon."
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "இந்த லேஅவுட்டின் மண்டலங்களில் வைக்கப்பட்ட பயன்பாடுகள், தீவு காட்டும் வரிசையில். வரிசையை மாற்ற பயன்பாட்டை கைப்பிடியில் இழுக்கவும், அல்லது வேறு மண்டலத்திற்கு நகர்த்தவும்."
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ఈ లేఅవుట్ జోన్లలో ఉంచిన యాప్‌లు, ఐలాండ్ చూపే క్రమంలో. క్రమాన్ని మార్చడానికి యాప్‌ను హ్యాండిల్‌తో లాగండి, లేదా మరో జోన్‌కు తరలించండి."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แอปที่วางไว้ในโซนของเลย์เอาต์นี้ ตามลำดับที่ไอส์แลนด์แสดง ลากแอปที่ที่จับเพื่อเปลี่ยนลำดับ หรือย้ายไปยังโซนอื่น"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bu düzenin bölgelerine yerleştirilmiş uygulamalar, adanın gösterdiği sırayla. Sırayı değiştirmek için bir uygulamayı tutamacından sürükleyin ya da başka bir bölgeye taşıyın."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Застосунки, розміщені в зонах цієї розкладки, у порядку, в якому їх показує острів. Перетягніть застосунок за ручку, щоб змінити порядок, або перемістіть його в іншу зону."
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اس لے آؤٹ کے زونز میں رکھی گئی ایپس، اسی ترتیب میں جس میں آئی لینڈ انہیں دکھاتا ہے۔ ترتیب بدلنے کے لیے ایپ کو ہینڈل سے کھینچیں، یا اسے دوسرے زون میں منتقل کریں۔"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Các ứng dụng được đặt trong vùng của bố cục này, theo thứ tự đảo hiển thị. Kéo ứng dụng bằng tay nắm để đổi thứ tự, hoặc chuyển nó sang vùng khác."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放置在此布局各区域中的应用，按岛显示的顺序排列。拖动手柄可更改顺序，也可将应用移到其他区域。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "放置在此版面各區域中的 App，依島嶼顯示的順序排列。拖曳握把可變更順序，也可將 App 移到其他區域。"
           }
         }
       }
@@ -54774,287 +52526,6 @@
         }
       }
     },
-    "Use as an island" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استخدام كجزيرة"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Използване като остров"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "দ্বীপ হিসেবে ব্যবহার করুন"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilitza com a illa"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Používat jako ostrůvek"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Brug som ø"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als Insel verwenden"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Χρήση ως νησί"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar como isla"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kasuta saarena"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "استفاده به‌صورت جزیره"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Käytä saarena"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gamitin bilang isla"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utiliser comme îlot"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "שימוש כאי"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "द्वीप के रूप में उपयोग करें"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Koristi kao otok"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Használat szigetként"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gunakan sebagai pulau"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa come isola"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アイランドとして使う"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "아일랜드로 사용"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Naudoti kaip salą"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Izmantot kā salu"
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बेट म्हणून वापरा"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gunakan sebagai pulau"
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bruk som øy"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gebruiken als eiland"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Używaj jako wyspy"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar como ilha"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usar como ilha"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Folosiți ca insulă"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Использовать как остров"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Používať ako ostrov"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uporabi kot otok"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Користи као острво"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Använd som ö"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "தீவாகப் பயன்படுத்து"
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ద్వీపంగా ఉపయోగించండి"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ใช้เป็นเกาะ"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ada olarak kullan"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Використовувати як острів"
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "جزیرے کے طور پر استعمال کریں"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dùng như một đảo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用作岛"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用作島"
-          }
-        }
-      }
-    },
     "Use Caps Lock as a modifier key" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -56175,287 +53646,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在等待你在「系統設定」▸「一般」▸「登入項目」中核准。"
-          }
-        }
-      }
-    },
-    "Window placement shortcut is active" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "اختصار وضع النافذة في منطقة مفعّل"
-          }
-        },
-        "bg" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Клавишната комбинация за поставяне на прозорец в зона е активна"
-          }
-        },
-        "bn" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "উইন্ডো জোনে রাখার শর্টকাট সক্রিয়"
-          }
-        },
-        "ca" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La drecera per col·locar la finestra en una zona està activa"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zkratka pro umístění okna do zóny je aktivní"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Genvejen til at placere vinduet i en zone er aktiv"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kurzbefehl zum Platzieren des Fensters in einer Zone ist aktiv"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Η συντόμευση τοποθέτησης παραθύρου σε ζώνη είναι ενεργή"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El atajo para colocar la ventana en una zona está activo"
-          }
-        },
-        "et" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Akna tsooni paigutamise kiirklahv on aktiivne"
-          }
-        },
-        "fa" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "میان‌بر قرار دادن پنجره در ناحیه فعال است"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ikkunan sijoittaminen alueelle -pikanäppäin on käytössä"
-          }
-        },
-        "fil" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktibo ang shortcut sa paglalagay ng window sa zone"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le raccourci pour placer la fenêtre dans une zone est actif"
-          }
-        },
-        "he" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "קיצור הדרך למיקום חלון באזור פעיל"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विंडो को ज़ोन में रखने का शॉर्टकट सक्रिय है"
-          }
-        },
-        "hr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prečac za smještanje prozora u zonu je aktivan"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Az ablak zónába helyezésének billentyűparancsa aktív"
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pintasan untuk menempatkan jendela di zona aktif"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La scorciatoia per collocare la finestra in una zona è attiva"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウインドウをゾーンに配置するショートカットが有効です"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "윈도우를 영역에 배치하는 단축키가 켜져 있습니다"
-          }
-        },
-        "lt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lango talpinimo į zoną spartusis klavišas aktyvus"
-          }
-        },
-        "lv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Loga novietošanas zonā īsinājumtaustiņš ir aktīvs"
-          }
-        },
-        "mr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विंडो झोनमध्ये ठेवण्याचा शॉर्टकट सक्रिय आहे"
-          }
-        },
-        "ms" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pintasan untuk meletakkan tetingkap dalam zon aktif"
-          }
-        },
-        "nb-NO" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hurtigtasten for å plassere vinduet i en sone er aktiv"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De sneltoets om het venster in een zone te plaatsen is actief"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skrót do umieszczania okna w strefie jest aktywny"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O atalho para colocar a janela numa zona está ativo"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O atalho para colocar a janela em uma zona está ativo"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Comanda rapidă pentru plasarea ferestrei într-o zonă este activă"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сочетание для размещения окна в зоне активно"
-          }
-        },
-        "sk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Skratka na umiestnenie okna do zóny je aktívna"
-          }
-        },
-        "sl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bližnjica za umestitev okna v območje je aktivna"
-          }
-        },
-        "sr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пречица за смештање прозора у зону је активна"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kortkommandot för att placera fönstret i en zon är aktivt"
-          }
-        },
-        "ta" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "சாளரத்தை மண்டலத்தில் வைக்கும் குறுக்குவழி செயலில் உள்ளது"
-          }
-        },
-        "te" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "విండోను జోన్‌లో ఉంచే షార్ట్‌కట్ క్రియాశీలంగా ఉంది"
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แป้นพิมพ์ลัดสำหรับวางหน้าต่างในโซนเปิดใช้งานอยู่"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pencereyi bölgeye yerleştirme kısayolu etkin"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Скорочення для розміщення вікна в зоні активне"
-          }
-        },
-        "ur-PK" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ونڈو کو زون میں رکھنے کا شارٹ کٹ فعال ہے"
-          }
-        },
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phím tắt đặt cửa sổ vào vùng đang bật"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将窗口放入区域的快捷键已启用"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "將視窗放入區域的快速鍵已啟用"
           }
         }
       }
@@ -61233,6 +58423,568 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dock 中取得焦點的區域上方的條帶，以 App 的顏色顯示。可見區域會保留它們的條帶。"
+          }
+        }
+      }
+    },
+    "Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view." : {
+      "extractionState" : "extracted",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "انقر بزر الماوس الأيمن على تخطيط لرؤية التطبيقات في مناطقه، أو تغيير ترتيبها، أو نقلها إلى منطقة أخرى، أو إخراجها. هذا لا ينطبق على التخطيط قيد الاستخدام: تُغيَّر تطبيقاته من Dock وعرض الشبكة."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Щракнете с десния бутон върху оформление, за да видите приложенията в зоните му, да смените реда им, да ги преместите в друга зона или да ги премахнете. Не и за оформлението в употреба: приложенията му се променят от Dock и от изгледа в мрежа."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "কোনো লেআউটে রাইট-ক্লিক করে তার জোনের অ্যাপগুলো দেখুন, ক্রম বদলান, অন্য জোনে সরান বা সরিয়ে দিন। ব্যবহারে থাকা লেআউটের জন্য নয়: তার অ্যাপ Dock ও গ্রিড ভিউ থেকে বদলাতে হয়।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feu clic amb el botó dret en una disposició per veure les aplicacions de les seves zones, canviar-ne l'ordre, moure-les a una altra zona o treure-les. No és per a la disposició en ús: les seves aplicacions es canvien al Dock i a la vista de graella."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klikněte pravým tlačítkem na rozvržení, abyste viděli aplikace v jeho zónách, změnili jejich pořadí, přesunuli je do jiné zóny nebo je odebrali. Neplatí pro rozvržení, které se právě používá: jeho aplikace se mění v Docku a v zobrazení mřížky."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Højreklik på et layout for at se apps i dets zoner, ændre deres rækkefølge, flytte dem til en anden zone eller fjerne dem. Ikke for det layout, der er i brug: dets apps ændres i Dock og i gittervisningen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke mit der rechten Maustaste auf ein Layout, um die Apps in seinen Zonen zu sehen, ihre Reihenfolge zu ändern, sie in eine andere Zone zu verschieben oder zu entfernen. Nicht für das Layout in Benutzung: seine Apps änderst du im Dock und in der Rasteransicht."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κάντε δεξί κλικ σε μια διάταξη για να δείτε τις εφαρμογές στις ζώνες της, να αλλάξετε τη σειρά τους, να τις μετακινήσετε σε άλλη ζώνη ή να τις αφαιρέσετε. Όχι για τη διάταξη που χρησιμοποιείται: οι εφαρμογές της αλλάζουν από το Dock και την προβολή πλέγματος."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haz clic derecho en un diseño para ver las apps de sus zonas, cambiar su orden, moverlas a otra zona o quitarlas. No para el diseño en uso: sus apps se cambian en el Dock y en la vista de cuadrícula."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paremklõpsake paigutusel, et näha selle tsoonide rakendusi, muuta nende järjekorda, liigutada need teise tsooni või eemaldada. Mitte kasutusel oleva paigutuse jaoks: selle rakendusi muudetakse Dockis ja ruudustikuvaates."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "روی یک چیدمان راست‌کلیک کنید تا برنامه‌های منطقه‌هایش را ببینید، ترتیب آن‌ها را عوض کنید، به منطقهٔ دیگری ببرید یا بردارید. برای چیدمانی که در حال استفاده است نه: برنامه‌هایش از Dock و نمای شبکه‌ای تغییر می‌کنند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Napsauta asettelua hiiren kakkospainikkeella nähdäksesi sen vyöhykkeiden sovellukset, muuttaaksesi niiden järjestystä, siirtääksesi ne toiseen vyöhykkeeseen tai poistaaksesi ne. Ei käytössä olevalle asettelulle: sen sovelluksia muutetaan Dockissa ja ruudukkonäkymässä."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mag-right-click sa isang layout para makita ang mga app sa mga zone nito, baguhin ang pagkakasunod-sunod, ilipat sa ibang zone o alisin. Hindi para sa layout na ginagamit: ang mga app nito ay binabago sa Dock at sa grid view."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites un clic droit sur une disposition pour voir les apps de ses zones, changer leur ordre, les déplacer dans une autre zone ou les retirer. Pas pour la disposition en cours d'utilisation : ses apps se modifient dans le Dock et dans la vue en grille."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לחצו לחיצה ימנית על פריסה כדי לראות את האפליקציות באזורים שלה, לשנות את הסדר שלהן, להעביר אותן לאזור אחר או להוציא אותן. לא עבור הפריסה שבשימוש: את האפליקציות שלה משנים ב-Dock ובתצוגת הרשת."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "किसी लेआउट पर राइट-क्लिक करके उसके ज़ोन के ऐप्स देखें, उनका क्रम बदलें, उन्हें दूसरे ज़ोन में ले जाएँ या हटाएँ। उपयोग में चल रहे लेआउट के लिए नहीं: उसके ऐप्स Dock और ग्रिड व्यू में बदले जाते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desnom tipkom miša kliknite raspored da vidite aplikacije u njegovim zonama, promijenite njihov redoslijed, premjestite ih u drugu zonu ili ih uklonite. Ne vrijedi za raspored koji je u upotrebi: njegove se aplikacije mijenjaju u Docku i u prikazu mreže."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kattintson jobb gombbal egy elrendezésre, hogy lássa a zónáiban lévő alkalmazásokat, módosítsa a sorrendjüket, áthelyezze őket másik zónába, vagy eltávolítsa őket. A használatban lévő elrendezésre nem érvényes: az alkalmazásait a Dockban és a rácsnézetben módosíthatja."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik kanan pada tata letak untuk melihat app di zonanya, mengubah urutannya, memindahkannya ke zona lain, atau mengeluarkannya. Tidak untuk tata letak yang sedang digunakan: app-nya diubah di Dock dan tampilan kisi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fai clic destro su un layout per vedere le app nelle sue zone, cambiarne l'ordine, spostarle in un'altra zona o rimuoverle. Non per il layout in uso: le sue app si cambiano nel Dock e nella vista a griglia."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウトを右クリックすると、そのゾーンにあるAppの確認、順番の変更、別のゾーンへの移動、取り除きができます。使用中のレイアウトでは使えません。そのAppはDockとグリッド表示で変更します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "레이아웃을 마우스 오른쪽 버튼으로 클릭하면 해당 영역의 앱을 보고, 순서를 바꾸고, 다른 영역으로 옮기거나 제거할 수 있습니다. 사용 중인 레이아웃에서는 사용할 수 없습니다. 해당 앱은 Dock과 그리드 보기에서 변경합니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spustelėkite išdėstymą dešiniuoju pelės mygtuku, kad pamatytumėte jo zonų programas, pakeistumėte jų tvarką, perkeltumėte į kitą zoną arba pašalintumėte. Tai netaikoma naudojamam išdėstymui: jo programos keičiamos Docke ir tinklelio rodinyje."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ar peles labo pogu noklikšķiniet uz izkārtojuma, lai redzētu tā zonu lietotnes, mainītu to secību, pārvietotu uz citu zonu vai noņemtu. Tas neattiecas uz izmantoto izkārtojumu: tā lietotnes maina Dockā un režģa skatā."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "एखाद्या लेआउटवर राईट-क्लिक करून त्याच्या झोनमधील अॅप्स पाहा, त्यांचा क्रम बदला, दुसऱ्या झोनमध्ये हलवा किंवा काढून टाका. वापरात असलेल्या लेआउटसाठी नाही: त्याचे अॅप्स Dock आणि ग्रिड व्ह्यूमध्ये बदलता येतात."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik kanan pada reka letak untuk melihat apl dalam zonnya, menukar susunannya, mengalihkannya ke zon lain atau mengeluarkannya. Tidak untuk reka letak yang sedang digunakan: aplnya diubah di Dock dan paparan grid."
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Høyreklikk på en layout for å se appene i sonene, endre rekkefølgen, flytte dem til en annen sone eller fjerne dem. Ikke for layouten som er i bruk: appene endres i Dock og rutenettvisningen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klik met de rechtermuisknop op een indeling om de apps in de zones te zien, de volgorde te wijzigen, ze naar een andere zone te verplaatsen of ze te verwijderen. Niet voor de indeling die in gebruik is: de apps ervan wijzig je in de Dock en de rasterweergave."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknij układ prawym przyciskiem myszy, aby zobaczyć aplikacje w jego strefach, zmienić ich kolejność, przenieść je do innej strefy lub usunąć. Nie dotyczy układu, który jest w użyciu: jego aplikacje zmienia się w Docku i w widoku siatki."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique com o botão direito num esquema para ver as apps das suas zonas, alterar a ordem, movê-las para outra zona ou retirá-las. Não para o esquema em uso: as suas apps alteram-se no Dock e na vista em grelha."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clique com o botão direito em um layout para ver os apps das suas zonas, mudar a ordem, movê-los para outra zona ou retirá-los. Não vale para o layout em uso: os apps dele são alterados no Dock e na visualização em grade."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faceți clic dreapta pe un aspect pentru a vedea aplicațiile din zonele lui, a le schimba ordinea, a le muta în altă zonă sau a le scoate. Nu pentru aspectul în uz: aplicațiile lui se schimbă în Dock și în vizualizarea grilă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите правой кнопкой мыши на макет, чтобы увидеть приложения в его зонах, изменить их порядок, переместить в другую зону или убрать. Не для макета, который используется: его приложения меняются в Dock и в режиме сетки."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kliknite pravým tlačidlom na rozloženie, aby ste videli aplikácie v jeho zónach, zmenili ich poradie, presunuli ich do inej zóny alebo ich odstránili. Neplatí pre rozloženie, ktoré sa používa: jeho aplikácie sa menia v Docku a v zobrazení mriežky."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Z desnim klikom na razporeditev si oglejte aplikacije v njenih conah, spremenite njihovo zaporedje, jih premaknite v drugo cono ali odstranite. Ne velja za razporeditev, ki je v uporabi: njene aplikacije spremenite v Docku in v pogledu mreže."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кликните десним тастером миша на распоред да видите апликације у његовим зонама, промените њихов редослед, преместите их у другу зону или их уклоните. Не важи за распоред који је у употреби: његове апликације се мењају у Dock-у и у приказу мреже."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Högerklicka på en layout för att se apparna i dess zoner, ändra ordningen, flytta dem till en annan zon eller ta bort dem. Inte för layouten som används: dess appar ändras i Dock och i rutnätsvyn."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ஒரு லேஅவுட்டில் வலது-கிளிக் செய்து அதன் மண்டலங்களிலுள்ள ஆப்ஸைப் பார்க்கலாம், வரிசையை மாற்றலாம், வேறு மண்டலத்துக்கு நகர்த்தலாம் அல்லது நீக்கலாம். பயன்பாட்டில் உள்ள லேஅவுட்டுக்கு இல்லை: அதன் ஆப்ஸ் Dock இலும் கிரிட் வியூவிலும் மாற்றப்படும்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "లేఅవుట్‌పై రైట్-క్లిక్ చేసి దాని జోన్‌లలోని యాప్‌లను చూడండి, క్రమాన్ని మార్చండి, మరొక జోన్‌కు తరలించండి లేదా తొలగించండి. వాడుకలో ఉన్న లేఅవుట్‌కు కాదు: దాని యాప్‌లను Dock లో, గ్రిడ్ వ్యూలో మార్చవచ్చు."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คลิกขวาที่เลย์เอาต์เพื่อดูแอปในโซนของเลย์เอาต์นั้น เปลี่ยนลำดับ ย้ายไปโซนอื่น หรือนำออก ใช้ไม่ได้กับเลย์เอาต์ที่กำลังใช้งาน: แอปของเลย์เอาต์นั้นเปลี่ยนได้ที่ Dock และมุมมองตาราง"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir düzenin bölgelerindeki uygulamaları görmek, sıralarını değiştirmek, başka bir bölgeye taşımak veya çıkarmak için düzene sağ tıklayın. Kullanımdaki düzen için geçerli değildir: onun uygulamaları Dock'ta ve ızgara görünümünde değiştirilir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Клацніть правою кнопкою миші макет, щоб побачити застосунки в його зонах, змінити їхній порядок, перемістити в іншу зону або прибрати. Не для макета, що використовується: його застосунки змінюють у Dock та в режимі сітки."
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "کسی لے آؤٹ پر رائٹ کلک کر کے اس کے زونز کی ایپس دیکھیں، ان کی ترتیب بدلیں، انہیں دوسرے زون میں منتقل کریں یا ہٹا دیں۔ زیرِ استعمال لے آؤٹ کے لیے نہیں: اس کی ایپس Dock اور گرڈ ویو میں بدلی جاتی ہیں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấp chuột phải vào một bố cục để xem các ứng dụng trong vùng của nó, đổi thứ tự, chuyển sang vùng khác hoặc gỡ ra. Không áp dụng cho bố cục đang dùng: ứng dụng của nó được đổi trong Dock và chế độ lưới."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右键点按布局，可查看其区域中的App、更改顺序、移到其他区域或移除。正在使用的布局除外：其App在 Dock 和网格视图中更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "對版面配置按一下滑鼠右鍵，即可檢視其區域中的 App、更改順序、移到其他區域或移除。使用中的版面配置除外：其 App 在 Dock 與格狀檢視中更改。"
+          }
+        }
+      }
+    },
+    "The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone." : {
+      "extractionState" : "extracted",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "التطبيقات الموضوعة في مناطق هذا التخطيط، بالترتيب الذي يعرضه التطبيق. اسحب تطبيقًا من مقبضه لتغيير الترتيب، أو انقله إلى منطقة أخرى."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложенията в зоните на това оформление, в реда, в който се показват. Плъзнете приложение за дръжката, за да смените реда, или го преместете в друга зона."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই লেআউটের জোনে রাখা অ্যাপগুলি, যে ক্রমে সেগুলি দেখানো হয় সেই ক্রমে। ক্রম বদলাতে একটি অ্যাপকে হ্যান্ডেল ধরে টানুন, অথবা অন্য জোনে সরান।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les aplicacions col·locades a les zones d'aquesta disposició, en l'ordre en què es mostren. Arrossega una aplicació per la nansa per canviar l'ordre, o mou-la a una altra zona."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikace umístěné v zónách tohoto rozvržení v pořadí, v jakém se zobrazují. Přetažením aplikace za úchyt změníte pořadí, nebo ji přesuňte do jiné zóny."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps placeret i zonerne i dette layout, i den rækkefølge de vises. Træk en app i dens håndtag for at ændre rækkefølgen, eller flyt den til en anden zone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Apps in den Zonen dieses Layouts, in der Reihenfolge, in der sie angezeigt werden. Ziehe eine App am Griff, um die Reihenfolge zu ändern, oder verschiebe sie in eine andere Zone."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι εφαρμογές στις ζώνες αυτής της διάταξης, με τη σειρά που εμφανίζονται. Σύρετε μια εφαρμογή από τη λαβή για να αλλάξετε τη σειρά ή μετακινήστε την σε άλλη ζώνη."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las apps colocadas en las zonas de este diseño, en el orden en que se muestran. Arrastra una app por su asa para cambiar el orden, o muévela a otra zona."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selle paigutuse tsoonidesse paigutatud rakendused selles järjekorras, milles neid näidatakse. Järjekorra muutmiseks lohista rakendust käepidemest või liiguta see teise tsooni."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "برنامه‌های قرار گرفته در ناحیه‌های این چیدمان، به ترتیبی که نمایش داده می‌شوند. برای تغییر ترتیب، برنامه را از دستگیره بکشید یا به ناحیه‌ای دیگر ببرید."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tämän asettelun alueille sijoitetut sovellukset siinä järjestyksessä, jossa ne näytetään. Muuta järjestystä vetämällä sovellusta kahvasta tai siirrä se toiselle alueelle."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ang mga app na nakalagay sa mga zone ng layout na ito, ayon sa pagkakasunod na ipinapakita. I-drag ang app sa hawakan nito para baguhin ang pagkakasunod, o ilipat ito sa ibang zone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les apps placées dans les zones de cette disposition, dans l'ordre où elles s'affichent. Faites glisser une app par sa poignée pour changer l'ordre, ou déplacez-la vers une autre zone."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "האפליקציות שהוצבו באזורי הפריסה הזו, לפי הסדר שבו הן מוצגות. גררו אפליקציה בידית כדי לשנות את הסדר, או העבירו אותה לאזור אחר."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस लेआउट के ज़ोन में रखे गए ऐप, उसी क्रम में जिसमें वे दिखाए जाते हैं। क्रम बदलने के लिए किसी ऐप को हैंडल से खींचें, या उसे दूसरे ज़ोन में ले जाएँ।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacije smještene u zonama ovog rasporeda, redoslijedom kojim se prikazuju. Povucite aplikaciju za ručku kako biste promijenili redoslijed ili je premjestite u drugu zonu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az elrendezés zónáiba helyezett alkalmazások abban a sorrendben, ahogy megjelennek. A sorrend módosításához húzza az alkalmazást a fogantyújánál fogva, vagy helyezze át másik zónába."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi yang ditempatkan di zona tata letak ini, sesuai urutan yang ditampilkan. Seret aplikasi pada gagangnya untuk mengubah urutan, atau pindahkan ke zona lain."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le app collocate nelle zone di questo layout, nell'ordine in cui vengono mostrate. Trascina un'app dalla maniglia per cambiare l'ordine, oppure spostala in un'altra zona."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このレイアウトのゾーンに置かれたアプリを、表示される順に並べています。ハンドルをドラッグして順番を変えるか、別のゾーンへ移動できます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 레이아웃의 영역에 배치된 앱이 표시되는 순서로 나열됩니다. 핸들을 끌어 순서를 바꾸거나 다른 영역으로 옮기세요."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šio išdėstymo zonose esančios programos tokia tvarka, kokia jos rodomos. Vilkite programą už rankenėlės, kad pakeistumėte tvarką, arba perkelkite ją į kitą zoną."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Šī izkārtojuma zonās novietotās lietotnes tādā secībā, kādā tās tiek rādītas. Velciet lietotni aiz roktura, lai mainītu secību, vai pārvietojiet to uz citu zonu."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "या लेआउटच्या झोनमध्ये ठेवलेले अ‍ॅप्स, ज्या क्रमाने दाखवले जातात त्या क्रमाने. क्रम बदलण्यासाठी अ‍ॅप हँडलने ओढा, किंवा दुसऱ्या झोनमध्ये हलवा."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikasi yang diletakkan dalam zon reka letak ini, mengikut susunan yang dipaparkan. Seret aplikasi pada pemegangnya untuk menukar susunan, atau alihkannya ke zon lain."
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appene som er plassert i sonene i dette oppsettet, i den rekkefølgen de vises. Dra en app i håndtaket for å endre rekkefølgen, eller flytt den til en annen sone."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De apps in de zones van deze indeling, in de volgorde waarin ze worden getoond. Sleep een app aan de greep om de volgorde te wijzigen, of verplaats hem naar een andere zone."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacje umieszczone w strefach tego układu, w kolejności, w jakiej są pokazywane. Przeciągnij aplikację za uchwyt, aby zmienić kolejność, lub przenieś ją do innej strefy."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As apps colocadas nas zonas deste esquema, pela ordem em que são mostradas. Arraste uma app pela pega para mudar a ordem ou mova-a para outra zona."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os apps colocados nas zonas deste layout, na ordem em que são mostrados. Arraste um app pela alça para mudar a ordem ou mova-o para outra zona."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplicațiile plasate în zonele acestei dispuneri, în ordinea în care sunt afișate. Trageți o aplicație de mâner pentru a schimba ordinea sau mutați-o în altă zonă."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приложения, размещённые в зонах этой раскладки, в том порядке, в котором они показываются. Перетащите приложение за ручку, чтобы изменить порядок, или переместите его в другую зону."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikácie umiestnené v zónach tohto rozloženia v poradí, v akom sa zobrazujú. Potiahnutím aplikácie za úchyt zmeníte poradie alebo ju presuňte do inej zóny."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplikacije, nameščene v conah te razporeditve, v vrstnem redu, v katerem so prikazane. Povlecite aplikacijo za ročaj, da spremenite vrstni red, ali jo premaknite v drugo cono."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Апликације постављене у зонама овог распореда, редоследом којим се приказују. Превуците апликацију за ручицу да промените редослед или је преместите у другу зону."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apparna som är placerade i zonerna i den här layouten, i den ordning de visas. Dra en app i handtaget för att ändra ordningen, eller flytta den till en annan zon."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த லேஅவுட்டின் மண்டலங்களில் வைக்கப்பட்ட பயன்பாடுகள், காட்டப்படும் வரிசையில். வரிசையை மாற்ற பயன்பாட்டை கைப்பிடியில் இழுக்கவும், அல்லது வேறு மண்டலத்திற்கு நகர்த்தவும்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఈ లేఅవుట్ జోన్లలో ఉంచిన యాప్‌లు, చూపించే క్రమంలో. క్రమాన్ని మార్చడానికి యాప్‌ను హ్యాండిల్‌తో లాగండి, లేదా మరో జోన్‌కు తరలించండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แอปที่วางไว้ในโซนของเลย์เอาต์นี้ ตามลำดับที่แสดง ลากแอปที่ที่จับเพื่อเปลี่ยนลำดับ หรือย้ายไปยังโซนอื่น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu düzenin bölgelerine yerleştirilmiş uygulamalar, gösterildikleri sırayla. Sırayı değiştirmek için bir uygulamayı tutamacından sürükleyin ya da başka bir bölgeye taşıyın."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Застосунки, розміщені в зонах цієї розкладки, у порядку, в якому вони показуються. Перетягніть застосунок за ручку, щоб змінити порядок, або перемістіть його в іншу зону."
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس لے آؤٹ کے زونز میں رکھی گئی ایپس، اسی ترتیب میں جس میں وہ دکھائی جاتی ہیں۔ ترتیب بدلنے کے لیے ایپ کو ہینڈل سے کھینچیں، یا اسے دوسرے زون میں منتقل کریں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các ứng dụng được đặt trong vùng của bố cục này, theo thứ tự được hiển thị. Kéo ứng dụng bằng tay nắm để đổi thứ tự, hoặc chuyển nó sang vùng khác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放置在此布局各区域中的应用，按显示的顺序排列。拖动手柄可更改顺序，也可将应用移到其他区域。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放置在此版面各區域中的 App，依顯示的順序排列。拖曳握把可變更順序，也可將 App 移到其他區域。"
           }
         }
       }

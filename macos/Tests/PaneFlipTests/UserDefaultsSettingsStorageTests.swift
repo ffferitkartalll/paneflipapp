@@ -16,17 +16,13 @@ final class UserDefaultsSettingsStorageTests: XCTestCase {
     func testSettingsOfRemovedFeaturesAreForgottenWhenLoading() {
         defaults.set(true, forKey: "scrollGestureEnabled")
         defaults.set(false, forKey: "edgeScrollEnabled")
+        defaults.set(true, forKey: "islandEnabled")
+        defaults.set(Data(), forKey: "sendToZoneKeys")
         _ = storage.load()
         XCTAssertNil(defaults.object(forKey: "scrollGestureEnabled"))
         XCTAssertNil(defaults.object(forKey: "edgeScrollEnabled"))
-    }
-
-    func testUsingTheAppAsAnIslandIsOffUntilSavedAndThenKept() {
-        XCTAssertFalse(storage.load().islandEnabled)
-        var values = SettingsValues()
-        values.islandEnabled = true
-        storage.save(values)
-        XCTAssertTrue(storage.load().islandEnabled)
+        XCTAssertNil(defaults.object(forKey: "islandEnabled"))
+        XCTAssertNil(defaults.object(forKey: "sendToZoneKeys"))
     }
 
     func testTheScrollSettingIsKeptAndStartsAsItWas() {

@@ -7,7 +7,7 @@ import PaneFlipCore
 protocol LayoutAppsEditing: AnyObject {
     /// The same for the windows of one scene: each scene remembers its own, so the apps of a layout are the scene's, not those of the scene in use.
     func editing(scene: UUID) -> LayoutAppsEditing
-    /// The layout's apps in the island's order, one entry per app and zone. `zones` is the layout's zone identifiers.
+    /// The layout's apps in the zone's order, one entry per app and zone. `zones` is the layout's zone identifiers.
     func entries(inZones zones: [UUID]) -> [LayoutAppEntry]
     /// The app's own icon; the system's generic application icon when the app is not found.
     func icon(ofApp bundleID: String) -> NSImage

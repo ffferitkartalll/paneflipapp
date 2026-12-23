@@ -1,5 +1,5 @@
 /// An item of the menu a right click on the Dock's PaneFlip button shows: the Dock's own tile menu, filled with these.
-/// The app writes them to the Dock folder and the payload builds the menu from them, so the menu bar's menu and the Dock's come from one list.
+/// The app writes them to the Dock folder and the payload builds the menu from them.
 public struct DockMenuItem: Equatable {
     public let title: String
     /// What the app is told when the item is chosen (see `DockZoneGroups`).

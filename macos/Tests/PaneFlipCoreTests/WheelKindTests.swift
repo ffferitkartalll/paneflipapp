@@ -27,4 +27,14 @@ struct WheelKindTests {
         _ = WheelKind(continuous: true, phase: 0, momentum: 0, mode: mode)
         #expect(asked == 1)
     }
+
+    @Test func onlyAWheelTwoFingersOrTheEndOfASwipeReachMissionControl() {
+        #expect([1, 2, 3, 4].map { n in WheelKind.fingers.reachesMissionControl(phase: 2, momentum: 0, fingers: { n }) } == [false, true, false, false])
+        for (phase, momentum) in [(4, 0), (8, 0), (0, 2)] {
+            #expect(WheelKind.fingers.reachesMissionControl(phase: phase, momentum: momentum, fingers: { 0 }))
+        }
+        for wheel in [WheelKind.notch, .smooth, .freeSpin] {
+            #expect(wheel.reachesMissionControl(phase: 0, momentum: 0, fingers: { 0 }))
+        }
+    }
 }

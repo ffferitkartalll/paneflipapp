@@ -14,7 +14,7 @@ final class LayoutCardScroll {
     private let now: () -> TimeInterval
     private var motion: LayoutCardScroll.Motion?
     private var ticking = false
-    /// Where the scroll of the moving display is, every frame.
+    /// Where the scroll of the moving display is, every frame: the Dock's zone bands go with it.
     var onShow: ((ScreenInfo, CGFloat) -> Void)?
 
     init(cards: ZoneCardPointing, slider: CardSliding, metronome: @escaping (ScreenInfo, @escaping () -> Bool) -> Void,

@@ -1,6 +1,6 @@
 import Foundation
 
-/// How stacked windows are labelled in the island.
+/// How stacked windows are labelled in a zone's window list.
 public enum TabNaming {
 
     /// The app name alone when the app has one window in the zone; "App | Window title" when it has several.

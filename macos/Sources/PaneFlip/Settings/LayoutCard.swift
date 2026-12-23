@@ -1,7 +1,7 @@
 import PaneFlipCore
 import SwiftUI
 
-/// One layout of a screen: its miniature with its buttons over it while the pointer is on it (as the cards of the island's windows row have them), and its name with Rename.
+/// One layout of a screen: its miniature with its buttons over it while the pointer is on it (as the cards of a zone's windows row have them), and its name with Rename.
 struct LayoutCard: View {
     let screen: ScreenInfo
     /// How wide the display is drawn on the desk map: the width of the card.

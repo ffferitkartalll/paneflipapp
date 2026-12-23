@@ -18,7 +18,7 @@ final class ZoneCardKeys {
 
     func handle(_ event: PlacementEvent) {
         // Any other key or a click ends the keys' choice (Escape closes Mission Control).
-        guard case .key(let key) = event, key != .cancel, key != .remove else { framed = nil; return }
+        guard case .key(let key) = event, key != .cancel else { framed = nil; return }
         let frames = cards.frames(of: windows())
         let pointer = screens.pointerAX
         let current = framed.flatMap { $0.pointer == pointer && frames[$0.window] != nil ? $0.window : nil }

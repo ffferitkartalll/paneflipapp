@@ -3,17 +3,19 @@ import PaneFlipCore
 import SwiftUI
 
 /// Shows a launcher over every empty zone that the layout editor made one (`NamedLayout.launcherZones`), while the pointer rests over it in ordinary use. It is a panel of its own
-/// with the zone's size that fades in and out, in place. It never shows while anything else is going on (`isQuiet`: a window is dragged, a grid or the island
+/// with the zone's size that fades in and out, in place. It never shows while anything else is going on (`isQuiet`: a window is dragged, a grid
 /// is open, windows move, a key is held), while Mission Control or the layout editor is open, or once a window is in the zone, and not while a window of any app is under the pointer (only the wallpaper counts: `isPointerOverWallpaper`).
 /// The pointer is only compared with the zones' rectangles and the system's window list: no other app is asked.
 final class ZoneLaunchers: ZonePresenting {
     private let coordinator: StackCoordinator
     private let screens: ScreenProviding
     private let launcherZones: () -> Set<UUID>
-    /// Nothing else is going on: no grid or island open (set by `AppContainer`, where they are made).
+    /// Nothing else is going on: no grid open (set by `AppContainer`, where it is made).
     var isQuiet: () -> Bool = { true }
+    /// Mission Control or the layout editor is open: no launchers until it is closed.
+    var isCovered = false { didSet { if isCovered != oldValue { refresh() } } }
     private let apps: LayoutAppsEditing
-    /// The cards of a zone's grid, as the island makes them.
+    /// The cards of a zone's grid.
     private let cards: ZoneCardSource
     private let catalog: AppCatalog
     private let installed: InstalledAppListing
@@ -31,9 +33,6 @@ final class ZoneLaunchers: ZonePresenting {
     /// The icons, shared by every zone's launcher and looked up a few at a time before the first launcher shows (one is slow enough to stutter a scroll).
     private var icons: [String: NSImage] = [:]
     private static let movement = Animation.easeOut(duration: 0.25)
-
-    /// Mission Control or the layout editor is open: no launchers until it is closed.
-    var isCovered = false { didSet { if isCovered != oldValue { refresh() } } }
 
     init(coordinator: StackCoordinator, screens: ScreenProviding, launcherZones: @escaping () -> Set<UUID>, apps: LayoutAppsEditing, cards: ZoneCardSource,
          catalog: AppCatalog, installed: InstalledAppListing, ignored: @escaping () -> Set<String>) {
@@ -55,7 +54,7 @@ final class ZoneLaunchers: ZonePresenting {
             NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .flagsChanged, .keyDown, .scrollWheel]) { [weak self] _ in self?.refresh() },
             NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .flagsChanged]) { [weak self] event in self?.refresh(); return event },
         ].compactMap { $0 }
-        // A grid or the island that opens while the pointer rests puts the launcher away.
+        // A grid that opens while the pointer rests puts the launcher away.
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             if self?.models.values.contains(where: \.visible) == true { self?.refresh() }
         }

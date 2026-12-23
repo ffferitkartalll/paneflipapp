@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The notice: one line, the button that undoes (or, while the editing of zone edges is on, ends) it and, where the notice can be closed, a close button; the editing notice
-/// has a second line with a button that undoes the last move of a zone edge. Drawn as the island is: a rim and a shadow, in the room the panel leaves round it.
+/// has a second line with a button that undoes the last move of a zone edge. Drawn with a rim and a shadow, in the room the panel leaves round it.
 struct NoticeView: View {
     let model: NoticeModel
     let undo: () -> Void

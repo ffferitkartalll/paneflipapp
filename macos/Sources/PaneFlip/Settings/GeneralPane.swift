@@ -18,13 +18,6 @@ struct GeneralPane: View {
                 }
             }
 
-            Section("Activity") {
-                SettingRow(title: "Use as an island",
-                           detail: "Show PaneFlip as an island at the middle of the menu bar. When off, a click on the menu bar icon opens the island below it.") {
-                    Toggle("Use as an island", isOn: $settings.values.islandEnabled).labelsHidden()
-                }
-            }
-
             Section("Language") {
                 SettingRow(title: "Language",
                            detail: "The language of the app. The change applies the next time PaneFlip starts.") {

@@ -1,9 +1,7 @@
 import PaneFlipCore
 
-/// What happens at the keys that send a window to a zone through the island.
+/// What happens at the keys of a zone's Mission Control.
 enum PlacementEvent: Equatable {
-    /// The shortcut that begins the choice was pressed.
-    case chord
     /// A key of the choice, while one is being made.
     case key(PlacementKey)
 }

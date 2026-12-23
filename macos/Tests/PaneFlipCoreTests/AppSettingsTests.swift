@@ -16,16 +16,6 @@ final class AppSettingsTests: XCTestCase {
         XCTAssertEqual(values.edgeMargin, 20)
     }
 
-    func testTheAppIsNotUsedAsAnIslandUntilChosenAndTheChoiceIsAnnounced() {
-        let settings = AppSettings(storage: Storage())
-        XCTAssertFalse(settings.values.islandEnabled)
-        var notified = 0
-        settings.onIslandChanged = { notified += 1 }
-        settings.values.islandEnabled = true
-        settings.values.gap = 12
-        XCTAssertEqual(notified, 1, "only a change of this setting is announced")
-    }
-
     func testTurningOffTheDocksFocusedZoneBandIsAnnounced() {
         let settings = AppSettings(storage: Storage())
         XCTAssertTrue(settings.values.dockFocusedZoneLight)
@@ -97,14 +87,12 @@ final class AppSettingsTests: XCTestCase {
 
         settings.values.capsLockAsModifier = true
         XCTAssertEqual(KeyChord(settings.values.zoneWindowsShortcut), KeyChord(modifiers: [.capsLock], keyCode: 48))
-        XCTAssertEqual(KeyChord(settings.values.sendToZoneKeys), KeyChord(modifiers: [.capsLock], keyCode: 46))
         XCTAssertEqual(settings.values.snapTrigger.keys.map(\.code), [KeyChord.capsLockKeyCode])
         XCTAssertEqual(settings.values.zoneUpShortcut, chosen)
 
         settings.values.zoneWindowsShortcut = SnapTrigger(keys: [.init(code: 79, name: "Caps Lock"), .init(code: 0, name: "A")])
         settings.values.capsLockAsModifier = false
         XCTAssertEqual(settings.values.zoneWindowsShortcut, .zoneWindows, "a shortcut on Caps Lock is no use without it")
-        XCTAssertEqual(settings.values.sendToZoneKeys, .sendToZone)
         XCTAssertEqual(settings.values.snapTrigger, .windowSnap)
         XCTAssertEqual(settings.values.zoneUpShortcut, chosen)
     }

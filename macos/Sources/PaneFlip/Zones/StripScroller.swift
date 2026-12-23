@@ -124,7 +124,7 @@ final class StripScroller {
             land(current, at: target)
             return true
         }
-        // No window in any zone of the screen: nothing to photograph or to park. The frame of the island still glides
+        // No window in any zone of the screen: nothing to photograph or to park. The layout still glides
         // (or follow the fingers), and the layout goes there when they are done.
         guard !fronts.isEmpty else {
             beginGliding(current)
@@ -312,12 +312,12 @@ final class StripScroller {
 
     /// Two fingers came down: the layout of the screen under the pointer follows them, with everything beyond its edges, until they
     /// lift. False when this cannot be done (a scroll runs, nothing to scroll, motion is reduced): the caller steps on lifting. A screen with no
-    /// window is followed too: the frame of the island and the map of the strip show the fingers' work.
+    /// window is followed too: the map of the strip shows the fingers' work.
     @discardableResult
     func beginLed() -> Bool {
         revealing = nil
         // Fingers that come down while a scroll is on its way take it over where it is: one that fingers let go of, and also one a
-        // key, the wheel over the island or an earlier swipe started. Not while it lands: the windows are being put in their places then.
+        // key, the wheel over a zone or an earlier swipe started. Not while it lands: the windows are being put in their places then.
         if var current = scrolling, current.phase != .landing, !(current.led && !current.released) {
             if !current.led {
                 current.led = true
@@ -329,7 +329,7 @@ final class StripScroller {
             current.caughtAt = current.shown
             current.gesture.resume(at: current.start - current.shown)
             scrolling = current
-            onFollow?(current.screen, current.shown)   // the pictures stop here: so does the frame of the island
+            onFollow?(current.screen, current.shown)   // the pictures stop here
             return true
         }
         if scrolling?.phase == .landing { return takeOverLanding(led: true) }

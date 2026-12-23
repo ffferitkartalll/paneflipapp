@@ -2,8 +2,8 @@ import CoreGraphics
 import Foundation
 import PaneFlipCore
 
-/// The system's Mission Control with every zone of every display's layout at once, each zone's windows laid out inside it. Opened by the island's grid
-/// button, the layout grid shortcut, a click of the wheel button and the fingers; closed as a zone's is (`ZoneMissionControl`, which holds it).
+/// The system's Mission Control with every zone of every display's layout at once, each zone's windows laid out inside it. Opened by the layout grid
+/// shortcut, a click of the wheel button and the fingers; closed as a zone's is (`ZoneMissionControl`, which holds it).
 /// The wheel turns the display under the pointer to another screen of its layout, which stays there once it is closed. A card dropped on another zone
 /// takes its window there; one held at a display's side edge turns that display on.
 final class LayoutMissionControl: LayoutGridLeading {
@@ -17,6 +17,10 @@ final class LayoutMissionControl: LayoutGridLeading {
     private let drags: CardDragWatching
     /// Without it the system lays the cards out again at once.
     private let cardScroll: LayoutCardScroll?
+    /// Where the cards' scroll of a display is, every frame (`LayoutCardScroll.onShow`).
+    var onFollow: ((ScreenInfo, CGFloat) -> Void)? {
+        didSet { cardScroll?.onShow = onFollow }
+    }
     /// The display the fingers scroll.
     private var scrubbed: ScreenInfo?
     /// The window whose card the button went down on, and where.
@@ -50,10 +54,6 @@ final class LayoutMissionControl: LayoutGridLeading {
     var onOpen: (() -> Void)?
     var onChange: (() -> Void)?
     var onClose: (() -> Void)?
-    /// Where the scroll of a display that moves is, every frame: the island's picture of its layout goes with it.
-    var onFollow: ((ScreenInfo, CGFloat) -> Void)? {
-        didSet { cardScroll?.onShow = onFollow }
-    }
 
     private let gapOf: (ScreenInfo) -> CGFloat
     /// The search bar's display, chosen as it opens: the zones there are made lower by `room`, from `top` (below the usable area's top) down.

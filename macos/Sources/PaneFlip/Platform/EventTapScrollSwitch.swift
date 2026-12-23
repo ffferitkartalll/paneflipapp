@@ -4,7 +4,7 @@ import PaneFlipCore
 
 /// Listens with an event tap, which (unlike a monitor) can keep the scrolling from the app under the pointer, and needs only the
 /// Accessibility permission the app already has. It hears the mouse wheel and two fingers with the keys held that scroll the layout, two fingers up and down with the keys that
-/// open a zone's grid (when the settings ask for it), and, with no key held, the wheel and two fingers over the picture of the open island.
+/// open a zone's grid (when the settings ask for it), and, with no key held, the wheel and two fingers in the layout's Mission Control.
 /// Three and four fingers are `MultitouchSwipes`; the scroll the system makes of the first two of them is kept from the app here (`CrowdedScroll`).
 final class EventTapScrollSwitch: ScrollSwitchListening {
     private var tap: CFMachPort?
@@ -24,9 +24,9 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
 
     /// Whether the settings let two fingers with the keys held lead the slide.
     private let twoFingers: () -> Bool
-    /// What the wheel and two fingers scroll with the pointer on the open island, if anything: that, whatever the settings and the keys.
-    private let overIsland: () -> ScrollSwitchTarget?
-    /// How many fingers touch the trackpad: over the island only exactly two fingers scroll (three and four are `MultitouchSwipes`', and do nothing there).
+    /// Whether the layout's Mission Control is open: the wheel and two fingers scroll it, whatever the settings and the keys.
+    private let overMissionControl: () -> Bool
+    /// How many fingers touch the trackpad: there only exactly two fingers scroll (three and four are `MultitouchSwipes`').
     private let fingers: () -> Int
     /// Whether a swipe up or down, with the keys that aim at the zone held, may open and close the grid of the zone under the pointer: asked once the swipe is vertical.
     private let grid: () -> Bool
@@ -43,7 +43,7 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
     private var wheelSwipeOpen = false
     private lazy var wheelIdle = WheelIdle { [weak self] in self?.endWheelSwipe() }
 
-    init(gain: @escaping () -> CGFloat, twoFingers: @escaping () -> Bool, overIsland: @escaping () -> ScrollSwitchTarget?, fingers: @escaping () -> Int,
+    init(gain: @escaping () -> CGFloat, twoFingers: @escaping () -> Bool, overMissionControl: @escaping () -> Bool, fingers: @escaping () -> Int,
          crowded: @escaping () -> Bool, grid: @escaping () -> Bool, layoutGrid: @escaping () -> Bool, wheelMode: @escaping () -> WheelMode?,
          target: @escaping () -> ScrollSwitchTarget?) {
         self.wheelMode = wheelMode
@@ -52,7 +52,7 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         self.layoutGrid = layoutGrid
         self.gain = gain
         self.twoFingers = twoFingers
-        self.overIsland = overIsland
+        self.overMissionControl = overMissionControl
         self.fingers = fingers
         self.target = target
     }
@@ -101,8 +101,8 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         let freeSpin = kind == .freeSpin
         let wheel = kind == .notch || kind == .smooth
         // The end of a swipe and the glide after it have no fingers on the trackpad any more; they go on with the swipe they belong to.
-        let touching = wheel || freeSpin || phase == 4 || phase == 8 || momentum != 0 || fingers() == 2
-        var aimed: ScrollSwitchTarget? = (touching ? overIsland() : nil) ?? (wheel || freeSpin || twoFingers() ? target() : nil)
+        let touching = kind.reachesMissionControl(phase: Int(phase), momentum: Int(momentum), fingers: fingers)
+        var aimed: ScrollSwitchTarget? = (touching && overMissionControl() ? .strip : nil) ?? (wheel || freeSpin || twoFingers() ? target() : nil)
         if aimed == .zone, wheel || freeSpin { aimed = nil }   // a wheel does nothing with a zone's keys: it stays the app's
         // The keys were let go (or others taken) in the middle of a swipe: it ends here.
         if inGesture, aimed != gestureTarget {

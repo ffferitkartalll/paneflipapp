@@ -32,7 +32,7 @@ static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, d
 static NSDictionary<NSNumber *, NSNumber *> *lights;
 /// The focus colour the app wrote, for a dark and a light Dock: red, green, blue (three numbers each; nil: none).
 static NSArray<NSNumber *> *accentDark, *accentLight;
-/// How long the bands take to reach a new span: the island's glide while the layout glides, shorter as it follows.
+/// How long the bands take to reach a new span: the scroll's glide while the layout glides, shorter as it follows.
 static NSTimeInterval moveTime = 0.15;
 /// Per zone, the part of it in view as fractions of its width (@[from, to]): the edges of a run move inside the group of its first and last zone.
 static NSDictionary<NSNumber *, NSArray<NSNumber *> *> *lightSpans;
@@ -1487,7 +1487,7 @@ static void dressSymbol(CALayer *button, NSString *name, CGFloat scale, BOOL dar
 }
 
 static char iconKey;
-/// The app's menu bar icon, which the app writes to the Dock's folder as a template image, read once.
+/// The app's icon, which the app writes to the Dock's folder as a template image, read once.
 static CGImageRef toolIcon(void) {
     static CGImageRef mask;
     static dispatch_once_t once;
@@ -1507,7 +1507,7 @@ static CGSize toolIconPixels(CGSize button, CGFloat scale) {
     CGFloat aspect = mask && CGImageGetHeight(mask) ? (CGFloat)CGImageGetWidth(mask) / CGImageGetHeight(mask) : 1;
     return CGSizeMake(MAX(1, lround(fit * aspect)), fit);
 }
-/// The button's picture is the app's menu bar icon, drawn at the screen's own pixels like a symbol: a bitmap as many pixels wide as the layer is on the screen, the glyph on whole pixels in it,
+/// The button's picture is the app's icon, drawn at the screen's own pixels like a symbol: a bitmap as many pixels wide as the layer is on the screen, the glyph on whole pixels in it,
 /// shown one pixel to one pixel. It is tinted as the symbols are (white on a dark Dock, black on a light one). Made again only when the size or the look changes.
 static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
     CALayer *symbol = button.sublayers.firstObject;
@@ -1757,7 +1757,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     }
     return NSMakeRange(first, last - first + 1);
 }
-/// The x of a run's edge in the floor: inside the groups of the column of its first (or last) zone, as far as that column is in view, so the edge moves with the scroll as the island's screen frame does.
+/// The x of a run's edge in the floor: inside the groups of the column of its first (or last) zone, as far as that column is in view, so the edge moves with the scroll as the layout does.
 - (CGFloat)edgeOfRun:(NSUInteger)run end:(BOOL)end {
     NSUInteger head = (end ? self.runEnds : self.runStarts)[run].unsignedIntegerValue;
     NSRange column = [self columnOf:head];
@@ -1769,7 +1769,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 /// The bands of the zones in view, one per run: each layer keeps its place in the list, so a run that changes slides from where it was.
 - (void)placeRunsAnimated:(BOOL)animated {
     [CATransaction begin];
-    // The fingers' steps (a short move time) are set as they come, as the island's frame follows them; a glide or a focus change slides, with the island's own curve.
+    // The fingers' steps (a short move time) are set as they come; a glide or a focus change slides, with the scroll's own curve.
     if (animated && moveTime > 0.1 && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion) {
         [CATransaction setAnimationDuration:moveTime];
         [CATransaction setAnimationTimingFunction:[CAMediaTimingFunction functionWithControlPoints:0.215 :0.61 :0.355 :1]];

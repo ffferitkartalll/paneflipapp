@@ -36,7 +36,7 @@ final class DockZoneGrouper: DockZoneGrouping {
         try? String(localized: "Remove From Zone").write(to: folder.appendingPathComponent("label-remove"), atomically: true, encoding: .utf8)
         try? String(localized: "Send To Another Zone").write(to: folder.appendingPathComponent("label-send"), atomically: true, encoding: .utf8)
         try? String(localized: "Add To Zone").write(to: folder.appendingPathComponent("label-add"), atomically: true, encoding: .utf8)
-        // The name and the menu bar icon of the PaneFlip button at the left end of a bar.
+        // The name and the icon of the PaneFlip button at the left end of a bar.
         try? String(localized: "PaneFlip").write(to: folder.appendingPathComponent("label-paneflip"), atomically: true, encoding: .utf8)
         Self.writeIcon(to: folder)
         let dropFile = folder.appendingPathComponent("drop")
@@ -56,9 +56,9 @@ final class DockZoneGrouper: DockZoneGrouping {
         }
     }
 
-    /// The menu bar icon as a high-resolution template image, for the payload, which runs in the Dock and has none of the app's resources.
+    /// The app's icon as a high-resolution template image, for the payload, which runs in the Dock and has none of the app's resources.
     private static func writeIcon(to folder: URL) {
-        guard let icon = NSImage(named: "MenuBarIcon") else { return }
+        guard let icon = NSImage(named: "DockButtonIcon") else { return }
         let size = icon.size
         guard size.width > 0, size.height > 0 else { return }
         // The icon's own shape, its short side 256 pixels: the payload reads its width from the picture.

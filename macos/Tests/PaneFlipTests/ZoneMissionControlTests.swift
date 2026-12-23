@@ -19,7 +19,7 @@ final class ZoneMissionControlTests: XCTestCase {
         missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)
     }
 
-    func testTheIslandStaysWhileTheDockHoldsTheZone() {
+    func testTheZoneStaysInSightWhileTheDockHoldsIt() {
         exposer.isHeld = true
         exposer.onHeldChanged?()
         screens.isMissionControlActive = true
@@ -112,7 +112,7 @@ final class ZoneMissionControlTests: XCTestCase {
         screens.infos = [("A|d1", 0.0), ("B|7", 1000.0)].map { key, x in
             let frame = CGRect(x: x, y: 0, width: 1000, height: 800)
             return ScreenInfo(key: key, name: key, size: frame.size, cocoaFrame: frame, cocoaVisibleFrame: frame, axVisible: frame,
-                              legacyKey: key, desktopCount: 1, desktopsBefore: 0, notchWidth: 0, notchHeight: 0, physicalSize: .zero)
+                              legacyKey: key, desktopCount: 1, desktopsBefore: 0, notchWidth: 0, physicalSize: .zero)
         }
         coordinator.apply(plan: planner.plan(on: screens.infos))
         let plain = coordinator.visibleZoneIDs

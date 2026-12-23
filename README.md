@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/banner.jpg" width="100%" alt="PaneFlip: zones for your Mac, stacked apps, one island in the menu bar">
+  <img src="docs/banner.jpg" width="100%" alt="PaneFlip: zones for your Mac, stacked apps">
 </p>
 
-<h3 align="center">Split your displays into zones. Drop apps into them.<br>See a zone's windows in Mission Control, or pick one from the island in the menu bar.</h3>
+<h3 align="center">Split your displays into zones. Drop apps into them.<br>See a zone's windows in Mission Control.</h3>
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/ffferitkartalll/paneflipapp?color=4c1" alt="Latest release"></a>
@@ -20,19 +20,17 @@
   <a href="https://ffferitkartalll.github.io/paneflipapp/">Website</a>
 </p>
 
-PaneFlip is a native macOS menu-bar app (Swift, SwiftUI, Liquid Glass). It lays your screens out in zones that you draw,
-puts each app where it belongs, and lets several apps share one zone: Mission Control for that zone and the island in the menu bar
-show them. Your layouts and settings stay on your Mac, and the app is free and open source.
+PaneFlip is a native macOS app (Swift, SwiftUI, Liquid Glass). It lays your screens out in zones that you draw,
+puts each app where it belongs, and lets several apps share one zone: Mission Control for that zone shows them. Your layouts and settings stay on your Mac, and the app is free and open source.
 
 ## How it works
 
 1. **Snap.** Drag a window while you hold <kbd>⌃</kbd><kbd>⌥</kbd>: the zones light up. Let go over one and the window
-   slides in and fills it. Or press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd> and choose a zone with the arrow keys. Apps you put
-   in a zone are remembered, and come back to it when they reopen.
+   slides in and fills it. Apps you put in a zone are remembered, and come back to it when they reopen.
 2. **Stack.** Put more apps in the same zone and they stack. Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd> and Mission Control shows only
-   that zone's windows, inside the zone; or click a card in the island.
+   that zone's windows, inside the zone.
 3. **Go beyond the screen.** A layout can go on past the edges of the display, as many screens as you like. Press
-   <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>←</kbd> / <kbd>→</kbd>, scroll over the island in the menu bar, or swipe, and the whole
+   <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>←</kbd> / <kbd>→</kbd>, scroll with those keys held, or swipe, and the whole
    layout slides over.
 
 ## Features
@@ -48,33 +46,29 @@ show them. Your layouts and settings stay on your Mac, and the app is free and o
   move with it, in the editor and on the desktop.
 - Star a default zone, name your layouts and zones, duplicate, export and import a layout.
 - A layout belongs to a display, and every desktop of that display uses the layout you choose for it. Switch layouts from
-  the menu bar.
+  the PaneFlip button in the Dock.
 - Move the lines between the zones on the desktop itself: press <kbd>⌃</kbd><kbd>⌥</kbd> twice quickly, drag a handle, then
   Done or <kbd>esc</kbd>.
 
 **Putting windows in zones**
-- Hold <kbd>⌃</kbd><kbd>⌥</kbd> while you drag a window, and let go over a zone; or drop it on a zone of the island.
-- Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd> to send the focused window to a zone of any display: the arrow keys choose in the
-  island, <kbd>↩</kbd> places, <kbd>⌫</kbd> takes it out of its zone, <kbd>esc</kbd> cancels.
+- Hold <kbd>⌃</kbd><kbd>⌥</kbd> while you drag a window, and let go over a zone.
 - A window dragged out of its zone glides back to the size it had before.
-- Undo the last action on a window with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd>: the island says what happened, with an Undo
+- Undo the last action on a window with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd>: a notice says what happened, with an Undo
   button, for three seconds. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes the message.
 - Apps you never want in a zone go on the list of ignored apps.
 
-**Stacks and the island**
+**Stacks**
 - Mission Control for one zone: <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd>, the wheel button or two fingers up with <kbd>⌃</kbd><kbd>⌥</kbd>
   held, or three fingers up, over the zone.
 - Move the focus to the zone above, on the left, below or on the right with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>I</kbd> / <kbd>J</kbd> /
   <kbd>K</kbd> / <kbd>L</kbd>, on to the next display too.
 - Enlarge the focused window to the whole screen for fifteen seconds with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd>;
   it goes back to its zone when the time is up.
-- Point at the island in the menu bar and it opens: your zones drawn small, and buttons to edit the layout, Settings and
-  Quit. Click a zone for its windows as cards: quit, close, hide, minimize or take a window out of its zone,
-  see the Dock's notification badges, drag a card to another zone.
+- Click a zone's number in the Dock for its windows in Mission Control, inside the zone.
 
 **Screens beyond the screen**
-- Any number of screens beyond each edge, one after the other, reached with the shortcuts, with the wheel or two fingers over
-  the island, or on the trackpad, by your choice: two fingers with the keys held, or four fingers.
+- Any number of screens beyond each edge, one after the other, reached with the shortcuts, with the wheel or two fingers with the keys held,
+  or on the trackpad, by your choice: two fingers with the keys held, or four fingers.
   The layout comes to rest at each screen. A window that gets the focus there brings its screen into view.
 
 **Everywhere**
@@ -92,7 +86,6 @@ ones are built on <kbd>⇪</kbd> instead.
 | | Default | With Caps Lock |
 |---|---|---|
 | Put a window in a zone | hold <kbd>⌃</kbd><kbd>⌥</kbd> while dragging | hold <kbd>⇪</kbd> while dragging |
-| Send the focused window to a zone | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>M</kbd>, then the arrow keys, <kbd>↩</kbd> to place, <kbd>⌫</kbd> to take it out of its zone, <kbd>esc</kbd> to cancel | <kbd>⇪</kbd><kbd>M</kbd> |
 | See a zone's windows | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd>, or the wheel button with <kbd>⌃</kbd><kbd>⌥</kbd> held | <kbd>⇪</kbd><kbd>⇥</kbd> |
 | Enlarge the focused window for 15 seconds | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd> | <kbd>⇪</kbd><kbd>↩</kbd> |
 | Move the focus to the zone above / left / below / right | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | <kbd>⇪</kbd><kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> |
@@ -103,7 +96,7 @@ ones are built on <kbd>⇪</kbd> instead.
 | Move the lines between the zones | press <kbd>⌃</kbd><kbd>⌥</kbd> twice quickly | press <kbd>⇪</kbd> twice quickly |
 
 On the trackpad (`Settings ▸ Trackpad`): two fingers with the keys held, or, with no keys, three fingers up for a zone's windows
-and four for the screens beyond the edges. Over the picture of the island, open or at rest, the wheel and two fingers need no keys.
+and four for the screens beyond the edges.
 
 ## Requirements
 
@@ -213,7 +206,7 @@ The domain module and its tests build without Xcode. From the `macos` folder:
 swift test
 ```
 
-The app is an agent app (menu bar only, no Dock icon). The first launch asks for the Accessibility permission.
+The app is an agent app (no Dock icon, no menu bar icon). The first launch asks for the Accessibility permission.
 
 - [`macos/ARCHITECTURE.md`](macos/ARCHITECTURE.md): layers, folders, responsibilities; the file-by-file tree is in [`ARCHITECTURE-LAYOUT.md`](macos/ARCHITECTURE-LAYOUT.md).
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): how changes are made.
@@ -252,7 +245,7 @@ platform's native UI and window APIs. Start from the platform's own README or `A
 ## Adding a platform
 
 Create a new top-level folder (`windows/`, `linux/`, …). Keep platform code inside it; do not share source files
-across platforms. Product behaviour that should stay identical (how zones, stacks and the island behave) is the
+across platforms. Product behaviour that should stay identical (how zones and stacks behave) is the
 reference in `macos/ARCHITECTURE.md` and the unit tests of `macos/Sources/PaneFlipCore`.
 
 ## License
