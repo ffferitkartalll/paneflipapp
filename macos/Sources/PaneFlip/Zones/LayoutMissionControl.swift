@@ -101,7 +101,7 @@ final class LayoutMissionControl: LayoutGridLeading {
     }
 
     /// Turns the display of the window's zone until the zone is in view. True when it had to.
-    func bring(_ window: CGWindowID) -> Bool {
+    @discardableResult func bring(_ window: CGWindowID) -> Bool {
         let all = screens.screens()
         guard isOpen, let zone = coordinator.stack(containing: window)?.id else { return false }
         for screen in all {
@@ -114,6 +114,49 @@ final class LayoutMissionControl: LayoutGridLeading {
             return true
         }
         return false
+    }
+
+    /// The display whose strip has the window's zone, and the scroll it shows.
+    private func place(of window: CGWindowID) -> (zone: UUID, screen: ScreenInfo, geometry: StripGeometry, offset: CGFloat)? {
+        let all = screens.screens()
+        guard isOpen, let zone = coordinator.stack(containing: window)?.id else { return nil }
+        for screen in all {
+            guard let (geometry, _) = planner.strip(of: screen, among: all), let offset = offsets?[screen.key],
+                  geometry.zones(offset: offset).contains(where: { $0.id == zone }) else { continue }
+            return (zone, screen, geometry, offset)
+        }
+        return nil
+    }
+
+    /// The windows the arrow keys may go to from `window` on its display, to the left or right: those in view, then those in view at each rest that way, the
+    /// nearest rest first, so no screen of the layout is skipped. Only the zones' own windows: never the displays' marks.
+    func reachable(from window: CGWindowID, toward direction: ZoneDirection) -> [[CGWindowID]] {
+        guard let place = place(of: window) else { return [] }
+        let rests = direction == .right ? place.geometry.rests.filter { $0 > place.offset + 0.5 }
+                                        : place.geometry.rests.filter { $0 < place.offset - 0.5 }.reversed()
+        return ([place.offset] + rests).map { rest in
+            place.geometry.zones(offset: rest).filter(\.isOnScreen).compactMap { coordinator.stacks[$0.id] }.flatMap { $0.refs.keys }
+        }
+    }
+
+    /// Turns the display of the window's zone to the nearest rest that shows the most of the zone (one partly in view may have its card cut off). True when it
+    /// had to. Unlike `bring`, giving up a search does not undo it.
+    @discardableResult func reach(_ window: CGWindowID) -> Bool {
+        guard let place = place(of: window) else { return false }
+        func inView(_ offset: CGFloat) -> CGFloat {
+            place.geometry.zones(offset: offset).first { $0.id == place.zone }?.rect.intersection(place.screen.axVisible).width ?? 0
+        }
+        let rests = place.geometry.rests, most = rests.map(inView).max() ?? 0
+        guard most > inView(place.offset) + 1,
+              let rest = rests.filter({ inView($0) > most - 1 }).min(by: { abs($0 - place.offset) < abs($1 - place.offset) }) else { return false }
+        move(place.screen, to: rest)
+        return true
+    }
+
+    /// Runs `then` once the cards have come to rest, giving it what lets them go: at once when nothing moves.
+    func onceStill(_ then: @escaping (@escaping () -> Void) -> Void) {
+        guard let cardScroll else { return then({}) }
+        cardScroll.onceStill(then)
     }
 
     func show() {

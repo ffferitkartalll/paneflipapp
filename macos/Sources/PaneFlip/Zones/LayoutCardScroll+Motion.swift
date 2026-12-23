@@ -16,6 +16,12 @@ extension LayoutCardScroll {
         var gesture: ScrubGesture?
         /// The rest a glide caught by the fingers was heading to.
         var heading: CGFloat?
+        /// When the cards reached their end but are still held for the frame to be asked for; nil while moving.
+        var restedAt: TimeInterval?
+        /// The frame was asked for before the rest, and what waited was run.
+        var asked = false
+        /// A `letGo` is still owed for the asked frame.
+        var awaited = false
 
         init(screen: ScreenInfo, offset: CGFloat) {
             self.screen = screen
@@ -30,6 +36,9 @@ extension LayoutCardScroll {
             from = shown
             to = target
             began = time
+            restedAt = nil
+            asked = false
+            awaited = false
         }
     }
 }

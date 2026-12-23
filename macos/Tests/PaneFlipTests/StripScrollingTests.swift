@@ -159,6 +159,28 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertTrue(marks.marked.isEmpty, "gone with its Mission Control: the system's own would show them")
     }
 
+    func testTheKeysReachTheCardsBeyondTheDisplayAndTurnIt() {
+        let exposer = FakeZoneExposer(), cards = FakeZoneCards(), drags = FakeCardDrags()
+        let missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)
+        let layout = LayoutMissionControl(missionControl: missionControl, coordinator: coordinator, screens: screens, planner: planner, refresher: refresher,
+                                          windows: windows, cards: cards, drags: drags)
+        layout.show()
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+
+        XCTAssertEqual(layout.reachable(from: 1, toward: .right).map { $0.sorted() }, [[1, 3], [1, 2, 3]])
+        layout.reach(2)
+        XCTAssertEqual(viewport.offset(for: key), 250)
+        layout.reach(2)
+        XCTAssertEqual(viewport.offset(for: key), 250, "it shows now: nothing more")
+        layout.turnBack()
+        XCTAssertEqual(viewport.offset(for: key), 250, "the keys' turn is not the search's")
+        XCTAssertEqual(layout.reachable(from: 2, toward: .left).map { $0.sorted() }, [[1, 2, 3], [1, 3]])
+        layout.reach(1)
+        XCTAssertEqual(viewport.offset(for: key), 0)
+    }
+
     func testTheWheelTurnsTheLayoutsMissionControlAndTheLayoutStaysThere() {
         let exposer = FakeZoneExposer(), cards = FakeZoneCards(), drags = FakeCardDrags()
         let missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)
@@ -189,7 +211,6 @@ final class StripScrollingTests: XCTestCase {
         let display = FakeSearchDisplay(), dimmer = FakeDimmer(), source = FakeCardSource()
         source.cards = [screenZone: [source.card(1, "Notes")], areaZone: [source.card(2, "Mail"), source.card(3, "Report")]]
         let search = LayoutSearch(layout: layout, source: source, screens: screens, cards: cards, dimmer: dimmer, shown: display, appName: { _ in "" })
-        search.settle = { $0() }
         search.begin()
         XCTAssertTrue(display.isShown, "the bar is there before anything is typed")
         search.tick(at: 0)

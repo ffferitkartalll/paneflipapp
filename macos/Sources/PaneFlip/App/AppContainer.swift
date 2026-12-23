@@ -224,9 +224,12 @@ final class AppContainer {
                                         touching: { touching })
         layoutMissionControl.onOpen = { layoutSearch.begin() }
         layoutMissionControl.onChange = { layoutSearch.refresh() }
-        layoutMissionControl.onClose = { layoutSearch.end() }
         let searchKeys = EventTapSearchKeys(isListening: { layoutMissionControl.isOpen })
-        let cardKeys = ZoneCardKeys(cards: zoneCards, screens: screens, windows: { zoneWindows.windows })
+        let cardKeys = ZoneCardKeys(cards: zoneCards, screens: screens, windows: { zoneWindows.windows },
+                                    beside: { layoutMissionControl.reachable(from: $0, toward: $1) }, reach: { layoutMissionControl.reach($0) },
+                                    onceStill: { layoutMissionControl.onceStill($0) })
+        // The cards' scroll drops what waited when Mission Control closes: the keys must forget it too, or it would never run.
+        layoutMissionControl.onClose = { layoutSearch.end(); cardKeys.handle(.key(.cancel)) }
         let cardKeyTap = EventTapPlacementKeys(isChoosing: { zoneWindows.isOpen },
                                                                           takes: { key, flags in key != .cancel && flags.chordModifiers(capsLockState).isEmpty })
         // The tap asks this for every scroll event (momentum included): a window list each time would stall the main thread, so the answer is kept for a moment.

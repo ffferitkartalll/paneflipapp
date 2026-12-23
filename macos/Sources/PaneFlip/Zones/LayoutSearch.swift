@@ -28,8 +28,6 @@ final class LayoutSearch {
     private var followed: CGFloat?
     private let touching: () -> Bool
     private var barPoint: CGPoint?
-    /// Once the cards stand where a turn takes them.
-    var settle: (@escaping () -> Void) -> Void = { then in DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: then) }
 
     init(layout: LayoutMissionControl, source: ZoneCardSource, screens: ScreenProviding, cards: ZoneCardPointing, dimmer: WindowDimming,
          shown: LayoutSearchShowing, appName: @escaping (String) -> String, touching: @escaping () -> Bool = { false }) {
@@ -193,7 +191,7 @@ final class LayoutSearch {
         guard !blank else {
             dimmer.dim([])
             // A hover over the bar, where no card is, takes the mark away.
-            if mark != nil, let barPoint { cards.hover(at: barPoint) }
+            if mark != nil, let barPoint { cards.hover(at: barPoint, then: {}) }
             mark = nil
             layout.turnBack()
             return
@@ -215,13 +213,14 @@ final class LayoutSearch {
         mark = (window, screens.pointerAX)
         generation += 1
         let mine = generation
-        let point = { [weak self] in
-            guard let self, mine == generation, layout.isOpen else { return }
+        let point = { [weak self] (letGo: @escaping () -> Void) in
+            guard let self, mine == generation, layout.isOpen else { return letGo() }
             dim(matches)   // a turn moved the cards
-            guard let rect = cards.frames(of: [window])[window] else { return }
-            cards.hover(at: CGPoint(x: rect.midX, y: rect.midY))
+            guard let rect = cards.frames(of: [window])[window] else { return letGo() }
+            cards.hover(at: CGPoint(x: rect.midX, y: rect.midY), then: letGo)
         }
-        if layout.bring(window) { settle(point) } else { point() }
+        layout.bring(window)
+        layout.onceStill(point)
     }
 
     private func choose() {
