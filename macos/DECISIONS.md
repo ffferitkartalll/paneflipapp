@@ -39,6 +39,7 @@
   numbers and the lines stay as they are while a layout scrolls, even between displays, and only the bands move. A drag opens the rooms of the heads.
   Every zone is in the Docks always, also when no zone has an app.
 - The bands move with a layout's scroll also while its Mission Control scrolls (wheel, two fingers, three fingers).
+- While the cards of the layout's Mission Control scroll, the system's own frame round the card under the pointer is out of sight; it comes back round the card the pointer is on once they rest. A click or a hover counts from then on.
 - In a zone's Mission Control a scroll (wheel or two fingers) the app has no use for goes nowhere: the system would enlarge the card under the pointer.
 - PaneFlip asks for the Accessibility permission only. Nothing in the app may need Screen Recording (no window pictures, no window names or tags): a feature that does is built another way.
 - The Dock's start and quit choreography (binding):

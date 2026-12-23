@@ -167,17 +167,20 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     XCTAssertEqual(((Find *)[self copied:zoneUntagName])(app), app);
 }
 
-- (void)testHowFarALayoutMovedIsWhatTheZonesItSharesAgreeOn {
+- (void)testALayoutOfADisplayIsNotedByItsMark {
     ZoneCardPage *cards = (ZoneCardPage *)(code + 0x8000);
-    double before[3][4] = {{0, 0, 500, 900}, {500, 0, 500, 900}, {1000, 0, 400, 900}};   // as laid out; the first leaves, the others move 100 left
-    for (int i = 0; i < 3; i++) for (int k = 0; k < 4; k++) cards->zones[i][k] = (int32_t)(before[i][k] * 16);
-    cards->zoneCount = 3;
-    memcpy(page->zones, (double[3][4]){{400, 0, 500, 900}, {900, 0, 400, 900}, {1300, 0, 500, 900}}, sizeof(double[3][4]));
+    memcpy(page->zones, (double[3][4]){{0, 0, 500, 900}, {100000, 0, 1000, 1000}, {98900, 2000, 1000, 1000}}, sizeof(double[3][4]));
     page->zoneCount = 3;
+    page->laidAt[0] = 100500 * 16;   // the first display's scroll is not this layout's
+    page->laidAt[1] = 99000 * 16;
+    page->taggedCount = 1;
+    page->tagged[0].window = 11; page->tagged[0].tag = 3;
+    cards->numbered = 1; cards->number[0] = 11;
     static char items[0x20 + 0x48];
     Box laid[1] = {0};
     ((typeof(&zonePackWindows))[self copied:zonePackWindows])(laid, 1, items, 0, 0, 1000, 900, 0, 0, 1000, 900, 8, 0, 0, 0, 0);
-    XCTAssertEqual(cards->laid, -100 * 16);
+    XCTAssertEqual(page->laidAt[1], 98900 * 16, "the payload asks again while this is not where the mark is");
+    XCTAssertEqual(page->laidAt[0], 100500 * 16);
 }
 
 - (void)testSingleWindowsAreToldByTheirNumbersWhateverPlaceWindowManagerHoldsThemAt {
@@ -243,8 +246,11 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     XCTAssertEqual(drawn, -300, "WindowManager's own draw does not move it back");
     send(cardLand, 0);
     Box rects[1] = {0};
-    page->zoneCount = 0;
-    ((typeof(&zonePackWindows))[self copied:zonePackWindows])(rects, 1, NULL, 0, 0, 1000, 900, 0, 0, 1000, 900, 8, 0, 0, 0, 0);
+    static char mark[0x20 + 0x48];
+    page->zoneCount = 1;
+    page->zones[0][0] = 100000; page->zones[0][1] = 0;
+    page->laidAt[0] = 100000 * 16;   // a scroll that ends where it began
+    ((typeof(&zonePackWindows))[self copied:zonePackWindows])(rects, 1, mark, 0, 0, 1000, 900, 0, 0, 1000, 900, 8, 0, 0, 0, 0);
     XCTAssertEqual(cards->instant, 1, "the layout a scroll ends with finishes in one frame");
     matrix[12] = -200;
     draw(NULL, 7, matrix);
@@ -290,33 +296,28 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     draw(NULL, 9, matrix);
     send(cardTake, 7);
     send(cardTakeFrame, 9);
-    send(cardMove, 10 * 16);
-    XCTAssertEqual(drawn, -220, "with the cards");
+    XCTAssertEqual(drawn, 200000, "out of sight while the cards move");
     send(cardLand, 50 * 16);
-    // A second scroll is told before the system has laid out the first: the frame follows what is laid out, not what was told last.
-    static char items[0x20 + 0x48];
-    Box laid[1] = {0};
-    page->zoneCount = 1;
-    for (int k = 0; k < 4; k++) cards->zones[0][k] = (int32_t)(page->zones[0][k] * 16);   // as laid out before the scroll
-    cards->zoneCount = 1;
-    page->zones[0][0] += 50;
-    ((typeof(&zonePackWindows))[self copied:zonePackWindows])(laid, 1, items, 0, 0, 1000, 900, 0, 0, 1000, 900, 8, 0, 0, 0, 0);
-    send(cardLand, 90 * 16);
-    cards->instant = 0;   // the animator's frame
-    matrix[0] = matrix[5] = 1; matrix[12] = -500;   // and framed another, smaller card where it will come to rest
+    matrix[0] = matrix[5] = 1; matrix[12] = -500;   // round another, smaller card, where it will come to rest
     draw(NULL, 9, matrix);
-    XCTAssertEqual(drawn, -460, "40 points short of it, as that card still is");
-    send(cardMove, 50 * 16);
-    XCTAssertEqual(drawn, -500, "there with it");
+    XCTAssertEqual(drawn, 100000, "that card does not stand there yet");
     send(cardDrop, 0);
     send(cardTake, 7);
     send(cardFrom, 0);
     send(cardTo, 1000 << 16 | 1000);
-    send(cardMove, 10 * 16);
-    matrix[0] = matrix[5] = 1; matrix[12] = -300; matrix[13] = -100;
+    matrix[0] = matrix[5] = 1; matrix[12] = 400; matrix[13] = -100;
+    draw(NULL, 10, matrix);
+    XCTAssertEqual(drawn, 100000, "also one that begins left of the display");
+    matrix[12] = -300;
     draw(NULL, 11, matrix);
-    XCTAssertEqual(drawn, -310, "a frame made during the scroll goes with the cards from its first draw");
+    XCTAssertEqual(drawn, 100000, "a frame made during the scroll waits too");
     send(cardDrop, 0);
+    XCTAssertEqual(drawn, -300, "there once the cards rest");
+    matrix[12] = -60000;   // the label of a display's mark
+    draw(NULL, 13, matrix);
+    matrix[12] = -300;
+    draw(NULL, 13, matrix);
+    XCTAssertEqual(drawn, 100000, "Mission Control closes: the mark's label is not seen crossing the display");
     send(cardLand, 0);   // nothing is held: the next layout (a new Mission Control) animates as ever
     page->zoneCount = 0;
     Box one[1] = {0};

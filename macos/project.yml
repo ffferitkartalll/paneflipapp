@@ -266,6 +266,7 @@ targets:
       - path: Sources/PaneFlip/Platform/ZoneCardPointing.swift
       - path: Sources/PaneFlip/Platform/CardChoice.swift
       - path: Sources/PaneFlip/Platform/CardSliding.swift
+      - path: Sources/PaneFlip/Platform/DisplayMarking.swift
       - path: Sources/PaneFlip/Platform/PlacementKeyListening.swift
       - path: Sources/PaneFlip/Platform/PlacementEvent.swift
       - path: Sources/PaneFlip/Zones/ScreenEdge.swift

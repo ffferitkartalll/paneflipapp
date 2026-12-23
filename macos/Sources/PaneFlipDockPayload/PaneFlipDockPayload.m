@@ -522,6 +522,9 @@ static void watchArrivals(void *skyLight) {
 /// (`readZoneOnly`: the app's three and four fingers method); at 0 every gesture is the system's own. At +0x2000 the zones of the layout's Mission
 /// Control (how many, then each one's x, y, width, height), which the loader's `ZoneLayoutCode.c` lays the windows out in; none for a single zone's.
 /// At +0x2808 that code counts the windows it told by their frames; at +0x280c how many are listed, then where each stands and its zone.
+/// A layout's zone farther right than this is the one of a display's clear window (`LayoutMissionControl.markPlace` less any scroll).
+static const double markFrom = 50000, markStep = 2000;
+enum { markCapacity = 16 };
 enum { untouchedCapacity = 1000, zoneCapacity = 64, windowCapacity = 128, leftOutLimit = 16 };
 typedef struct {
     uint32_t on; uint32_t unusedAt4; double x, y, width, height; uint64_t unusedAt0x28;
@@ -540,9 +543,10 @@ typedef struct {
     uint32_t zoneCount, unused2; double zones[zoneCapacity][4];
     uint32_t matched, windowCount; struct { float x, y, w, h; uint32_t zone; } windows[windowCapacity];
 } ZoneArea;
-// At +0x3a48 of the same page, the flagged windows of the layout (`ZoneLayoutCode.h`): how many, then each one with its zone's number plus one.
+// At +0x3a48 of the same page, the flagged windows of the layout (`ZoneLayoutCode.h`): how many, then each one with its zone's number plus one; then where the
+// mark of each display was at WindowManager's last layout of it, in sixteenths of a point.
 enum { taggedCapacity = 128, taggedAt = 0x3a48 };
-typedef struct { uint32_t count, unused; struct { uint32_t window, tag; } windows[taggedCapacity]; } TaggedWindows;
+typedef struct { uint32_t count, unused; struct { uint32_t window, tag; } windows[taggedCapacity]; int32_t laidAt[markCapacity]; } TaggedWindows;
 _Static_assert(__builtin_offsetof(ZoneArea, zoneCount) == 0x2000 && __builtin_offsetof(ZoneArea, zones) == 0x2008, "the loader's zone codes read +0x2000 and +0x2008");
 _Static_assert(__builtin_offsetof(ZoneArea, matched) == 0x2808 && __builtin_offsetof(ZoneArea, windows) == 0x2810 && sizeof(ZoneArea) <= 0x3218, "the loader's zone code reads +0x2808 on");
 _Static_assert(__builtin_offsetof(ZoneArea, untouchedCount) == 0x100, "the loader's alpha code reads the list at +0x100");
@@ -604,6 +608,9 @@ static NSMutableDictionary<NSNumber *, NSDictionary *> *standing;
 /// What the look at the zone held knows: its Mission Control was seen, it was asked for (and not seen since), and when it was held or asked for.
 static BOOL zoneSeen, zoneAwake;
 static uint64_t zoneAskedAt;
+/// When WindowManager was last asked to lay the layout out again, and how often more it was for the same one.
+static uint64_t layoutAskedAt;
+static int layoutAsks;
 /// When a finger last touched the trackpad and when the last one lifted (the app's word, `dev.paneflip.fingers`, its state 1 while a finger touches).
 static uint64_t touchedAt, liftedAt;
 static int fingersToken;
@@ -621,7 +628,7 @@ static BOOL coversShown;
 /// The counter the gate keeps its times in, in ticks (24 MHz); a gesture let through may get its end this long after its last call or the lift of the
 /// fingers; a Mission Control asked for (or begun by the fingers) shows within this long (it is seen once it stands still); WindowManager hears the
 /// payload's orders within this long.
-static const uint64_t millisecond = 24000, gestureQuiet = 250 * millisecond, showTime = 1000 * millisecond;
+static const uint64_t millisecond = 24000, gestureQuiet = 250 * millisecond, showTime = 1000 * millisecond, layoutTime = 100 * millisecond;   // (`layoutTime`: a few of WindowManager's frames)
 static const useconds_t hearTime = 100000;
 
 static uint64_t now(void) {
@@ -683,12 +690,12 @@ static void readZoneOnly(void) {
     area->zoneOnly = only;
 }
 
-/// The windows of the normal layer on the screens, front to back, but the app's own: they stay as they are.
-static NSArray<NSNumber *> *windowsInOrder(void) {
+/// The windows of the normal layer on the screens, front to back, but the app's own that are not in `asked`: they stay as they are.
+static NSArray<NSNumber *> *windowsInOrder(NSSet<NSNumber *> *asked) {
     NSMutableArray<NSNumber *> *ids = [NSMutableArray array];
     NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly | kCGWindowListExcludeDesktopElements, kCGNullWindowID));
     for (NSDictionary *window in list) {
-        if ([window[(id)kCGWindowLayer] intValue] == 0 && [window[(id)kCGWindowOwnerPID] intValue] != owner) [ids addObject:window[(id)kCGWindowNumber]];
+        if ([window[(id)kCGWindowLayer] intValue] == 0 && ([window[(id)kCGWindowOwnerPID] intValue] != owner || [asked containsObject:window[(id)kCGWindowNumber]])) [ids addObject:window[(id)kCGWindowNumber]];
     }
     return ids;
 }
@@ -894,7 +901,7 @@ static void giveBack(NSSet<NSNumber *> *out) {
     volatile KeptWindows *page = keptPage;
     if (!page || !orderWindow) return;
     page->skip = 0;
-    NSArray<NSNumber *> *order = windowsInOrder();
+    NSArray<NSNumber *> *order = windowsInOrder(nil);
     NSMutableSet<NSNumber *> *back = [NSMutableSet setWithArray:order];
     [back intersectSet:out ?: [NSSet set]];
     uint64_t heard = reorderAndWait(order, back);
@@ -995,6 +1002,67 @@ static NSArray<NSString *> *layoutZones(NSString *content) {
     return [words subarrayWithRange:NSMakeRange(1, words.count - 1)];
 }
 
+/// The marks held now, each with its display (`markStep`), and the one of each two that is out of Mission Control.
+static NSDictionary<NSNumber *, NSNumber *> *displayOfMark;
+static NSMutableSet<NSNumber *> *restingMarks;
+
+/// The marks of the displays a layout's request scrolls (their zones, past `markFrom`, move with the scroll), or all of them when it scrolls none.
+static NSSet<NSNumber *> *scrolledMarks(NSArray<NSString *> *layout, NSDictionary<NSNumber *, NSNumber *> *zoneOfWindow) {
+    static NSDictionary<NSNumber *, NSNumber *> *places;   // each display's scroll in the request before
+    NSMutableDictionary<NSNumber *, NSNumber *> *displays = [NSMutableDictionary dictionary], *now = [NSMutableDictionary dictionary];
+    NSMutableSet<NSNumber *> *scrolled = [NSMutableSet set];
+    for (NSNumber *wid in zoneOfWindow) {
+        NSUInteger at = zoneOfWindow[wid].unsignedIntegerValue * 4;
+        if (at + 3 >= layout.count || layout[at].doubleValue < markFrom) continue;
+        NSNumber *display = @((NSUInteger)(layout[at + 1].doubleValue / markStep));
+        displays[wid] = display;
+        now[display] = @(layout[at].doubleValue);
+        if (![places[display] isEqual:now[display]]) [scrolled addObject:wid];
+    }
+    places = now;
+    displayOfMark = displays;
+    return scrolled.count ? scrolled : [NSSet setWithArray:displays.allKeys];
+}
+
+/// The marks that are to be out: of `turned` the ones that were in (of two new ones the later), of the others those that are out.
+static NSSet<NSNumber *> *marksToRest(NSSet<NSNumber *> *turned) {
+    NSMutableDictionary<NSNumber *, NSNumber *> *rest = [NSMutableDictionary dictionary];
+    for (NSNumber *wid in [displayOfMark.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
+        if (!rest[displayOfMark[wid]] || [restingMarks containsObject:wid] != [turned containsObject:wid]) rest[displayOfMark[wid]] = wid;
+    }
+    return [NSSet setWithArray:rest.allValues];
+}
+
+/// Looks whether WindowManager laid every display of the layout out where its marks are now, and asks again for one it did not (two asks between two of
+/// its frames leave the marks as they were). An ask gets `layoutTime` first.
+static void askForMissedLayouts(void) {
+    volatile ZoneArea *area = areaPage;
+    volatile KeptWindows *page = keptPage;
+    volatile TaggedWindows *tagged = (volatile TaggedWindows *)((volatile char *)area + taggedAt);
+    if (!page || !area->zoneCount || layoutAsks >= 5 || now() - layoutAskedAt < layoutTime) return;
+    NSMutableSet<NSNumber *> *missed = [NSMutableSet set];
+    for (uint32_t i = 0; i < tagged->count; i++) {
+        NSNumber *wid = @(tagged->windows[i].window), *display = displayOfMark[wid];
+        uint32_t zone = tagged->windows[i].tag - 1;
+        if (!display || zone >= area->zoneCount || display.unsignedIntegerValue >= markCapacity) continue;
+        if (tagged->laidAt[display.unsignedIntegerValue] != (int32_t)(area->zones[zone][0] * 16)) [missed addObject:wid];
+    }
+    if (!missed.count) return;
+    layoutAskedAt = now();
+    layoutAsks++;
+    restingMarks = [marksToRest(missed) mutableCopy];
+    NSMutableSet<NSNumber *> *out = [heldOut mutableCopy];
+    [out minusSet:missed];
+    [out unionSet:restingMarks];
+    heldOut = out;
+    for (uint32_t i = 0; i < page->count; i++) {
+        NSNumber *wid = @(page->windows[i].window);
+        if ([missed containsObject:wid]) page->windows[i].kept = [restingMarks containsObject:wid] ? keptOut : 0;
+    }
+    reorderAndWait(windowsInOrder(missed), missed);
+    os_log_info(payloadLog(), "asked again for the layout of %lu displays", (unsigned long)missed.count / 2);
+}
+
 /// Holds the zone `content` describes (the lines the app wrote: its frame, the windows it shows, the app's colour): every other window of its display
 /// is kept out of Mission Control where it stands, those of the other displays are left as they are (only put back into the screens' list), and the
 /// area is turned on once WindowManager has heard it all; `awake` opens Mission Control. A zone held already makes way for it in the same step, the
@@ -1010,7 +1078,7 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     uint64_t began = now();
     NSMutableSet<NSNumber *> *shown = [NSMutableSet set];
     for (NSString *word in [lines[1] componentsSeparatedByString:@" "]) if (word.longLongValue) [shown addObject:@(word.longLongValue)];
-    NSArray<NSNumber *> *all = windowsInOrder();
+    NSArray<NSNumber *> *all = windowsInOrder(shown);
     NSArray<NSNumber *> *order = [all subarrayWithRange:NSMakeRange(0, MIN(all.count, (NSUInteger)keptCapacity))];
     // The windows of the other displays are left alone: one taken out of WindowManager's model would empty its desktop (a full screen app's is
     // then hidden and left), and Mission Control is not made there anyway.
@@ -1020,6 +1088,17 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     NSMutableSet<NSNumber *> *out = [NSMutableSet setWithArray:order];
     [out minusSet:shown];
     [out minusSet:elsewhere];
+    // A layout's fourth line: the zone of each window of the second, in its order.
+    NSArray<NSString *> *members = layout.count && lines.count > 3 ? [lines[3] componentsSeparatedByString:@" "] : @[];
+    NSArray<NSString *> *listedIds = [lines[1] componentsSeparatedByString:@" "];
+    NSMutableDictionary<NSNumber *, NSNumber *> *zoneOfWindow = [NSMutableDictionary dictionary];
+    for (NSUInteger i = 0; i < members.count && i < listedIds.count; i++) zoneOfWindow[@(listedIds[i].longLongValue)] = @(members[i].intValue);
+    // One of the two marks of a display is always out. WindowManager lays a display out again when the windows it shows there change, so the two change
+    // places on each display that scrolled, or on all when none did. (Out and back again may both be heard between two of its frames: no change to it.)
+    if (!heldZone) restingMarks = nil;
+    NSSet<NSNumber *> *scrolled = scrolledMarks(layout, zoneOfWindow);
+    restingMarks = [marksToRest(scrolled) mutableCopy];
+    [out unionSet:restingMarks];
     NSString *record = [[out.allObjects componentsJoinedByString:@" "] stringByAppendingString:@"\n"];
     if (![record writeToFile:keptFile() atomically:YES encoding:NSUTF8StringEncoding error:nil]) return NO;
     // The other displays' windows are only put back into the screens' list (WindowManager leaves them out of it), never ordered; their
@@ -1039,11 +1118,6 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     } else {
         area->x = frame[0].doubleValue; area->y = frame[1].doubleValue; area->width = frame[2].doubleValue; area->height = frame[3].doubleValue;
     }
-    // A layout's fourth line: the zone of each window of the second, in its order.
-    NSArray<NSString *> *members = layout.count && lines.count > 3 ? [lines[3] componentsSeparatedByString:@" "] : @[];
-    NSArray<NSString *> *listedIds = [lines[1] componentsSeparatedByString:@" "];
-    NSMutableDictionary<NSNumber *, NSNumber *> *zoneOfWindow = [NSMutableDictionary dictionary];
-    for (NSUInteger i = 0; i < members.count && i < listedIds.count; i++) zoneOfWindow[@(listedIds[i].longLongValue)] = @(members[i].intValue);
     if (!standing || !missionControlShows()) standing = [NSMutableDictionary dictionary];
     // A layout's fifth line: where windows that moved stand now (window, x, y, width, height each).
     NSArray<NSString *> *moved = layout.count && lines.count > 4 ? [lines[4] componentsSeparatedByString:@" "] : @[];
@@ -1094,27 +1168,21 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     page->skip = 1;
     page->keep = 1;
     uint64_t heard = reorderAndWait(order, changed);
-    // A layout's zones that moved, or windows that changed zones: WindowManager lays them out again when the windows it shows change, so the
-    // windows that changed zones leave and come back, else one whose zone is on no display (nothing of it is seen).
+    // The windows that changed zones leave and come back: WindowManager keeps what it made for them by their zone.
     if (heldZone && layout.count) {
         NSArray<NSString *> *before = [heldZone componentsSeparatedByString:@"\n"];
         NSMutableDictionary<NSString *, NSString *> *zoneBefore = [NSMutableDictionary dictionary];
         NSArray<NSString *> *ids = before.count > 3 ? [before[1] componentsSeparatedByString:@" "] : @[], *of = before.count > 3 ? [before[3] componentsSeparatedByString:@" "] : @[];
         for (NSUInteger i = 0; i < ids.count && i < of.count; i++) zoneBefore[ids[i]] = of[i];
         NSMutableIndexSet *again = [NSMutableIndexSet indexSet];
-        NSUInteger unseen = NSNotFound;
+        NSMutableSet<NSNumber *> *back = [NSMutableSet set];
         for (NSUInteger i = 0; i < listed.count; i++) {
             NSNumber *zone = zoneOfWindow[listed[i]];
-            if (!zone || zone.unsignedIntegerValue * 4 + 3 >= layout.count) continue;
-            if (![zoneBefore[listed[i].stringValue] isEqual:zone.stringValue]) [again addIndex:i];
-            NSUInteger at = zone.unsignedIntegerValue * 4;
-            CGRect rect = CGRectMake(layout[at].doubleValue, layout[at + 1].doubleValue, layout[at + 2].doubleValue, layout[at + 3].doubleValue);
-            uint32_t displays = 0;
-            if (CGGetDisplaysWithRect(CGRectInset(rect, 1, 1), 0, NULL, &displays) == kCGErrorSuccess && !displays) unseen = i;
+            if (!zone || [out containsObject:listed[i]] || [zoneBefore[listed[i].stringValue] isEqual:zone.stringValue]) continue;
+            [again addIndex:i];
+            [back addObject:listed[i]];
         }
-        if (!again.count && unseen != NSNotFound) [again addIndex:unseen];
-        NSMutableSet<NSNumber *> *back = [NSMutableSet set];
-        [again enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) { page->windows[i].kept = keptOut; [back addObject:listed[i]]; }];
+        [again enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) { page->windows[i].kept = keptOut; }];
         reorderAndWait(order, back);
         [again enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) { page->windows[i].kept = 0; }];
         reorderAndWait(order, back);
@@ -1144,7 +1212,8 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     heldOut = out;
     zoneSeen = NO;
     zoneAwake = awake;
-    zoneAskedAt = now();
+    zoneAskedAt = layoutAskedAt = now();
+    layoutAsks = 0;
     if (awake) dispatch_async(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
     if (!zoneWatch) {
         zoneWatch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
@@ -1190,6 +1259,7 @@ static void lookAtZone(void) {
         if (!zoneSeen && area->zoneCount) os_log_info(payloadLog(), "layout: %u zones, %u windows listed, %u told by their frames", area->zoneCount, area->windowCount, area->matched);
         zoneSeen = YES;
         zoneAwake = NO;
+        askForMissedLayouts();
         return;
     }
     if (gestureMayGoOn(area)) return;
