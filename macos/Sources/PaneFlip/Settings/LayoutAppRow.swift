@@ -56,7 +56,7 @@ struct LayoutAppRow: View {
         }
     }
 
-    /// The windows of the app, in the order the island shows them, reordered the same way as the apps.
+    /// The windows of the app, in the order they are shown, reordered the same way as the apps.
     private var windows: some View {
         ReorderableStack(items: entry.windows, height: { _ in ZoneAppsList.windowHeight }, space: "windows-\(entry.id)") { from, to in
             editor.reorder(window: entry.windows[from].slot, by: to - from, inZones: zones)

@@ -1,7 +1,7 @@
 import PaneFlipCore
 import SwiftUI
 
-/// A layout's zones drawn small as the island draws them, the zones beyond the screen's edges dashed outside the frame of the screen, with one zone lit. With `onSelect` a click on a zone chooses it, and the zone under the pointer is lit lighter.
+/// A layout's zones drawn small as the app draws them, the zones beyond the screen's edges dashed outside the frame of the screen, with one zone lit. With `onSelect` a click on a zone chooses it, and the zone under the pointer is lit lighter.
 struct ZoneGlyphView: View {
     let strip: StripLayout
     let screenSize: CGSize

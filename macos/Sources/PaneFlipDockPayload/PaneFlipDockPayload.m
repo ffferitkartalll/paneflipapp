@@ -607,7 +607,7 @@ static uint64_t zoneAskedAt;
 /// When a finger last touched the trackpad and when the last one lifted (the app's word, `dev.paneflip.fingers`, its state 1 while a finger touches).
 static uint64_t touchedAt, liftedAt;
 static int fingersToken;
-/// The word to the app (`dev.paneflip.dockPayload.zoneHeld`, its state 1 while a zone is held): its Mission Control keeps the island.
+/// The word to the app (`dev.paneflip.dockPayload.zoneHeld`, its state 1 while a zone is held): its Mission Control keeps the zone in sight.
 static int heldToken;
 /// The app's word on whose the system's gesture is (`dev.paneflip.zoneOnlyGesture`, its state 1 while only a zone's Mission Control may open with it).
 static int zoneOnlyToken;

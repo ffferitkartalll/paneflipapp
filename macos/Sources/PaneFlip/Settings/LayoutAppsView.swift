@@ -1,7 +1,7 @@
 import PaneFlipCore
 import SwiftUI
 
-/// The apps of one layout: for each zone, the apps that are in it and the order the island shows them in. An app is moved to another zone, taken out or put in another
+/// The apps of one layout: for each zone, the apps that are in it and the order they are shown in. An app is moved to another zone, taken out or put in another
 /// place of its row here.
 struct LayoutAppsView: View {
     let layout: NamedLayout
@@ -24,7 +24,7 @@ struct LayoutAppsView: View {
         let entries = editor.entries(inZones: zones)
         VStack(alignment: .leading, spacing: 12) {
             Text(verbatim: title).font(.title3.bold())
-            Text("The apps placed in the zones of this layout, in the order the island shows them. Drag an app by its handle to change the order, or move it to another zone.")
+            Text("The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             Form {

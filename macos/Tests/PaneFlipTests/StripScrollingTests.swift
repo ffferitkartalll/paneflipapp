@@ -168,7 +168,7 @@ final class StripScrollingTests: XCTestCase {
         // The search: the cards that do not match are dimmed, the match is framed, Return chooses it, Escape ends it.
         let display = FakeSearchDisplay(), dimmer = FakeDimmer(), source = FakeCardSource()
         source.cards = [screenZone: [source.card(1, "Notes")], areaZone: [source.card(2, "Mail"), source.card(3, "Report")]]
-        let search = LayoutSearch(layout: layout, source: { source }, screens: screens, cards: cards, dimmer: dimmer, shown: display, appName: { _ in "" })
+        let search = LayoutSearch(layout: layout, source: source, screens: screens, cards: cards, dimmer: dimmer, shown: display, appName: { _ in "" })
         search.settle = { $0() }
         search.begin()
         XCTAssertTrue(display.isShown, "the bar is there before anything is typed")
@@ -647,7 +647,7 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertFalse(scroller.reveal(zone: screenZone), "back at the screen: nothing more")
     }
 
-    func testAParkedZoneHasNoIslandAndTakesNoDrops() {
+    func testAParkedZoneHasNoCardsAndTakesNoDrops() {
         XCTAssertEqual(coordinator.visibleStacks.map(\.id), [screenZone], "the parked zone has no cards and takes no drops")
         XCTAssertNotNil(coordinator.zoneID(at: CGPoint(x: 500, y: 250)))
         XCTAssertNil(coordinator.zoneID(at: CGPoint(x: 1100, y: 250)))
@@ -714,7 +714,7 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(viewport.offset(for: key), 250)
     }
 
-    func testAScreenWithNoWindowsStillGlidesForTheFrameOfTheIsland() {
+    func testAScreenWithNoWindowsStillGlides() {
         emptyTheZones()
         let scroller = scroller()
         var froms: [CGFloat?] = [], tos: [CGFloat] = []
@@ -722,10 +722,10 @@ final class StripScrollingTests: XCTestCase {
 
         XCTAssertTrue(scroller.scroll(toward: .right))
 
-        XCTAssertEqual(tos, [250], "the island is told at once, as it is when there are pictures")
+        XCTAssertEqual(tos, [250], "the frame is told at once, as it is when there are pictures")
         XCTAssertEqual(froms, [0])
         XCTAssertEqual(viewport.offset(for: key), 0, "the layout waits for the glide")
-        XCTAssertTrue(coordinator.isScrolling, "the island keeps its picture while the frame glides")
+        XCTAssertTrue(coordinator.isScrolling, "the scroll keeps its pictures while the frame glides")
         XCTAssertTrue(stage.begun.isEmpty, "nothing to put on the stage")
         run(60); settle()
         XCTAssertEqual(viewport.offset(for: key), 250)
@@ -743,7 +743,7 @@ final class StripScrollingTests: XCTestCase {
         scroller.moveLed(by: -100, at: 0)
         scroller.moveLed(by: -100, at: 0.5)
         run(40)   // the pictures catch up with the fingers, one step a frame
-        XCTAssertEqual(follows.last, 200, "the frame of the island follows the fingers")
+        XCTAssertEqual(follows.last, 200, "the frame follows the fingers")
         scroller.moveLed(by: -50, at: 1.0)
         scroller.endLed()
         XCTAssertEqual(tos, [250], "and glides on to the nearest rest position")

@@ -14,9 +14,6 @@ protocol ScreenProviding {
     var pointerAX: CGPoint { get }
     /// Pointer in bottom-left-origin (Cocoa) coordinates.
     var pointerCocoa: CGPoint { get }
-    var menuBarThickness: CGFloat { get }
-    /// The whole height of the menu bar on `screen`: what the screen leaves above its usable area, at least the notch and the system's thickness (the bar can hide).
-    func menuBarHeight(of screen: ScreenInfo) -> CGFloat
     /// Mission Control or App Exposé is showing: windows are rearranged or hidden and should be left alone.
     var isMissionControlActive: Bool { get }
     /// No ordinary window of any app is under the pointer: it is over the wallpaper (the desktop's icons and the app's own panels that cover a display do not count).

@@ -153,8 +153,7 @@ final class ZoneMissionControl: ZoneWindowsLeading {
         }
     }
 
-    /// The Dock took a zone or gave it back, or answered a request without one: the island stays while it holds one (any Mission Control is then
-    /// the zone's), and a request is over once no zone is held.
+    /// The Dock took a zone or gave it back, or answered a request without one: any Mission Control is then the zone's, and a request is over once no zone is held.
     private func heldChanged() {
         if !exposer.isHeld { requestedAt = -.infinity }
         if !exposer.isHeld { coordinator.zoneJustGivenBack = true }

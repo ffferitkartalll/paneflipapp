@@ -4,13 +4,13 @@ import Foundation
 /// The lights of the Dock's zone groups: a zone in view has a band (white in a dark Dock, black in a light one), the zone with the focus one in the app's accent over it, a zone out of view none.
 /// Written to the Dock's folder for the payload, which has no accent of its own.
 public struct DockZoneLights {
-    /// The accent as the island lights the focused zone, for a dark and a light Dock (the Dock's look, not the system's).
+    /// The accent as the focused zone is lit, for a dark and a light Dock (the Dock's look, not the system's).
     public let accentDark: (red: CGFloat, green: CGFloat, blue: CGFloat)
     public let accentLight: (red: CGFloat, green: CGFloat, blue: CGFloat)
     /// One for each zone, in the order the zones are numbered: the number the groups file gives it too. `visible`: the part of the zone in view, as fractions of its width (nil: out of view).
     /// `column`: zones that stand one above the other share their x-range, so they share a column; the part in view is a part of the column, which the Dock's groups of those zones share.
     public let zones: [(zone: Int, visible: ClosedRange<CGFloat>?, focused: Bool, column: Int)]
-    /// How long the payload slides a band to its new span, in seconds: the island's glide time while the layout glides, shorter as it follows.
+    /// How long the payload slides a band to its new span, in seconds: the scroll's glide time while the layout glides, shorter as it follows.
     public let move: TimeInterval
 
     public init(accentDark: (red: CGFloat, green: CGFloat, blue: CGFloat), accentLight: (red: CGFloat, green: CGFloat, blue: CGFloat),

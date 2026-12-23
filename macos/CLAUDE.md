@@ -2,7 +2,7 @@
 
 Paths in this file are relative to `macos/`. Run all `swift` commands from there.
 
-PaneFlip is a native macOS menu-bar app that splits displays/desktops into zones and stacks apps in them.
+PaneFlip is a native macOS app that splits displays/desktops into zones and stacks apps in them.
 Read `ARCHITECTURE.md` before changing anything: it is the map (the file-by-file tree is in `ARCHITECTURE-LAYOUT.md`). These rules are mandatory for every change.
 
 ## Build and verify
@@ -60,7 +60,7 @@ Read `ARCHITECTURE.md` before changing anything: it is the map (the file-by-file
   the user use `Text(verbatim:)`.
 - **No user-facing text in `PaneFlipCore`.** Core holds stable identifiers; the app maps them to text
   (`SnapTrigger+Title`, `TrackpadMethod+Title`). Default names are made in the app (`LayoutService.addLayout`).
-- Use one English word per concept (Layout, Zone, Stack, Island).
+- Use one English word per concept (Layout, Zone, Stack).
 - **Languages are data.** The catalog's languages are the app's languages: the General tab's picker lists
   `Bundle.main.localizations` (`AppLanguages`), and the chosen one is applied through `AppleLanguages` at the next
   start. Adding a translation is a change to the catalog
@@ -75,7 +75,6 @@ Read `ARCHITECTURE.md` before changing anything: it is the map (the file-by-file
 | A new way to read or move windows/screens/apps/keys | a protocol in `Platform/` + adapter file next to it |
 | Behaviour that keeps windows and memory in step | `Stacks/` (`StackCoordinator` or a new focused collaborator) |
 | Reacting to desktop/display changes, periodic work | `Zones/` (`ZoneEngine` or a new collaborator it owns) |
-| Anything drawn in the island | `Island/` (what it shows in `MenuBarIslandModel`, the panels and the mouse in `MenuBarIsland`, the picture in `MenuBarIslandView`) |
 | Window-drag behaviour | `Snap/` |
 | Layout editor behaviour | `Editor/` (state in `EditorModel`, drawing in `EditorView`) |
 | A new required system permission | a case in `Permissions/Permission`; the screen, polling and launch gate pick it up |

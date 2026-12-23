@@ -44,7 +44,7 @@ final class WindowRestorerTests: XCTestCase {
         XCTAssertEqual(coordinator.stacks[zone]?.tabs.map(\.id), [10, 20])
     }
 
-    func testTheIslandSelectsTheWindowThatIsInFront() {
+    func testTheWindowListSelectsTheWindowThatIsInFront() {
         memory.remember(zoneID: zone, bundleID: "app.a", title: "")
         memory.remember(zoneID: zone, bundleID: "app.b", title: "")
         launch("app.a", pid: 1, window: 10)

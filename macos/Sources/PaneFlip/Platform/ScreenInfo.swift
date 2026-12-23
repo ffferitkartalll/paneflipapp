@@ -20,9 +20,8 @@ struct ScreenInfo: Identifiable, Equatable {
     /// How many ordinary desktops the displays before this one have, in the system's order: the system numbers the desktops through all the displays
     /// (Desktop 1 and 2 on the first, Desktop 3 on the next), and that number is the name a desktop is shown by. It is no part of the key.
     var desktopsBefore = 0
-    /// The notch of the display (its width and its height, the height of the menu bar there); 0 on a display without one.
+    /// The width of the notch of the display; 0 on a display without one.
     var notchWidth: CGFloat = 0
-    var notchHeight: CGFloat = 0
     /// The size of the display itself in millimetres, as it tells; zero when it does not.
     var physicalSize: CGSize = .zero
 

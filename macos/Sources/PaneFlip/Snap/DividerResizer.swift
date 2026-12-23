@@ -149,7 +149,7 @@ final class DividerResizer: ZonePresenting {
         onUndoChange?(!history.isEmpty)
     }
 
-    /// Turns the mode on, or off when it is on (the button of the island).
+    /// Turns the mode on, or off when it is on.
     func toggle() {
         guard !isBlocked() else { return }
         setActive(!active)

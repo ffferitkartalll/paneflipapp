@@ -14,6 +14,12 @@ public enum WheelKind: Equatable {
     case freeSpin
     case fingers
 
+    /// Whether such an event may scroll the layout's Mission Control with no key held: a wheel, the end of a swipe or its glide, or exactly two fingers
+    /// (three and four are gestures of their own). `fingers` is asked last.
+    public func reachesMissionControl(phase: Int, momentum: Int, fingers: () -> Int) -> Bool {
+        self != .fingers || phase == 4 || phase == 8 || momentum != 0 || fingers() == 2
+    }
+
     /// `mode` is asked only for a smooth stream, so a mouse is read only when a driver makes one.
     public init(continuous: Bool, phase: Int, momentum: Int, mode: () -> WheelMode?) {
         guard continuous else { self = .notch; return }

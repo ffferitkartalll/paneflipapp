@@ -5,8 +5,6 @@ final class FakeScreens: ScreenProviding {
     var spacesByWindow: [CGWindowID: Set<UInt64>] = [:]
     var pointerAX = CGPoint.zero
     var pointerCocoa = CGPoint.zero
-    var menuBarThickness: CGFloat = 24
-    func menuBarHeight(of screen: ScreenInfo) -> CGFloat { max(screen.notchHeight, menuBarThickness) }
     var isMissionControlActive = false
     var isPointerOverWallpaper = true
     var isMenuOrDockInUse = false

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The search bar in its panel: placed, brought down from the top, and out of sight where the island stands.
+/// The search bar in its panel: placed and brought down from the top.
 struct LayoutSearchView: View {
     let search: LayoutGridSearch
     let place: LayoutSearchPlace
@@ -11,7 +11,6 @@ struct LayoutSearchView: View {
             .offset(y: place.top)
             .modifier(BarComesFromTop(place: place))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .mask { IslandCutout(cover: place.islandCover) }
             .ignoresSafeArea()
     }
 }

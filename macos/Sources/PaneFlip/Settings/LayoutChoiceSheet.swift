@@ -1,7 +1,7 @@
 import PaneFlipCore
 import SwiftUI
 
-/// The layouts of a display as pictures; a click on one chooses it, a right click shows the apps of the scene in it (not of the layout the scene in use shows now: its apps are changed in the island and the grids).
+/// The layouts of a display as pictures; a click on one chooses it, a right click shows the apps of the scene in it (not of the layout the scene in use shows now: its apps are changed in the Dock and the grids).
 struct LayoutChoiceSheet: View {
     let screen: ScreenInfo
     let pictureWidth: CGFloat
@@ -27,7 +27,7 @@ struct LayoutChoiceSheet: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: screen.name).font(.title2.bold())
-                Text("Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the island and the grid view.")
+                Text("Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

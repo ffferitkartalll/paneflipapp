@@ -19,7 +19,7 @@ final class WindowNotices {
     private static let time: TimeInterval = 3
     /// A Mission Control is open: the notice is out of sight (it comes back with its time left when it is gone).
     private var covered = false
-    /// Whether something keeps notices away (the island is in the way, or Mission Control is open); set by `AppContainer`.
+    /// Set by `AppContainer`: the editor is open or a window is dragged.
     var isBlocked: () -> Bool = { false }
     /// The button of the editing notice was pressed.
     var onFinishEditing: (() -> Void)?
@@ -54,9 +54,9 @@ final class WindowNotices {
     }
 
     /// A window was added to a zone, taken out of one or enlarged: its display shows one line that says so, with a button that undoes it, for a few seconds. Not while a window
-    /// is dragged, a zone is being chosen or the editing notice is on.
+    /// is dragged, the layout editor is open or the editing notice is on.
     func show(_ change: WindowChange) {
-        DispatchQueue.main.async { [self] in   // after a drop has closed the island
+        DispatchQueue.main.async { [self] in   // after a drop has settled
             guard !covered, !isBlocked(), !(model.editing && model.text != nil), let (screen, layout) = home(of: change.zone) else { return }
             let number = ZoneLabel.text(of: change.zone, in: layout.strip)
             // The name as the card of the window carries it (a window added is in its zone by now).

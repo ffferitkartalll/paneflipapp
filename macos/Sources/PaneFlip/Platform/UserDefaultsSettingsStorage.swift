@@ -8,25 +8,24 @@ struct UserDefaultsSettingsStorage: SettingsStorage {
     private static let shortcuts: [(String, WritableKeyPath<SettingsValues, SnapTrigger>)] = [
         ("scrollRightShortcut", \.scrollRightShortcut), ("scrollLeftShortcut", \.scrollLeftShortcut), ("undoWindowShortcut", \.undoWindowShortcut), ("enlargeWindowShortcut", \.enlargeWindowShortcut), ("zoneWindowsShortcut", \.zoneWindowsShortcut), ("layoutGridShortcut", \.layoutGridShortcut), ("closeWindowUndoNoticeShortcut", \.closeWindowUndoNoticeShortcut),
         ("zoneUpShortcut", \.zoneUpShortcut), ("zoneLeftShortcut", \.zoneLeftShortcut),
-        ("zoneDownShortcut", \.zoneDownShortcut), ("zoneRightShortcut", \.zoneRightShortcut), ("sendToZoneKeys", \.sendToZoneKeys), ("zoneEdgeEditKeys", \.zoneEdgeEditKeys),
+        ("zoneDownShortcut", \.zoneDownShortcut), ("zoneRightShortcut", \.zoneRightShortcut), ("zoneEdgeEditKeys", \.zoneEdgeEditKeys),
     ]
 
     /// The defaults some shortcuts had in earlier versions: a stored one that equals its former default was never changed, and is not kept.
     private static let formerDefaults: [String: SnapTrigger] = [
         "zoneUpShortcut": .formerZoneUp, "zoneLeftShortcut": .formerZoneLeft, "zoneDownShortcut": .formerZoneDown, "zoneRightShortcut": .formerZoneRight,
-        "sendToZoneKeys": .formerSendToZone, "zoneEdgeEditKeys": .formerZoneEdgeEdit,
+        "zoneEdgeEditKeys": .formerZoneEdgeEdit,
     ]
 
     init(defaults: UserDefaults = .standard) { self.defaults = defaults }
 
     /// Settings that earlier versions had and this one does not: loading forgets them.
     // "deskArrangement" held the places in points; the places are in millimetres now (the displays are set again).
-    private static let removedKeys = ["scrollGestureEnabled", "edgeScrollEnabled", "deskArrangement", "zoneNavigationBeyondEdges", "overflowZonesEnabled"]
+    private static let removedKeys = ["scrollGestureEnabled", "edgeScrollEnabled", "deskArrangement", "zoneNavigationBeyondEdges", "overflowZonesEnabled", "islandEnabled", "sendToZoneKeys"]
 
     func load() -> SettingsValues {
         Self.removedKeys.forEach(defaults.removeObject(forKey:))
         var v = SettingsValues()
-        v.islandEnabled = defaults.object(forKey: "islandEnabled") as? Bool ?? v.islandEnabled
         v.gap = defaults.object(forKey: "gap") as? Double ?? v.gap
         v.restoreSizeOnLeave = defaults.object(forKey: "restoreSizeOnLeave") as? Bool ?? v.restoreSizeOnLeave
         v.edgeMargin = defaults.object(forKey: "edgeMargin") as? Double ?? v.edgeMargin
@@ -52,7 +51,6 @@ struct UserDefaultsSettingsStorage: SettingsStorage {
     }
 
     func save(_ v: SettingsValues) {
-        defaults.set(v.islandEnabled, forKey: "islandEnabled")
         defaults.set(v.gap, forKey: "gap")
         defaults.set(v.restoreSizeOnLeave, forKey: "restoreSizeOnLeave")
         defaults.set(v.edgeMargin, forKey: "edgeMargin")

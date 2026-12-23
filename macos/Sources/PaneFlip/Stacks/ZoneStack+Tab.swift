@@ -9,7 +9,7 @@ extension ZoneStack {
         let appName: String
         let bundleID: String
         let icon: NSImage?
-        /// What the island shows: the app name, plus the window title when the zone holds several windows of that app.
+        /// What a zone's window list shows: the app name, plus the window title when the zone holds several windows of that app.
         var displayName = ""
     }
 }

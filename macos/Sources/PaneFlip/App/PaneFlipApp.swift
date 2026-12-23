@@ -14,7 +14,7 @@ struct PaneFlipApp: App {
     }
 
     var body: some Scene {
-        // Opened from the menu bar menu (Settings).
+        // Opened from the PaneFlip button of the Dock, or the app's Settings item.
         Settings {
             if container.settingsNavigation.isUnlocked {
                 SettingsView(repository: container.layoutRepository, layouts: container.layouts, scenes: container.scenes, sceneManager: container.sceneService, editor: container.editor, apps: container.layoutApps,

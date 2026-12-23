@@ -40,11 +40,6 @@ public struct SnapTrigger: Codable, Equatable {
     public static let zoneEdgeEdit = SnapTrigger(keys: [leftOption, leftControl])
     /// What it was at first (Caps Lock, Control and Option): a stored one that still equals it was never changed, and takes the new default.
     public static let formerZoneEdgeEdit = SnapTrigger(keys: [Key(code: KeyChord.capsLockKeyCode, name: "Caps Lock"), leftOption, leftControl])
-    /// Send the focused window to another zone through the island: Control+Option+M.
-    public static let sendToZone = SnapTrigger(keys: [Key(code: 46, name: "M"), leftOption, leftControl])
-    /// What the shortcut was before it became a key with modifier keys: the modifier keys alone, held. A stored shortcut that still equals it
-    /// was never changed by the person, and takes the new default.
-    public static let formerSendToZone = SnapTrigger(keys: [Key(code: 56, name: "Left Shift"), leftOption, leftControl])
 
     /// Move to the zone above, to the left, below or to the right: Control+Option and I, J, K or L (the four keys form an inverted T; they are named
     /// by their key codes, so the shortcuts stay on the same four keys in every layout).

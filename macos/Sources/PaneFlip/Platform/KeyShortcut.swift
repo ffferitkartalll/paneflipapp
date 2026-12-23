@@ -14,6 +14,6 @@ enum KeyShortcut: Equatable {
     case zoneWindows
     /// Open (or close) the Mission Control of the whole layout of every display.
     case layoutGrid
-    /// Close the message of the island that offers the undo.
+    /// Close the message that offers the undo.
     case closeWindowUndoNotice
 }

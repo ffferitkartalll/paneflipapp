@@ -10,11 +10,10 @@ final class SnapDragController {
     private let settings: AppSettings
     private let keys: KeyStateProviding
     private let overlay: SnapZoneOverlay
-    private let island: ZoneDropTarget
 
     private var monitor: Any?
     private var candidate: (ref: WindowRef, start: CGRect)?
-    private var dragging = false
+    private(set) var isDragging = false
     private var pressedAt = Date.distantPast
     private var lastCheck = Date.distantPast
     private var timer: Timer?
@@ -23,7 +22,7 @@ final class SnapDragController {
     private var presses = 0
 
     init(windows: WindowSystem, screens: ScreenProviding, coordinator: StackCoordinator,
-         settings: AppSettings, keys: KeyStateProviding, overlay: SnapZoneOverlay, island: ZoneDropTarget,
+         settings: AppSettings, keys: KeyStateProviding, overlay: SnapZoneOverlay,
          background: @escaping (@escaping () -> Void) -> Void = { $0() }) {
         self.background = background
         self.windows = windows
@@ -32,7 +31,6 @@ final class SnapDragController {
         self.settings = settings
         self.keys = keys
         self.overlay = overlay
-        self.island = island
     }
 
     func start() {
@@ -65,7 +63,7 @@ final class SnapDragController {
 
     private func dragged() {
         guard let c = candidate else { return }
-        if !dragging {
+        if !isDragging {
             // A window drag starts at once and moves the window. Anything else (selecting text, a slider) is not
             // worth asking the other app about on every mouse event: give up after a second, ask at most 20×/s.
             let now = Date()
@@ -74,14 +72,13 @@ final class SnapDragController {
             lastCheck = now
             // A drag only counts once the window itself moved (not resized, not a click inside it).
             guard let f = windows.frame(of: c.ref), WindowDragCheck.isMove(from: c.start, to: f) else { return }
-            dragging = true
+            isDragging = true
             timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in self?.updateOverlay() }
         }
         updateOverlay()
     }
 
     private func updateOverlay() {
-        island.dragMoved(to: NSEvent.mouseLocation)
         let held = snapOn
         if held && !overlay.isShown {
             overlay.show(zones: coordinator.visibleStacks.map { ($0.id, $0.rect) })
@@ -92,13 +89,7 @@ final class SnapDragController {
 
     private func released() {
         defer { reset() }
-        guard dragging, let c = candidate else { return }
-        // On the island in the menu bar: dropped on one of its zones the window goes there; anywhere else on it nothing happens.
-        let pointer = NSEvent.mouseLocation
-        if island.isOver(pointer) {
-            island.drop(c.ref, at: pointer)
-            return
-        }
+        guard isDragging, let c = candidate else { return }
         if snapOn, let zone = coordinator.zoneID(at: screens.pointerAX) {
             coordinator.snap(c.ref, into: zone)
         } else {
@@ -109,14 +100,10 @@ final class SnapDragController {
     }
 
     private func reset() {
-        let wasDragging = dragging
         timer?.invalidate()
         timer = nil
         candidate = nil
-        dragging = false
+        isDragging = false
         overlay.hide()
-        if wasDragging {
-            island.dragEnded()   // a plain click on the island is no drag: it stays open
-        }
     }
 }

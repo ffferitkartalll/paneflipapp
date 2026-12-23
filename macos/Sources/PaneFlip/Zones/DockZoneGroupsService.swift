@@ -21,7 +21,7 @@ final class DockZoneGroupsService: ZonePresenting {
     private let editLayout: () -> Void
     private let quit: () -> Void
     private let selectScene: (Int) -> Void
-    /// The items of the PaneFlip button's right-click menu, from the same list as the menu bar's.
+    /// The items of the PaneFlip button's right-click menu, from `AppMenu.dockItems`.
     private let menuItems: () -> [DockMenuItem]
     /// The zone with the focus, and the part of each zone in view on a display (its layout's own offset, or the one given): what the Dock's bands show.
     private let focusedZone: () -> UUID?
@@ -163,8 +163,8 @@ final class DockZoneGroupsService: ZonePresenting {
     /// The focus moved: the bands of the Dock's groups change now, not at the next second.
     func lightsDidChange() { lights(zones()) }
 
-    /// A display's layout glides to or follows `offset`: the bands get the part of each zone in view there, written when it changes (the edges of the grey band move as the island's screen frame does).
-    /// `glide`: the clock's 0.3 s glide, so the band takes the island's curve; else the fingers, whose steps the payload only smooths.
+    /// A display's layout glides to or follows `offset`: the bands get the part of each zone in view there, written when it changes (the edges of the grey band move as the layout does).
+    /// `glide`: the clock's 0.3 s glide, so the band takes the scroll's curve; else the fingers, whose steps the payload only smooths.
     func followScroll(display: String, offset: CGFloat, glide: Bool = false) {
         scrolledAt = Date()
         lights(zones(), at: offset, on: display, move: glide ? 0.3 : 0.06)

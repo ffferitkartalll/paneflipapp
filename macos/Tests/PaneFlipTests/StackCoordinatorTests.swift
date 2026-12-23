@@ -157,7 +157,7 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(memory.records.compactMap(\.windowID), [2, 3, 1], "and so does its slot in the memory")
     }
 
-    func testAClickOnAZoneOfTheIslandBringsTheFocusThereUnlessItIsThereAlready() {
+    func testAClickOnAZoneBringsTheFocusThereUnlessItIsThereAlready() {
         let left = UUID(), right = UUID(), empty = UUID()
         let leftRect = CGRect(x: 0, y: 0, width: 500, height: 800), rightRect = CGRect(x: 504, y: 0, width: 496, height: 400)
         coordinator.apply(zones: [left: leftRect, right: rightRect, empty: CGRect(x: 504, y: 404, width: 496, height: 396)])
@@ -174,7 +174,7 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertTrue(flashed.isEmpty, "a zone with no window has nothing to focus")
         coordinator.focus(zone: right)
         XCTAssertEqual(windows.raised.last, 2)
-        XCTAssertTrue(flashed.isEmpty, "a click on the island shows no frame: the zone takes the focus at once")
+        XCTAssertTrue(flashed.isEmpty, "a click on a zone shows no frame: the zone takes the focus at once")
         XCTAssertEqual(coordinator.focusedZoneID, right, "the highlight does not wait for the app to take the focus")
         coordinator.followFocus()   // the app has not caught up yet: it still says the first window has the focus
         XCTAssertEqual(coordinator.focusedZoneID, right, "an answer that is behind is not believed")
@@ -304,7 +304,7 @@ final class StackCoordinatorTests: XCTestCase {
 
         coordinator.focus(zone: beyond)
         XCTAssertEqual(asked, [beyond])
-        XCTAssertTrue(flashed.isEmpty, "a click on the island shows no frame")
+        XCTAssertTrue(flashed.isEmpty, "a click on a zone shows no frame")
         XCTAssertEqual(coordinator.focusedZoneID, beyond, "the highlight does not wait for the scroll")
     }
 
@@ -324,7 +324,7 @@ final class StackCoordinatorTests: XCTestCase {
         coordinator.focus(zone: b)
         XCTAssertEqual(asked, [b])
         XCTAssertEqual(windows.raised.count, raised, "the window comes forward when the layout has scrolled back")
-        XCTAssertTrue(flashed.isEmpty, "a click on the island shows no frame")
+        XCTAssertTrue(flashed.isEmpty, "a click on a zone shows no frame")
         coordinator.finishFocusBeyondTheEdge()
         XCTAssertEqual(windows.raised.last, 2)
     }
@@ -495,7 +495,7 @@ final class StackCoordinatorTests: XCTestCase {
 
         coordinator.release(window: 2)
 
-        XCTAssertEqual(told, [zone], "its zone, and only its zone, shows the change (the island)")
+        XCTAssertEqual(told, [zone], "its zone, and only its zone, shows the change (the window list)")
         XCTAssertEqual(coordinator.stacks[zone]?.activeID, 1, "the window before it is in front")
     }
 

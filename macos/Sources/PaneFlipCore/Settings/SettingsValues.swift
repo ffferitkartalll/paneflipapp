@@ -2,8 +2,6 @@ import Foundation
 
 /// The persisted shape of the settings.
 public struct SettingsValues: Equatable {
-    /// Use the app as an island at the middle of the menu bar. Off: the island is out of sight until a click on the menu bar icon opens it under the icon.
-    public var islandEnabled = false
     /// Space between zones in points; not applied to screen edges.
     public var gap = 20.0
     /// A window dragged out of its zone goes back to the size it had before the zone took it in.
@@ -35,7 +33,7 @@ public struct SettingsValues: Equatable {
     public var zoneWindowsShortcut = SnapTrigger.zoneWindows
     /// Open the Mission Control of the whole layout of every display.
     public var layoutGridShortcut = SnapTrigger.layoutGrid
-    /// Close the message of the island that offers the undo.
+    /// Close the message that offers the undo.
     public var closeWindowUndoNoticeShortcut = SnapTrigger.closeWindowUndoNotice
 
     /// The Caps Lock key is a modifier key of the app's shortcuts; the lock itself is Command and Caps Lock together.
@@ -48,9 +46,6 @@ public struct SettingsValues: Equatable {
     public var zoneLeftShortcut = SnapTrigger.zoneLeft
     public var zoneDownShortcut = SnapTrigger.zoneDown
     public var zoneRightShortcut = SnapTrigger.zoneRight
-
-    /// Send the focused window to a zone through the island: the arrow keys choose the zone, Return puts the window there.
-    public var sendToZoneKeys = SnapTrigger.sendToZone
 
     /// Pressed twice quickly: turns the editing of the zone edges on (and off).
     public var zoneEdgeEditKeys = SnapTrigger.zoneEdgeEdit

@@ -19,7 +19,7 @@ final class CGSScreenProvider: ScreenProviding {
     private var dockApp: NSRunningApplication?
 
     /// The answers of `screens()` and `dockRect()` are kept for a moment: they cost calls to the window server and to the Dock (which answers over Accessibility,
-    /// slowly at times), and the zones, the island and the shortcuts ask for them several times a second. A change of the displays or of the desktop forgets them at once.
+    /// slowly at times), and the zones and the shortcuts ask for them several times a second. A change of the displays or of the desktop forgets them at once.
     private static let freshFor: TimeInterval = 0.2
     private let cacheLock = NSLock()
     private var cachedScreens: (at: TimeInterval, screens: [ScreenInfo])?
@@ -56,13 +56,6 @@ final class CGSScreenProvider: ScreenProviding {
     var pointerAX: CGPoint {
         let m = NSEvent.mouseLocation
         return CGPoint(x: m.x, y: primaryHeight - m.y)
-    }
-
-    var menuBarThickness: CGFloat { NSStatusBar.system.thickness }
-
-    func menuBarHeight(of screen: ScreenInfo) -> CGFloat {
-        let native = NSScreen.screens.first { $0.frame == screen.cocoaFrame }
-        return ceil(max(native.map { $0.frame.maxY - $0.visibleFrame.maxY } ?? 0, screen.notchHeight, menuBarThickness))
     }
 
     /// While either is open the window manager keeps a shield window over a whole display, at layer 19. Its name is
@@ -117,7 +110,7 @@ final class CGSScreenProvider: ScreenProviding {
             let own = (window[kCGWindowOwnerPID as String] as? Int32) == me
             if layer >= 0, !["Dock", "Window Server"].contains(owner), !(own && (w >= 1000 || h >= 1000)) { rects.append(rect) }
             guard !menuOpen, MenuWindowRule.isMenu(layer: layer, owner: owner, rect: rect) else { continue }
-            // Of this app's own windows only its menus and popovers (a panel it draws itself, such as the island's, is neither): a menu is drawn by the system and
+            // Of this app's own windows only its menus and popovers (a panel it draws itself is neither): a menu is drawn by the system and
             // is not among the windows of the app, a popover is a window of a class of its own.
             if own, let known = (window[kCGWindowNumber as String] as? Int).flatMap({ NSApp.window(withWindowNumber: $0) }),
                !["Menu", "Popover", "PopUp"].contains(where: { String(describing: type(of: known)).contains($0) }) { continue }
@@ -167,11 +160,10 @@ final class CGSScreenProvider: ScreenProviding {
             let position = desktops.firstIndex(of: space).map { $0 + 1 }
             let tray = uuid == dockHome.phantom || ownBars.contains(uuid) ? missedDock(on: s) : dock
             let usable = DockArea.excluding(tray.map { reserved($0, on: s) }, from: flip(s.visibleFrame), onDisplay: flip(s.frame))
-            let notch = notch(of: s)
             return ScreenInfo(key: position.map { "\(uuid)|d\($0)" } ?? legacy, name: s.localizedName, size: s.frame.size,
                               cocoaFrame: s.frame, cocoaVisibleFrame: flip(usable), axVisible: usable,
                               axVisibleAfterQuit: ownBars.contains(uuid) && uuid != dockHome.phantom ? flip(s.visibleFrame) : nil,
-                              legacyKey: legacy, desktopCount: desktops.count, desktopsBefore: desktopsBefore(display: uuid, in: managed), notchWidth: notch.width, notchHeight: notch.height,
+                              legacyKey: legacy, desktopCount: desktops.count, desktopsBefore: desktopsBefore(display: uuid, in: managed), notchWidth: notchWidth(of: s),
                               physicalSize: physicalSize(of: s))
         }
     }
@@ -219,18 +211,15 @@ final class CGSScreenProvider: ScreenProviding {
         return DockArea.reserved(dock, strip: strip, orientation: orientation, onDisplay: display)
     }
 
-    /// The notch of a display: what lies between the two usable parts of the top edge, and how far down it reaches; zero without one.
-    private func notch(of screen: NSScreen) -> (width: CGFloat, height: CGFloat) {
+    /// The width of the notch of a display: what lies between the two usable parts of the top edge; zero without one.
+    private func notchWidth(of screen: NSScreen) -> CGFloat {
         #if DEBUG
         // To try the app without a notched display: PANEFLIP_FAKE_NOTCH=1 (or =<width>x<height>), or the default PaneFlipFakeNotch, gives the built-in display one
         // (the main display when there is no built-in one).
-        if let fake = Self.fakeNotch, Self.hostsFakeNotch(screen) {
-            // Without a height of its own the notch is as tall as the menu bar, as on a notched display.
-            return (fake.width, fake.height > 0 ? fake.height : max(screen.frame.maxY - screen.visibleFrame.maxY, menuBarThickness))
-        }
+        if let fake = Self.fakeNotch, Self.hostsFakeNotch(screen) { return fake }
         #endif
-        guard screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { return (0, 0) }
-        return (max(0, screen.frame.width - left.width - right.width), screen.safeAreaInsets.top)
+        guard screen.safeAreaInsets.top > 0, let left = screen.auxiliaryTopLeftArea, let right = screen.auxiliaryTopRightArea else { return 0 }
+        return max(0, screen.frame.width - left.width - right.width)
     }
 
     #if DEBUG
@@ -242,11 +231,11 @@ final class CGSScreenProvider: ScreenProviding {
         return fakeNotch != nil && screen == (builtIn ?? NSScreen.screens.first) && screen.safeAreaInsets.top == 0
     }
 
-    static let fakeNotch: (width: CGFloat, height: CGFloat)? = {
+    static let fakeNotch: CGFloat? = {
         // From the scheme's environment (PANEFLIP_FAKE_NOTCH) or, without touching the scheme, from the app's defaults (PaneFlipFakeNotch).
         guard let value = ProcessInfo.processInfo.environment["PANEFLIP_FAKE_NOTCH"] ?? UserDefaults.standard.string(forKey: "PaneFlipFakeNotch"), !value.isEmpty, value != "0" else { return nil }
-        let sizes = value.lowercased().split(separator: "x").compactMap { Double($0) }.map { CGFloat($0) }
-        return sizes.count == 2 ? (sizes[0], sizes[1]) : (200, 0)
+        let sizes = value.lowercased().split(separator: "x").compactMap { Double($0) }
+        return sizes.count == 2 ? CGFloat(sizes[0]) : 200
     }()
     #endif
 

@@ -6,7 +6,7 @@ import PaneFlipCore
 // shortcut: apps of the zones that are not open have no card in the system's Mission Control, so they are not matched.
 final class LayoutSearch {
     private let layout: LayoutMissionControl
-    private let source: () -> ZoneCardSource?
+    private let source: ZoneCardSource
     private let screens: ScreenProviding
     private let cards: ZoneCardPointing
     private let dimmer: WindowDimming
@@ -31,7 +31,7 @@ final class LayoutSearch {
     /// Once the cards stand where a turn takes them.
     var settle: (@escaping () -> Void) -> Void = { then in DispatchQueue.main.asyncAfter(deadline: .now() + 0.8, execute: then) }
 
-    init(layout: LayoutMissionControl, source: @escaping () -> ZoneCardSource?, screens: ScreenProviding, cards: ZoneCardPointing, dimmer: WindowDimming,
+    init(layout: LayoutMissionControl, source: ZoneCardSource, screens: ScreenProviding, cards: ZoneCardPointing, dimmer: WindowDimming,
          shown: LayoutSearchShowing, appName: @escaping (String) -> String, touching: @escaping () -> Bool = { false }) {
         self.touching = touching
         self.layout = layout
@@ -103,7 +103,7 @@ final class LayoutSearch {
     /// The cards changed: the counts and what is dimmed follow.
     func refresh() {
         let zones = layout.zoneIDs
-        entries = zones.flatMap { source()?.allCards(of: $0) ?? [] }.compactMap { card in card.windowID.map { ($0, card.name, appName(card.bundleID)) } }
+        entries = zones.flatMap { source.allCards(of: $0) }.compactMap { card in card.windowID.map { ($0, card.name, appName(card.bundleID)) } }
         search.zones = zones.count
         search.windows = entries.count
         if !blank { dim(matches) }
