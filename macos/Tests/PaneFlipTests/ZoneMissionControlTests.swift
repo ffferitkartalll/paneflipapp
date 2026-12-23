@@ -141,15 +141,16 @@ final class ZoneMissionControlTests: XCTestCase {
         XCTAssertNil(exposer.prepared?.rect)
     }
 
-    func testTheLayoutShowsEveryZoneThatHasAWindowAtOnce() {
+    func testTheLayoutShowsEveryZoneAtOnceTheEmptyOnesKeepingTheirNumbers() {
         let other = UUID(), empty = UUID()
         coordinator.apply(zones: [zone: CGRect(x: 0, y: 0, width: 100, height: 100), other: CGRect(x: 100, y: 0, width: 100, height: 100),
                                   empty: CGRect(x: 200, y: 0, width: 100, height: 100)])
         coordinator.snap(.fake(1), into: zone)
         coordinator.snap(.fake(2), into: other)
         missionControl.show(layout: [zone, other, empty].compactMap { coordinator.stacks[$0] }.map { ($0.rect, Array($0.refs.keys)) })
-        XCTAssertEqual(exposer.layout.map(\.rect), [CGRect(x: 0, y: 0, width: 100, height: 100), CGRect(x: 100, y: 0, width: 100, height: 100)])
-        XCTAssertEqual(exposer.layout.map(\.windows), [[1], [2]])
+        XCTAssertEqual(exposer.layout.map(\.rect), [CGRect(x: 0, y: 0, width: 100, height: 100), CGRect(x: 100, y: 0, width: 100, height: 100),
+                                                       CGRect(x: 200, y: 0, width: 100, height: 100)])
+        XCTAssertEqual(exposer.layout.map(\.windows), [[1], [2], []])
         XCTAssertEqual(missionControl.windows, [1, 2], "the arrow keys go over every card")
         XCTAssertTrue(missionControl.isShown)
     }

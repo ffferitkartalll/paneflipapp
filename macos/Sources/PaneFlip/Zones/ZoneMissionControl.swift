@@ -59,16 +59,23 @@ final class ZoneMissionControl: ZoneWindowsLeading {
 
     /// Every zone of `stacks` at once, each one's windows inside it (`LayoutMissionControl`).
     func show(layout zones: [(rect: CGRect, windows: [CGWindowID])]) {
-        let held = zones.filter { !$0.windows.isEmpty }
+        let held = Self.held(zones)
         request(held.flatMap(\.windows)) { _ in exposer.expose(zones: held, frames: [:]) }
     }
 
     /// Other zones in place of those of the layout's Mission Control on screen.
     func update(layout zones: [(rect: CGRect, windows: [CGWindowID])], frames: [CGWindowID: CGRect] = [:]) {
-        let held = zones.filter { !$0.windows.isEmpty }
-        guard isOpen, !held.isEmpty else { return }
+        let held = Self.held(zones)
+        guard isOpen, held.contains(where: { !$0.windows.isEmpty }) else { return }
         windows = held.flatMap(\.windows)
         exposer.expose(zones: held, frames: frames)
+    }
+
+    /// The zones the Dock is told of: the empty ones too, so that a zone keeps its number when another gets its first window or loses its last (a window
+    /// whose zone's number changed leaves Mission Control and comes back, and may lose its icon and name).
+    /// shortcut: a desk with more zones than the payload holds (`zoneCapacity`) has only those with a window told; raise that limit if it is seen.
+    private static func held(_ zones: [(rect: CGRect, windows: [CGWindowID])]) -> [(rect: CGRect, windows: [CGWindowID])] {
+        zones.count <= 64 ? zones : zones.filter { !$0.windows.isEmpty }
     }
 
     private func request(_ shown: [CGWindowID], expose: ([CGWindowID]) -> Void) {
@@ -105,8 +112,8 @@ final class ZoneMissionControl: ZoneWindowsLeading {
     private(set) var isLayoutReadied = false
 
     func ready(layout zones: [(rect: CGRect, windows: [CGWindowID])]) {
-        let held = zones.filter { !$0.windows.isEmpty }
-        guard canArm, isAllowed(), !isShown, !held.isEmpty, !pointerOnFullScreen else { return }
+        let held = Self.held(zones)
+        guard canArm, isAllowed(), !isShown, held.contains(where: { !$0.windows.isEmpty }), !pointerOnFullScreen else { return }
         isLayoutReadied = true
         windows = held.flatMap(\.windows)
         exposer.prepare(zones: held)

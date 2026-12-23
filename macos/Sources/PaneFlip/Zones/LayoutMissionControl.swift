@@ -17,6 +17,7 @@ final class LayoutMissionControl: LayoutGridLeading {
     private let drags: CardDragWatching
     /// Without it the system lays the cards out again at once.
     private let cardScroll: LayoutCardScroll?
+    private let marks: DisplayMarking?
     /// Where the cards' scroll of a display is, every frame (`LayoutCardScroll.onShow`).
     var onFollow: ((ScreenInfo, CGFloat) -> Void)? {
         didSet { cardScroll?.onShow = onFollow }
@@ -36,8 +37,10 @@ final class LayoutMissionControl: LayoutGridLeading {
     private static let leadDistance: CGFloat = 40
 
     init(missionControl: ZoneMissionControl, coordinator: StackCoordinator, screens: ScreenProviding, planner: ZonePlanner, refresher: ZoneRefreshing,
-         windows: WindowSystem, cards: ZoneCardPointing, drags: CardDragWatching, gapOf: @escaping (ScreenInfo) -> CGFloat = { _ in 0 }, scroll: LayoutCardScroll? = nil) {
+         windows: WindowSystem, cards: ZoneCardPointing, drags: CardDragWatching, gapOf: @escaping (ScreenInfo) -> CGFloat = { _ in 0 }, scroll: LayoutCardScroll? = nil,
+         marks: DisplayMarking? = nil) {
         cardScroll = scroll
+        self.marks = marks
         self.gapOf = gapOf
         self.windowSystem = windows
         self.cards = cards
@@ -120,7 +123,10 @@ final class LayoutMissionControl: LayoutGridLeading {
         offsets = now
         missionControl.show(layout: shown())
         // Refused (no window in any zone, or a scroll under way): nothing would ever take the search bar away again.
-        guard missionControl.isShown else { return offsets = nil }
+        guard missionControl.isShown else {
+            marks?.clear()
+            return offsets = nil
+        }
         watchDrags()
         onOpen?()
     }
@@ -151,6 +157,7 @@ final class LayoutMissionControl: LayoutGridLeading {
     func unready() {
         readied = nil
         missionControl.unready()
+        if offsets == nil { marks?.clear() }
     }
 
     func armLead() -> Bool { missionControl.isLayoutReadied }
@@ -288,6 +295,7 @@ final class LayoutMissionControl: LayoutGridLeading {
         guard offsets != nil else { return }
         commit()   // closed before a glide arrived
         offsets = nil
+        marks?.clear()
         beforeSearch = nil
         carried = nil
         drags.stop()
@@ -314,8 +322,18 @@ final class LayoutMissionControl: LayoutGridLeading {
     }
 
     private func shown(at offsets: [String: CGFloat]? = nil) -> [(rect: CGRect, windows: [CGWindowID])] {
-        zones(at: offsets).map { ($0.rect, coordinator.stacks[$0.id].map { Array($0.refs.keys) } ?? []) }
+        let shown = zones(at: offsets).map { (rect: $0.rect, windows: coordinator.stacks[$0.id].map { Array($0.refs.keys) } ?? []) }
+        guard let marks, shown.contains(where: { !$0.windows.isEmpty }) else { return shown }
+        // Each display's marks have a zone of their own beyond every display that moves with the display's scroll: by it the payload knows which display
+        // to have laid out again, and the loader how far its cards moved (`markFrom` in both).
+        let displays = screens.screens().filter { (offsets ?? self.offsets)?[$0.key] != nil }
+        return shown + zip(marks.mark(displays.map(\.cocoaFrame)), displays).enumerated().map { index, mark in
+            (CGRect(x: Self.markPlace - ((offsets ?? self.offsets)?[mark.1.key] ?? 0), y: CGFloat(index) * 2000, width: 1000, height: 1000), mark.0)
+        }
     }
+
+    /// Farther right than any display or strip reaches.
+    private static let markPlace: CGFloat = 100_000
 
     func toggle() {
         if missionControl.isOpen { missionControl.close() } else { show() }

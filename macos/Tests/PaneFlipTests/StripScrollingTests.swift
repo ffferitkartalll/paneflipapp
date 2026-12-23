@@ -139,6 +139,26 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(layout.zoneIDs, before)
     }
 
+    /// Without a window that leaves and comes back on the display that scrolled, WindowManager keeps its cards laid out where they were.
+    func testEveryDisplayHasMarksBeyondAllDisplaysThatMoveWithItsScroll() {
+        let exposer = FakeZoneExposer(), marks = FakeDisplayMarks()
+        let layout = LayoutMissionControl(missionControl: ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer), coordinator: coordinator,
+                                          screens: screens, planner: planner, refresher: refresher, windows: windows, cards: FakeZoneCards(), drags: FakeCardDrags(), marks: marks)
+        layout.show()
+        XCTAssertEqual(exposer.layout.last?.windows, [900, 901])
+        XCTAssertEqual(exposer.layout.last?.rect.minX, 100_000)
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+        _ = layout.turn(1)
+        XCTAssertEqual(exposer.layout.last?.rect.minX, 100_000 - 250)
+        XCTAssertEqual(marks.marked.count, 1)
+        exposer.isHeld = false
+        exposer.onHeldChanged?()
+        layout.heldChanged()
+        XCTAssertTrue(marks.marked.isEmpty, "gone with its Mission Control: the system's own would show them")
+    }
+
     func testTheWheelTurnsTheLayoutsMissionControlAndTheLayoutStaysThere() {
         let exposer = FakeZoneExposer(), cards = FakeZoneCards(), drags = FakeCardDrags()
         let missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)

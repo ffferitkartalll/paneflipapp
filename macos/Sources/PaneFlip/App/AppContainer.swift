@@ -98,7 +98,8 @@ final class AppContainer {
         let layoutMissionControl = LayoutMissionControl(missionControl: zoneWindows, coordinator: coordinator, screens: screens, planner: planner, refresher: engine,
                                                        windows: windows, cards: zoneCards, drags: GlobalCardDragWatcher(),
                                                        gapOf: { [repository, settings] screen in CGFloat(repository.activeLayout(for: screen.key)?.gap(in: settings.values) ?? settings.values.gap) },
-                                                       scroll: LayoutCardScroll(cards: zoneCards, slider: zoneCards, metronome: { DisplayLinkMetronome.start(on: $0, $1) }))
+                                                       scroll: LayoutCardScroll(cards: zoneCards, slider: zoneCards, metronome: { DisplayLinkMetronome.start(on: $0, $1) }),
+                                                       marks: ClearDisplayMarks())
         let zoneWindowCards = ZoneWindowCards(coordinator: coordinator, memory: memory, apps: apps)
         let launchers = ZoneLaunchers(coordinator: coordinator, screens: screens,
                                       launcherZones: { [repository, screens] in screens.screens().reduce(into: Set<UUID>()) { $0.formUnion(repository.activeLayout(for: $1.key)?.launcherZones ?? []) } },

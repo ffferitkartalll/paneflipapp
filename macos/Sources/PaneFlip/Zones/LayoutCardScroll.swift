@@ -63,7 +63,7 @@ final class LayoutCardScroll {
         guard var current = motion else { return }
         current.aim(target, at: now())
         motion = current
-        slider.land(at: current.offset - target)   // before the system is told
+        slider.land()   // before the system is told
         arrive(target)
         run()
     }

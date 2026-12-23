@@ -10,7 +10,7 @@ extension PostedZoneCards: CardSliding {
     }
     func move(by distance: CGFloat) { send(2, [sixteenths(distance)]) }
     // Not as a mouse move: those are merged on their way, and a command merged away leaves its card behind.
-    func land(at distance: CGFloat) { send(3, [sixteenths(distance)]) }
+    func land() { send(3, [0]) }
     func drop() { send(4, [0]) }
 
     private func corner(_ point: CGPoint) -> UInt32 {

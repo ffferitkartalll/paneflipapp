@@ -51,27 +51,17 @@ INLINE void bringInside(Rect *r, long count, Rect area) {
     for (long i = 0; i < count; i++) r[i].x += x - left, r[i].y += y - top;
 }
 
-// WindowManager lays the cards out. How far its zones moved since the last layout is how far its cards now stand from there: told by the layout
-// itself, as two scrolls in quick turn leave it behind the last one the app told. Held cards wait for it, and its animator's next frame finishes it.
-INLINE void layoutBegins(void) {
-    ZoneLayoutPage *p = page();
+// WindowManager lays a display's cards out, the mark of `zone` among them: noted for the payload, which asks again for a layout that was not made.
+// Held cards wait for the layout a scroll ends with, and its animator's next frame finishes it.
+INLINE void laysOut(ZoneLayoutPage *p, uint32_t zone) {
+    if (zone >= p->zoneCount || p->zones[zone][0] < (double)markFrom) return;
+    uint32_t display = (uint32_t)(p->zones[zone][1] / (double)markStep);
+    if (display >= markLimit) return;
     ZoneCardPage *c = (ZoneCardPage *)((char *)p + 0x4000);
-    // The zones a scroll lays out are not the same ones at each scroll position, so how far they moved is what most pairs of equally sized zones
-    // (one in each layout) agree on.
-    int32_t now[zoneLimit][4], moved = 0, best = 0;
-    uint32_t count = p->zoneCount <= zoneLimit ? p->zoneCount : 0;
-    for (uint32_t i = 0; i < count; i++) for (int k = 0; k < 4; k++) now[i][k] = (int32_t)(p->zones[i][k] * 16);
-    for (uint32_t i = 0; i < count; i++) for (uint32_t j = 0; j < c->zoneCount; j++) {
-        if (now[i][1] != c->zones[j][1] || now[i][2] != c->zones[j][2] || now[i][3] != c->zones[j][3]) continue;
-        int32_t shift = now[i][0] - c->zones[j][0], votes = 0;
-        for (uint32_t m = 0; m < count; m++) for (uint32_t n = 0; n < c->zoneCount; n++)
-            votes += now[m][1] == c->zones[n][1] && now[m][2] == c->zones[n][2] && now[m][3] == c->zones[n][3] && now[m][0] - c->zones[n][0] == shift;
-        if (votes > best) best = votes, moved = shift;
-    }
-    for (uint32_t i = 0; i < count; i++) for (int k = 0; k < 4; k++) c->zones[i][k] = now[i][k];
-    c->zoneCount = count;
-    c->laid += moved;
-    if (!moved && !c->landed) return;
+    for (int i = 0; i < cardLimit; i++) c->cards[i].mark = 0;   // the labels are used again, each for any card
+    int32_t before = p->laidAt[display];
+    p->laidAt[display] = (int32_t)(p->zones[zone][0] * 16);
+    if (p->laidAt[display] == before && !c->landed) return;
     c->landed = 0;
     for (int i = 0; i < cardLimit; i++) if (c->cards[i].state) { c->instant = 1; return; }
 }
@@ -97,7 +87,6 @@ ZONES void *zoneLeaveOutDisplays(void *list) {
 /// (the zone's number plus one in the empty upper byte of its serial number's empty low half, `zoneTagItemKey`), and each key's zone is noted.
 ZONES Layout zoneGroupLayout(char *items, double d0, double d1, double d2, double d3, double d4, double d5) {
     ZoneLayoutPage *p = page();
-    layoutBegins();
     long count = *(long *)(items + 0x10);
     p->keyCount = 0;
     if (laidOutByZone(p) && count <= windowLimit) {
@@ -106,6 +95,7 @@ ZONES Layout zoneGroupLayout(char *items, double d0, double d1, double d2, doubl
             uint64_t app = *(uint64_t *)(item + 8);
             uint32_t tag = !(app & 0xffffff) ? (uint32_t)app >> 24 : 0;
             uint32_t zone = tag && tag <= p->zoneCount ? tag - 1 : zoneOf(p, (const double *)(item + 0x30)), known = p->keyCount, k = 0;
+            laysOut(p, zone);
             while (k < known && p->keys[k].used != app) k++;
             if (k == known) {
                 p->keys[k].used = app;
@@ -170,7 +160,6 @@ ZONES __attribute__((used)) void zonePackWindows(Rect *rects, long count, const 
                                                  double e1, double e2, double e3, double e4) {
     ZoneLayoutPage *p = page();
     PackWindows *pack = (PackWindows *)callable(p->packWindows);
-    layoutBegins();
     if (!laidOutByZone(p) || count > windowLimit) {
         pack(rects, count, x, y, w, h, x2, y2, w2, h2, spacing, e1, e2, e3, e4);
         return;
@@ -182,6 +171,7 @@ ZONES __attribute__((used)) void zonePackWindows(Rect *rects, long count, const 
         uint32_t tag = 0;
         if (numbers->numbered == count) for (uint32_t k = 0; k < p->taggedCount && k < taggedLimit; k++) if (p->tagged[k].window == numbers->number[i]) { tag = p->tagged[k].tag; break; }
         of[i] = (uint8_t)(tag && tag <= p->zoneCount ? tag - 1 : zoneOf(p, (const double *)(items + 0x48 + i * 0x48)));
+        laysOut(p, of[i]);
     }
     for (uint32_t zone = 0; zone < p->zoneCount; zone++) {
         Rect area = {p->zones[zone][0], p->zones[zone][1], p->zones[zone][2], p->zones[zone][3]};
@@ -217,6 +207,9 @@ INLINE ZoneCardPage *cardPage(void) { return (ZoneCardPage *)((char *)page() + 0
 
 INLINE void copyMatrix(double *to, const double *from) { for (int i = 0; i < 16; i++) ((volatile double *)to)[i] = from[i]; }
 
+/// Far to the left of every display.
+INLINE void hide(ZoneCard *card) { card->matrix[12] = card->matrix[0] * 100000; }
+
 ZONES void zoneCardTransform(void *transaction, uint32_t window, const double *matrix) {
     ZoneCardPage *p = cardPage();
     SetTransform *set = (SetTransform *)callable(p->set);
@@ -229,20 +222,26 @@ ZONES void zoneCardTransform(void *transaction, uint32_t window, const double *m
         }
         if (!card) { set(transaction, window, matrix); return; }
         card->window = window;
-        card->frame = 0;
-        // A window first drawn while its display scrolls is a frame WindowManager has just made round a card: it goes with that card from the start.
+        card->frame = card->mark = 0;
+        // A window first drawn while its display scrolls is a frame WindowManager has just made round a card, which may begin left of the display.
         double x = -matrix[12] / matrix[0], y = -matrix[13] / matrix[0];
-        if (p->moving && x >= (int16_t)(p->from >> 16) && x < (int16_t)(p->to >> 16) && y >= (int16_t)p->from && y < (int16_t)p->to)
+        int left = (int16_t)(p->from >> 16), right = (int16_t)(p->to >> 16);
+        if (p->moving && x >= 2 * left - right && x < right && y >= (int16_t)p->from && y < (int16_t)p->to)
             card->state = 1, card->frame = 1, card->calls = 0;
     }
     card->stamp = ++p->draws;
     card->scale = matrix[0], card->x = matrix[12], card->y = matrix[13];
-    if (!p->instant) p->model = p->laid;
-    if (card->frame && card->state) {   // it may go to a card of any size: where WindowManager puts it, back to where that card is drawn
-        if (++card->calls > 240) card->state = 0;
+    // A mark of a display, or its icon and name: never seen, also not on its way back across the displays when Mission Control closes.
+    if (!card->state && (card->mark || -matrix[12] / matrix[0] > (double)markFrom)) {
+        card->mark = 1;
         copyMatrix(card->matrix, matrix);
-        card->from = p->model;
-        if (card->state) card->matrix[12] -= matrix[0] * ((p->moved - p->model) / 16.0);
+        hide(card);
+        set(transaction, window, card->matrix);
+        return;
+    }
+    if (card->frame && card->state && ++card->calls <= 240) {   // round a card laid out where it does not stand yet: shown once the cards rest
+        copyMatrix(card->matrix, matrix);
+        hide(card);
         set(transaction, window, card->matrix);
         return;
     }
@@ -263,30 +262,30 @@ ZONES void zoneCardCommand(void *event) {
     uint32_t command = (data >> 32) & 0xffff, value = (uint32_t)data;
     if (command == cardFrom) p->from = value;
     if (command == cardTo) p->to = value, p->moving = 1;
-    if (command == cardDrop) p->moving = 0;
+    if (command == cardDrop) p->moving = p->landed = 0;
     void *transaction = 0;
     for (int i = 0; i < cardLimit; i++) {
         ZoneCard *card = &p->cards[i];
         if (!card->window) continue;
         int redraw = 0;
         if (command == cardTakeFrame && card->window == value && !card->state) {
-            card->state = 1, card->frame = 1, card->calls = 0, card->from = p->model;
-            card->x = card->matrix[12], card->y = card->matrix[13], card->scale = card->matrix[0];
+            card->state = 1, card->frame = 1, card->calls = 0;
+            hide(card);
+            redraw = 1;
         } else if (command == cardTake && card->window == value && card->state != 1) {
-            if (!card->state) p->moved = p->landing = p->model = p->laid = 0, card->frame = 0;
             // One still held from the scroll before goes on from where it was first taken.
-            if (!card->state) card->from = card->matrix[12];
+            if (!card->state) card->frame = 0, card->from = card->matrix[12];
             card->state = 1, card->calls = 0, p->instant = 0;
         } else if (command == cardMove && card->state) {   // the value: how far right of where it was taken, in sixteenths of a point
             card->calls = 0;
-            p->moved = (int32_t)value;
-            card->matrix[12] = card->frame ? card->x - card->matrix[0] * ((p->moved - card->from) / 16.0) : card->from - card->matrix[0] * ((int32_t)value / 16.0);
+            if (card->frame) continue;
+            card->matrix[12] = card->from - card->matrix[0] * ((int32_t)value / 16.0);
             redraw = 1;
         } else if (command == cardLand && card->state) {
-            card->state = card->frame ? 1 : 2, card->calls = 0, p->landed = 1, p->landing = (int32_t)value;
+            card->state = card->frame ? 1 : 2, card->calls = 0, p->landed = 1;
         } else if (command == cardDrop) {
-            // To what WindowManager has laid out meanwhile, if it drew that; else its next draw is its own.
-            if (card->state == 3 || (card->frame && card->state && card->from == p->landing)) card->matrix[0] = card->matrix[5] = card->scale, card->matrix[12] = card->x, card->matrix[13] = card->y, redraw = 1;
+            // To where WindowManager drew it last, if that is the new layout (or it is a frame); else its next draw is its own.
+            if (card->state == 3 || (card->frame && card->state)) card->matrix[0] = card->matrix[5] = card->scale, card->matrix[12] = card->x, card->matrix[13] = card->y, redraw = 1;
             card->state = 0;
         }
         if (!redraw) continue;
@@ -342,9 +341,9 @@ __asm__(".section __TEXT,__zones,regular,pure_instructions\n"
         ".endm\n"
         // In place of `ldr d0, [x8, #0x10]` (a grouped item's key, from which `zoneGroupLayout` reads its zone); x24 is the window's record.
         // In place of `ldr d0, [sp, #0xc0]` after the making of a single window's item (x28 its place, x24 the count with it): the window's record is
-        // in the copy at [sp, #0x168], its number at +0x84, noted in the card page (+0x45c the count, then the numbers).
+        // in the copy at [sp, #0x168], its number at +0x84, noted in the card page (+0x48 the count, then the numbers).
         ".globl _zoneNumberItem\n_zoneNumberItem:\n ldr d0, [sp, #0xc0]\n ldr x16, [sp, #0x168]\n ldr w16, [x16, #0x84]\n"
-        " adr x17, .\n and x17, x17, #0xffffffffffffc000\n add x17, x17, #8, lsl #12\n add x17, x17, #0x45c\n"
+        " adr x17, .\n and x17, x17, #0xffffffffffffc000\n add x17, x17, #8, lsl #12\n add x17, x17, #0x48\n"
         " cmp x28, #128\n b.hs 1f\n str w24, [x17]\n add x17, x17, x28, lsl #2\n str w16, [x17, #4]\n1: ret\n"
         ".globl _zoneTagItemKey\n_zoneTagItemKey:\n ldr d0, [x8, #0x10]\n ldr w17, [x24, #0x84]\n zonetag\n"
         " cbz w17, 9f\n fmov x16, d0\n cbnz w16, 9f\n orr x16, x16, x17, lsl #24\n fmov d0, x16\n9: ret\n"
