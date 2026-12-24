@@ -13,4 +13,10 @@
     XCTAssertEqualObjects(DockOwnKeptEntries(tiles), (@[mail, notes]));
 }
 
+- (void)testOnlySpacersAreLeftOutOfTheKeptFolders {
+    NSDictionary *folder = @{@"tile-type": @"directory-tile", @"tile-data": @{@"bundle-identifier": @"a.folder"}};
+    NSArray *tiles = @[folder, @{@"tile-type": @"small-spacer-tile"}, folder];
+    XCTAssertEqualObjects(DockOwnKeptWithoutSpacers(tiles), (@[folder, folder]));
+}
+
 @end

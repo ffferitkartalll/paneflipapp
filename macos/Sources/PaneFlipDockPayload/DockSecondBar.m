@@ -130,6 +130,13 @@ static uintptr_t mouse(id self, SEL _cmd, void *event, uintptr_t type) {
     return result;
 }
 
+// The Dock moves its own bar to another display when that bar hears of the pointer coming there (right after an icon of it was let go over a second bar): a display with a bar needs none.
+static BOOL (*oldElsewhere)(id, SEL, CGPoint);
+static BOOL elsewhere(id self, SEL _cmd, CGPoint at) {
+    for (id bar in bars) if (CGRectContainsPoint(CGDisplayBounds(displayOf(bar)), at)) return NO;
+    return oldElsewhere(self, _cmd, at);
+}
+
 // The Dock's process gets mouse events from one rect, and every bar sets it to its own as it draws: only a rect on the display under the pointer stands.
 // What each display's bar last set is kept, and is set again when the pointer comes to that display.
 static void (*oldShape)(id, SEL, uint32_t, CGRect);
@@ -299,6 +306,7 @@ NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
     Class barClass = object_getClass(mainBar);
     swap(barClass, "animationThreadPostDockRectChangeIfNecessaryWithContext:oldMetrics:withinAnimationLoop:", (IMP)rectChange, (void **)&oldRectChange);
     swap(objc_getClass("DockAppEventHandler"), "handleDockBarEvent:type:", (IMP)mouse, (void **)&oldMouse);
+    swap(objc_getClass("DockBarMouseEventHandler"), "_mouseEnteredOnNonDockDisplayAtLocation:", (IMP)elsewhere, (void **)&oldElsewhere);
     swap(barClass, "handleDockEventMouseEnter:", (IMP)enter, (void **)&oldEnter);
     swap(objc_getClass("BackgroundEventsController"), "setMask:shape:", (IMP)shape, (void **)&oldShape);
     Class menuClient = objc_getClass("DockCore.MenuHelperClient");
