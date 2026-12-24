@@ -1524,6 +1524,16 @@ static CGPoint snapped(CALayer *floor, CGPoint point, CGFloat scale) {
     CGPoint onRoot = [floor convertPoint:point toLayer:root];
     return [root convertPoint:CGPointMake(round(onRoot.x * scale) / scale, round(onRoot.y * scale) / scale) toLayer:floor];
 }
+/// The bar's glass, its visible background: the topmost layer of the floor as wide as the floor and as tall as the bar (a line or a button is neither; a larger glow lies under it); nil when the floor has none yet.
+static CALayer *glassOf(CALayer *floor) {
+    CALayer *found = nil;
+    for (CALayer *layer in [floor.sublayers copy]) {
+        CGRect frame = layer.frame;
+        if (frame.size.width < CGRectGetWidth(floor.bounds) * 0.8 || frame.size.height < CGRectGetHeight(floor.bounds) * 0.7 || !CGRectIntersectsRect(frame, floor.bounds)) continue;
+        found = layer;
+    }
+    return found;
+}
 /// The size of a zone's button and where its bottom stands, from the Dock's line, in a floor whose tiles are `unit` points wide: as wide as the gaps leave, as high as fits between the bottom of the icon's
 /// picture and the number moved up (its digits end 0.97 of the font's size under the text's top). The PaneFlip button has the same height.
 static CGSize zoneButtonSize(CALayer *template, CGFloat unit, CGFloat *bottom) {
@@ -1637,7 +1647,7 @@ static CGSize toolIconPixels(CGSize button, CGFloat scale, BOOL atEnd) {
     long fit = 2 * lround(MIN(button.width, button.height) * 0.68 * scale / 2);
     CGImageRef mask = fit >= 2 ? toolIcon(atEnd) : NULL;
     CGFloat aspect = mask && CGImageGetHeight(mask) ? (CGFloat)CGImageGetWidth(mask) / CGImageGetHeight(mask) : 1;
-    return CGSizeMake(MAX(1, lround(fit * aspect)), fit);
+    return CGSizeMake(MAX(2, 2 * lround(fit * aspect / 2)), fit);   // even, as the frame is: an odd one stands half a pixel off its middle
 }
 /// The button's picture is its icon, drawn at the screen's own pixels like a symbol: a bitmap as many pixels wide as the layer is on the screen, the glyph on whole pixels in it,
 /// shown one pixel to one pixel. It is tinted as the symbols are (white on a dark Dock, black on a light one). Made again only when the size or the look changes.
@@ -1646,8 +1656,7 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark, BOOL atEnd) {
     CGSize pixels = toolIconPixels(button.bounds.size, scale, atEnd);
     long wide = (long)pixels.width, fit = (long)pixels.height;
     CGImageRef mask = wide >= 2 && fit >= 2 ? toolIcon(atEnd) : NULL;
-    CGFloat width = mask ? CGImageGetWidth(mask) : 0, height = mask ? CGImageGetHeight(mask) : 0;
-    if (!symbol || !width || !height) return;
+    if (!symbol || !mask) return;
     NSString *key = [NSString stringWithFormat:@"icon %ld %ld %d", wide, fit, dark];
     if ([objc_getAssociatedObject(symbol, &iconKey) isEqual:key]) return;
     CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -1656,14 +1665,10 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark, BOOL atEnd) {
     if (!context) return;
     CGContextSetGrayFillColor(context, dark ? 1 : 0, 0.8);
     CGContextFillRect(context, CGRectMake(0, 0, wide, fit));
-    // The icon whole, on whole pixels.
-    CGFloat ratio = MIN((CGFloat)wide / width, (CGFloat)fit / height);
-    long drawn = lround(width * ratio), high = lround(height * ratio);
-    CGRect place = CGRectMake((wide - drawn) / 2, (fit - high) / 2, drawn, high);
     // The icon's alpha keeps the tint, its black or white being the menu bar's own. It comes from a much larger picture: a smooth scale keeps its edges clean.
     CGContextSetInterpolationQuality(context, kCGInterpolationHigh);
     CGContextSetBlendMode(context, kCGBlendModeDestinationIn);
-    CGContextDrawImage(context, place, mask);
+    CGContextDrawImage(context, CGRectMake(0, 0, wide, fit), mask);   // the canvas has the icon's proportions (`toolIconPixels`)
     CGImageRef canvas = CGBitmapContextCreateImage(context);
     CGContextRelease(context);
     [CATransaction begin]; [CATransaction setDisableActions:YES];
@@ -1949,20 +1954,6 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [CATransaction commit];
     CGColorRelease(fill);
 }
-/// The Dock's visible background: the topmost full-width layer of the floor (the dump shows the glass above the larger glow), else the floor itself.
-- (CALayer *)visibleBackground {
-    CALayer *found = nil;
-    CGFloat wide = CGRectGetWidth(self.floor.bounds);
-    for (CALayer *layer in self.floor.sublayers) {
-        if (layer == self.template || layer == self.focusBand || layer == self.bandContainer
-            || [self.lines indexOfObjectIdenticalTo:layer] != NSNotFound) continue;
-        CGRect frame = layer.frame;
-        // The glass is as wide as the floor and as tall as the bar (a head's button is neither).
-        if (frame.size.width < wide * 0.8 || frame.size.height < CGRectGetHeight(self.floor.bounds) * 0.7 || !CGRectIntersectsRect(frame, self.floor.bounds)) continue;
-        found = layer;
-    }
-    return found;
-}
 /// Makes the bands stand just above the floor, so under every icon (the tiles' layers stand in the Dock's own order, not the icons': a dragged one comes last), in a container clipped to the Dock's visible background, the focus band above the others.
 - (void)arrangeRunBands {
     if (!self.runBands) self.runBands = [NSMutableArray array];
@@ -2013,7 +2004,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 - (void)fitContainer {
     CALayer *container = self.bandContainer, *parent = container.superlayer, *inner = self.bandInner;
     if (!parent || !inner) return;
-    CALayer *background = [self visibleBackground];
+    CALayer *background = glassOf(self.floor);
     CGRect area = background ? background.frame : CGRectZero;
     if (CGRectIsEmpty(area)) return;   // the floor has no glass yet: the container stays as it was
     self.barArea = area;
@@ -2305,7 +2296,9 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 @property(nonatomic) NSInteger code;
 /// The width of the button's tile, in tiles.
 @property(nonatomic) CGFloat units;
-/// The end button on the bar with the Trash: the Dock's separator tile, the Trash's and the separator's line, which move in their own time.
+/// The other layers `place` measures by (the glass, the Dock's line, those of `trashSide`), which move in their own time.
+@property(nonatomic, copy) NSArray<CALayer *> *measured;
+/// The end button on the bar with the Trash: the Dock's separator tile, the Trash's and the separator's line.
 @property(nonatomic, copy) NSArray<CALayer *> *trashSide;
 /// At the bar's right end: its line stands left of it and it shows a symbol, not the app's icon.
 @property(nonatomic) BOOL atEnd;
@@ -2348,24 +2341,26 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     self.button.bounds = CGRectMake(0, 0, wide, size.height);
     self.button.cornerRadius = side * 0.32;
-    // Centred in its room at the start; at the end, mirrored: as far from the glass edge as the start button is from its tile's start.
-    CGFloat buttonX = self.atEnd ? CGRectGetMaxX(frame) - unit * toolUnits / 2 : CGRectGetMidX(frame);
-    self.button.position = snapped(ground, CGPointMake(buttonX, middle), scale);
     // On a whole pixel of the screen, as a zone's line is.
     CGPoint onRoot = [ground convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:ground.superlayer];
     onRoot.x = round(onRoot.x * scale) / scale;
     self.line.bounds = CGRectMake(0, 0, 1, self.template ? self.template.bounds.size.height : unit);
-    self.line.position = CGPointMake([root convertPoint:onRoot toLayer:ground].x + 0.5, middle);
+    lineX = [root convertPoint:onRoot toLayer:ground].x + 0.5;
+    self.line.position = CGPointMake(lineX, middle);
+    // Midway between the glass's edge and the near side of the line. The tile says neither: the glass goes on past it, by the same room when it is magnified.
+    CALayer *glass = glassOf(ground);
+    CGFloat edge = self.atEnd ? CGRectGetMaxX(glass ? glass.frame : frame) : CGRectGetMinX(glass ? glass.frame : frame);
+    self.button.position = snapped(ground, CGPointMake((edge + lineX + (self.atEnd ? 0.5 : -0.5)) / 2, middle), scale);
     [CATransaction commit];
     if (self.dressedLook) dressIcon(self.button, scale, self.dressedLook == 2, self.atEnd);
 }
-- (void)setTrashSide:(NSArray<CALayer *> *)layers {
-    if (_trashSide == layers || [_trashSide isEqualToArray:layers]) return;
+- (void)setMeasured:(NSArray<CALayer *> *)layers {
+    if (_measured == layers || [_measured isEqualToArray:layers]) return;
     for (NSString *key in @[@"position", @"bounds"]) {
-        for (CALayer *layer in _trashSide) [layer removeObserver:self forKeyPath:key];
+        for (CALayer *layer in _measured) [layer removeObserver:self forKeyPath:key];
         for (CALayer *layer in layers) [layer addObserver:self forKeyPath:key options:0 context:NULL];
     }
-    _trashSide = [layers copy];
+    _measured = [layers copy];
 }
 /// The button's background shows while the pointer is on it, fading in and out as the zone buttons do.
 - (void)paint:(BOOL)animated {
@@ -2411,7 +2406,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [self place];
 }
 - (void)stop {
-    self.trashSide = nil;
+    self.measured = nil;
     for (CALayer *layer in @[self.floor, self.tile]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     for (CALayer *layer in @[self.button, self.line]) [layer removeFromSuperlayer];
 }
@@ -2477,6 +2472,11 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
             else if (isKind(each, @"DOCKTrashTile")) trash = layerOfTile(each);
         toolbar.trashSide = separator && trash && toolbar.template ? @[separator, trash, toolbar.template] : nil;
     }
+    NSMutableArray *measured = [NSMutableArray arrayWithArray:toolbar.trashSide ?: @[]];
+    CALayer *glass = glassOf(floor);
+    if (glass) [measured addObject:glass];
+    if (toolbar.template && !toolbar.trashSide) [measured addObject:toolbar.template];   // else it is there already
+    toolbar.measured = measured;
     [toolbar place];
     [toolbar dress];
     // A button whose window is open stays hovered: PaneFlip's Settings for the first, System Settings for the end one.
