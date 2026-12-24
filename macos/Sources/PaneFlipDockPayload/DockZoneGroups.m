@@ -26,6 +26,8 @@
 
 
 static NSString *const reason = @"PaneFlip";
+/// System Settings' bundle: its button at the end of every bar, its icon's name and its menu.
+static NSString *const systemSettingsBundle = @"com.apple.systempreferences";
 /// The tile lists are the Dock's UI objects: all of this runs on the main queue.
 static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, display, label], as the app's file says
 /// Per zone number, its lights: 1 in view, 2 focused (3 both). A zone not there has no band. As the app's lights file says.
@@ -40,6 +42,8 @@ static NSDictionary<NSNumber *, NSArray<NSNumber *> *> *lightSpans;
 static NSDictionary<NSNumber *, NSNumber *> *lightColumns;
 /// Whether the app's Settings window is open: the PaneFlip button keeps its hover then.
 static BOOL settingsOpen;
+/// Whether System Settings runs: its window is open (it quits with it), so the gear button keeps its hover then.
+static BOOL systemSettingsOpen;
 @class PaneFlipLineFollower, PaneFlipToolbar;
 /// What is done to one bar.
 @interface PaneFlipBarGroups : NSObject {
@@ -57,6 +61,7 @@ static BOOL settingsOpen;
     NSArray *original;                           // the tiles in the order the bar had them before the first arrangement
     PaneFlipLineFollower *follower;
     PaneFlipToolbar *toolbar;                    // the PaneFlip button over the bar's first tile
+    PaneFlipToolbar *endbar;                     // the System Settings button over the bar's last tile
     NSHashTable *allowed;                        // a second bar: the only tiles that may stand in it (read from its animation thread)
     int failures;                                // rounds that left the order not as wanted; the bar is left alone after a few until the file changes
 }
@@ -67,7 +72,10 @@ static BOOL settingsOpen;
 static const NSInteger allZones = -1;
 /// What a click on the PaneFlip button at the bar's left end tells the app, in the same place as a zone's: it opens Settings.
 static const NSInteger openSettingsButton = -2;
+/// A click on the System Settings button at the bar's right end: the payload opens System Settings itself, so it is told to no app (the app's codes are -2 to -4 and -100 and under).
+static const NSInteger systemSettingsButton = -5;
 static void drawLines(PaneFlipBarGroups *state);
+static void nameToolbar(PaneFlipBarGroups *state);
 static void drawToolbar(PaneFlipBarGroups *state);
 static void removeToolbar(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
@@ -148,6 +156,8 @@ static NSString *bundleOf(id tile) {
 
 static NSArray *tilesOf(id bar) { return send0(bar, "tiles"); }
 
+/// With the pointer elsewhere a bar's animation thread may be asleep, and nothing in the bar moves.
+static void wake(id bar) { ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup")); }
 static void showTile(id tile, BOOL shown);
 /// The Dock's name labels seen so far; each names the tile in its `source`.
 static NSHashTable *nameLabels;
@@ -171,15 +181,32 @@ static id fileTile(id bar, id plist) {
         sel_registerName("initWithDock:plist:isAppHint:GUID:isStatic:differentLocalization:anyStaticsEver:regionCodeChanged:systemHiddenChanged:"), bar, plist, YES, nil, NO, NO, NO, NO, NO);
 }
 
-/// The tile of an app the bar has none of, as if it were kept in the Dock; nil when the app is not installed.
+/// An app's name from its URL, without the ".app" that showing extensions puts there.
+static NSString *appNameAtURL(NSURL *url) {
+    NSString *name = url ? [NSFileManager.defaultManager displayNameAtPath:url.path] : nil;
+    return [name.pathExtension isEqualToString:@"app"] ? name.stringByDeletingPathExtension : name;
+}
+/// The tile of an app, as if it were kept in the Dock; nil when the app is not installed.
+static id fileTileForApp(PaneFlipBarGroups *state, NSString *bundle) {
+    NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:bundle];
+    if (!url) return nil;
+    return fileTile(state->bar, @{@"bundle-identifier": bundle, @"file-label": appNameAtURL(url),
+        @"file-data": @{@"_CFURLString": url.absoluteString, @"_CFURLStringType": @15}});
+}
+/// The tile of an app the bar has none of, as if it were kept in the Dock.
 static id madeTile(PaneFlipBarGroups *state, NSString *bundle) {
     id tile = state->made[bundle];
     if (tile) return tile;
-    NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:bundle];
-    if (!url) return nil;
-    tile = fileTile(state->bar, @{@"bundle-identifier": bundle, @"file-label": [NSFileManager.defaultManager displayNameAtPath:url.path],
-        @"file-data": @{@"_CFURLString": url.absoluteString, @"_CFURLStringType": @15}});
+    tile = fileTileForApp(state, bundle);
     if (tile) state->made[bundle] = tile;
+    return tile;
+}
+/// System Settings' tile for the menu of the bar's end button: kept apart from `made`, which every arrangement empties.
+static id settingsAppTile(PaneFlipBarGroups *state) {
+    id tile = state->tilesMade[@"settings app"];
+    if (tile) return tile;
+    tile = fileTileForApp(state, systemSettingsBundle);
+    if (tile) state->tilesMade[@"settings app"] = tile;
     return tile;
 }
 
@@ -213,12 +240,18 @@ static const CGFloat headUnits = 0.86;
 /// so its hover frame is wider than a zone's button (`headUnits` less 0.38): 0.48 + 0.68 * 0.48 / 2 for the icon (at most) + 0.22 for 0.11 of a tile (where an icon's picture starts) at each side. It is one tile,
 /// so that it carries its own name, as a zone's head does.
 static const CGFloat toolUnits = 0.86;
+/// How wide the end button's tile is, in tiles: the PaneFlip button's room plus the 0.09 of a tile its line takes at each side, so line, button and glass edge stand as they do at the start.
+static const CGFloat tailUnits = toolUnits + 0.18;
+/// On the bar with the Trash the line stands about this far into the end button's tile: as far as the Dock's own separator is before the Trash (`place` takes it from there).
+static const CGFloat trashLineUnits = 0.21;
+static CGFloat tailUnitsOf(id bar) { return bar == dockBar ? tailUnits - 0.09 + trashLineUnits : tailUnits; }
 static char headKey;
 static char toolKey;
-/// A second bar's last tile, of no width. The Dock takes a bar's width from where its last tile is on its way, so that tile has to be one that stays: the Dock's own
-/// bar has the Trash. Without it a head or room put in or taken out at the end makes the background shrink to the new tile's old place and grow from there.
+/// The tile at the end of every bar. The Dock takes a bar's width from where its last tile is on its way, so that tile has to be one that stays: without it a
+/// head or room put in or taken out at the end makes the background shrink to the new tile's old place and grow from there.
 static char tailKey;
 static id tailOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -1"]; }
+static BOOL isTailTile(PaneFlipBarGroups *state, id tile) { return tile && tailOf(state) == tile; }
 /// The tile at the start of every bar that carries the PaneFlip button's name. The button stands over it.
 static id toolOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -2"]; }
 static BOOL isToolTile(PaneFlipBarGroups *state, id tile) { return tile && toolOf(state) == tile; }
@@ -229,7 +262,8 @@ static void spacerUpdate(id self, SEL _cmd) {
     dispatch_once(&once, ^{ tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd); });
     float *squeeze = objc_getAssociatedObject(self, &headKey) ? squeezeOf(self) : NULL;
     if (!squeeze) return oldSpacerUpdate(self, _cmd);
-    setSqueeze(squeeze, objc_getAssociatedObject(self, &tailKey) ? 0 : objc_getAssociatedObject(self, &toolKey) ? toolUnits : headUnits);
+    NSNumber *tail = objc_getAssociatedObject(self, &tailKey);
+    setSqueeze(squeeze, tail ? tail.doubleValue : objc_getAssociatedObject(self, &toolKey) ? toolUnits : headUnits);
     // Past the spacer's own update, which would set the half.
     ((void (*)(id, SEL))tileUpdate)(self, _cmd);
 }
@@ -291,6 +325,11 @@ static NSString *displayOf(id bar) {
 }
 
 static BOOL isKind(id tile, NSString *name) { return [NSStringFromClass([tile class]) isEqualToString:name]; }
+/// Where the Trash stands among a bar's tiles (NSNotFound: none).
+static NSUInteger trashIndexOf(NSArray *tiles) {
+    for (NSUInteger i = 0; i < tiles.count; i++) if (isKind(tiles[i], @"DOCKTrashTile")) return i;
+    return NSNotFound;
+}
 static BOOL flag(id tile, const char *selector) {
     SEL sel = sel_registerName(selector);
     return [tile respondsToSelector:sel] && ((BOOL (*)(id, SEL))objc_msgSend)(tile, sel);
@@ -299,6 +338,10 @@ static NSArray<NSString *> *userKept;         // PaneFlip's list less the apps i
 /// A kept tile with no reason to stand: not running, not recent, not one the user keeps (it has a zone elsewhere, or had one).
 static BOOL keptOnly(id tile) {
     return isKind(tile, @"DOCKFileTile") && !flag(tile, "actingAsProcess") && !flag(tile, "isRecent") && ![userKept containsObject:bundleOf(tile)];
+}
+/// Whether an app's icon may stand where it would: System Settings' only when a zone has it or the user keeps it (its button opens its window).
+static BOOL systemSettingsAllowed(NSString *bundle, BOOL inZone) {
+    return ![bundle isEqualToString:systemSettingsBundle] || inZone || [userKept containsObject:bundle];
 }
 
 /// The tiles in the order the groups want them, or nil when that cannot be made.
@@ -314,6 +357,8 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         if ([entry[3] isEqualToString:display]) { [mine addObject:entry]; [here addObject:entry[2]]; }
         else [foreign addObject:entry[2]];
     [foreign minusSet:here];
+    // System Settings' icon is not wanted beside its button: it is kept out as an app of another display's zone is, unless a zone has it or the user keeps it.
+    if (!systemSettingsAllowed(systemSettingsBundle, [here containsObject:systemSettingsBundle])) [foreign addObject:systemSettingsBundle];
     NSMutableArray *wanted = [NSMutableArray array];
     // The bar's first tile, with or without zones: the PaneFlip button's name.
     id tool = spacerFor(state, @-2, NO);
@@ -384,10 +429,6 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
             if (bundle && ![here containsObject:bundle] && !(bar != dockBar && isKind(tile, @"DOCKProcessTile"))) state->hidden[bundle] = tile;
             removeTile(bar, tile);
         }
-        id tail = spacerFor(state, @-1, NO);
-        if (!tail) return nil;
-        objc_setAssociatedObject(tail, &tailKey, @YES, OBJC_ASSOCIATION_RETAIN);
-        [wanted addObject:tail];
     } else if (wanted.count > 1) {   // the other tiles after the groups, as they stand (more than the button's room)
         id spacer = spacerFor(state, @0, NO);
         if (!spacer) return nil;
@@ -419,6 +460,11 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         } else [wanted addObject:tile];
     }
     }
+    // The System Settings button's room is the last thing in every bar, after the Trash too.
+    id tail = spacerFor(state, @-1, NO);
+    if (!tail) return nil;
+    objc_setAssociatedObject(tail, &tailKey, @(tailUnitsOf(bar)), OBJC_ASSOCIATION_RETAIN);
+    [wanted addObject:tail];
     // What is not wanted any more goes: copies of zones that dropped the app, spacers beyond the ones used.
     for (NSString *key in state->copies.allKeys)
         if (![keep containsObject:key]) { removeTile(bar, state->copies[key]); [state->copies removeObjectForKey:key]; }
@@ -443,7 +489,7 @@ static void layOut(id bar, NSArray *before) {
     ((void (*)(id, SEL))objc_msgSend)(bar, sel);
     // A second bar's animation thread is not woken by that call.
     if (bar != dockBar)
-    ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup"));
+    wake(bar);
     // The rects the mouse events come from follow the tiles, once they have settled.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC), dispatch_get_main_queue(), ^{ DockBarsAim(YES); });
 }
@@ -522,7 +568,7 @@ static void setFinderDotHidden(BOOL hide) {
         giveFinderDot(bar);
         for (id tile in [tilesOf(bar) copy])
             if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend);
-        ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup"));
+        wake(bar);
     }
 }
 
@@ -544,13 +590,24 @@ static void putBack(PaneFlipBarGroups *state) {
     state->original = nil;
 }
 
+/// The serial number of a running app's process, which a tile that acts as it is told: NO when it cannot be read.
+static BOOL serialOfProcess(pid_t pid, uint64_t *serial) {
+    static OSStatus (*serialOf)(pid_t, uint64_t *);
+    if (!serialOf) serialOf = dlsym(RTLD_DEFAULT, "GetProcessForPID");
+    return serialOf && !serialOf(pid, serial);
+}
+/// Lets the tile act as its app's running process (its running dot), or stops it acting: the only calls markRunning and the end button's menu share.
+static void tellActing(id tile, BOOL acting, pid_t pid) {
+    SEL act = sel_registerName("actAsProcess:"), stop = sel_registerName("stopActingAsProcess");
+    if (![tile respondsToSelector:act] || ![tile respondsToSelector:stop]) return;
+    if (!acting) { ((void (*)(id, SEL))objc_msgSend)(tile, stop); return; }
+    uint64_t serial = 0;
+    if (serialOfProcess(pid, &serial)) ((void (*)(id, SEL, uint64_t))objc_msgSend)(tile, act, serial);
+}
 /// The Dock keeps the running dots of its own bar only: a second bar's are set from what runs, at every arrangement (an app's start and end bring one).
 /// A tile has its dot while it acts as the app's process, which is told with the process's serial number.
 static void markRunning(id bar) {
     if (bar == dockBar) return;
-    static OSStatus (*serialOf)(pid_t, uint64_t *);
-    if (!serialOf) serialOf = dlsym(RTLD_DEFAULT, "GetProcessForPID");
-    if (!serialOf) return;
     NSMutableDictionary<NSString *, NSNumber *> *running = [NSMutableDictionary dictionary];
     for (NSRunningApplication *app in NSWorkspace.sharedWorkspace.runningApplications)
         if (app.bundleIdentifier && app.activationPolicy == NSApplicationActivationPolicyRegular) running[app.bundleIdentifier] = @(app.processIdentifier);
@@ -560,22 +617,21 @@ static void markRunning(id bar) {
         NSString *bundle = bundleOf(tile);
         if (!bundle || ![NSStringFromClass([tile class]) isEqualToString:@"DOCKFileTile"] || ![tile respondsToSelector:act] || ![tile respondsToSelector:stop]) continue;
         BOOL acting = ((BOOL (*)(id, SEL))objc_msgSend)(tile, sel_registerName("actingAsProcess"));
-        uint64_t serial = 0;
         if (running[bundle]) {
-            if (!acting && !serialOf(running[bundle].intValue, &serial)) ((void (*)(id, SEL, uint64_t))objc_msgSend)(tile, act, serial);
+            if (!acting) tellActing(tile, YES, running[bundle].intValue);
             // Also for a tile the Dock has made act as the process: it does not give that one its dot. A dot that is there stays.
             ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("addIndicator"));
             changed = YES;
-        } else if (!running[bundle] && acting) {
+        } else if (acting) {
             ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("removeIndicator"));
-            ((void (*)(id, SEL))objc_msgSend)(tile, stop);
+            tellActing(tile, NO, 0);
             changed = YES;
         }
     }
     if (changed) {
         ((void (*)(id, SEL))objc_msgSend)(bar, sel_registerName("modeChangedFromHiddenToNormal"));
         // A second bar's animation thread is not woken by that call, and the dot would stay on screen until the pointer came.
-        ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup"));
+        wake(bar);
     }
 }
 
@@ -685,6 +741,11 @@ static void noteLeft(id self);
 static void (*oldDragLeave)(id, SEL, void *);
 static void dragLeave(id self, SEL _cmd, void *event) {
     noteLeft(self);
+    // Let go here, the icon's drop is taken by the animation thread of the bar it came from, which may be asleep with the pointer elsewhere.
+    id source = dragSourceBar;
+    if (source && source != self)
+        for (int frame = 1; frame < 6; frame++)
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, frame * 16 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ wake(source); });
     CFTimeInterval wait = dragStart + headsTime - CACurrentMediaTime();
     if (wait <= 0) return oldDragLeave(self, _cmd, event);
     unsigned entered = enters;
@@ -695,7 +756,7 @@ static void dragLeave(id self, SEL _cmd, void *event) {
         if (entered != enters || !((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock"))) return;
         DockBarsAs(self, ^{ oldDragLeave(self, _cmd, &left); });
         // With the pointer at rest the Dock's animation thread may be asleep.
-        ((void (*)(id, SEL))objc_msgSend)(send0(self, "animationThread"), sel_registerName("wakeup"));
+        wake(self);
     });
 }
 static void noteLeft(id self) {
@@ -735,6 +796,9 @@ static void dropped(id bar, NSString *sourceDisplay, NSInteger source, id tile, 
 /// The Dock's FloatRect stores its two corners rather than origin and size.
 typedef struct { float minX, minY, maxX, maxY; } DockFloatRect;
 
+/// An icon let go where no place opens (a button, the Trash) is put in as one let go outside the Dock is: at its own place, flying back to it (`insert`).
+static BOOL dropsBack;
+static BOOL offZones(id bar, CGPoint point);
 static void (*oldDrop)(id, SEL, DockFloatRect, id, unsigned, void *);
 static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned position, void *context) {
     // The Dock may deliver a cross-display drop to either the source bar or the bar under the pointer.
@@ -760,27 +824,32 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
     }
     // The place the Dock holds open for the icon is the gap the drag showed; the pointer may have moved on by now, so it is read before the Dock closes it.
     NSInteger shownZone = 0;
+    BOOL placeShown = NO;
     NSString *shownAfter = nil;
     PaneFlipBarGroups *own = stateOf(self);
     if (own && ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock"))) {
         NSArray *tiles = [tilesOf(self) copy];
         NSUInteger shown = [tiles indexOfObjectIdenticalTo:send0(self, "dummyTile")];
-        if (shown != NSNotFound) shownZone = zoneAt(own, tiles, shown, &shownAfter);
+        if (shown != NSNotFound) { placeShown = YES; shownZone = zoneAt(own, tiles, shown, &shownAfter); }
     }
     // The bar under the pointer may still hold the place open: its leave comes before or after the drop.
     CGEventRef pointer = CGEventCreate(NULL);
     CGPoint location = CGEventGetLocation(pointer);
     CGPoint dropCenter = CGPointMake((rect.minX + rect.maxX) * 0.5, (rect.minY + rect.maxY) * 0.5);
-    for (PaneFlipBarGroups *state in states)
-        if (state->bar != self && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], location)) noteLeft(state->bar);
     CFRelease(pointer);
+    BOOL off = NO;
+    for (PaneFlipBarGroups *state in states) {
+        if (!CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], location)) continue;
+        if (sourceKnown && offZones(state->bar, location)) off = YES;
+        else if (state->bar != self) noteLeft(state->bar);
+    }
     id over = nil;
     NSInteger overZone = 0;
     NSString *overAfter = nil;
     @synchronized (states) { over = leftBar; overZone = leftZone; overAfter = leftAfter; leftBar = nil; leftAfter = nil; }
     if (over == self) over = nil;
-    if (over && !CGRectContainsPoint([[over valueForKey:@"inBarRect"] rectValue], location)) over = nil;
-    if (!over) {
+    if (over && (off || !CGRectContainsPoint([[over valueForKey:@"inBarRect"] rectValue], location))) over = nil;
+    if (!over && !off) {
         for (PaneFlipBarGroups *target in states) {
             CGRect targetRect = [[target->bar valueForKey:@"inBarRect"] rectValue];
             BOOL isSource = target->bar == sourceBar;
@@ -798,7 +867,14 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
     }
     static struct { BOOL flag; unsigned value; } none;
     // The icon's own bar may still hold a place open where the icon last was in it: without it the Dock puts the icon back where it came from.
-    if (over && ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock"))) DockBarsAs(self, ^{ oldDragLeave(self, sel_registerName("handleDockEventDragLeave:"), &none); });
+    if ((over || off) && ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock"))) DockBarsAs(self, ^{ oldDragLeave(self, sel_registerName("handleDockEventDragLeave:"), &none); });
+    // On a button, or a zone's icon where the bar opens no place (the Trash): the icon goes back to its own bar and place.
+    if (off || (!over && !placeShown && source && self == sourceBar)) {
+        dropsBack = YES;
+        DockBarsAs(sourceBar, ^{ oldDrop(sourceBar, _cmd, rect, tile, position, context); });
+        dropsBack = NO;
+        return;   // the end of the drag arranges the bars, once the icon has landed (afterDrag)
+    }
     // Over another bar the global may be that bar, and the drop's end would take the place that bar holds open.
     if (over && self != dockBar) DockBarsAs(self, ^{ oldDrop(self, _cmd, rect, tile, position, context); });
     else oldDrop(self, _cmd, rect, tile, position, context);
@@ -825,8 +901,7 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
                     if (pointed) { zone = pointed; after = pointedAfter; }
                 }
                 // The Trash is not the area of the tiles without a zone: a zone's app let go there is not taken out of it.
-                NSUInteger trash = NSNotFound;
-                for (NSUInteger i = 0; i < tiles.count; i++) if (isKind(tiles[i], @"DOCKTrashTile")) { trash = i; break; }
+                NSUInteger trash = trashIndexOf(tiles);
                 if (zone || trash == NSNotFound || at < trash) dropped(self, sourceDisplay, source, tile, zone, after);
                 else arrangeNow();
             }
@@ -854,11 +929,13 @@ static void fitRooms(id bar) {
     }
     NSArray *tiles = [tilesOf(bar) copy];
     id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(bar, sel_registerName("dummyTileInDock")) ? send0(bar, "dummyTile") : nil;
+    id tail = tailOf(state);
     int count = (int)tiles.count;
     char kinds[count + 1];
     float widths[count + 1];
     for (int i = 0; i < count; i++) {
-        kinds[i] = [rooms indexOfObjectIdenticalTo:tiles[i]] != NSNotFound ? 'r' : [heads indexOfObjectIdenticalTo:tiles[i]] != NSNotFound ? 'h' : tiles[i] == dummy ? 'd' : 't';
+        // The end tile is not room: it always stands there.
+        kinds[i] = [rooms indexOfObjectIdenticalTo:tiles[i]] != NSNotFound ? 'r' : [heads indexOfObjectIdenticalTo:tiles[i]] != NSNotFound || tiles[i] == tail ? 'h' : tiles[i] == dummy ? 'd' : 't';
         float *squeeze = squeezeOf(tiles[i]);
         widths[i] = squeeze ? squeeze[0] : 1;
     }
@@ -880,30 +957,35 @@ static void anySqueeze(id self, SEL _cmd, BOOL value) {
     if (!value) @try { fitRooms(self); } @catch (id exception) { os_log_error(groupsLog(), "groups: room threw %{public}@", exception); }
 }
 
-/// Left of the first zone's number there is no zone: a place opened there would take the icon into the first zone. The Dock asks its bar's `inserting` before it opens the place or closes the one it has.
+/// Whether a point of the screen is where a bar opens no place for a dragged icon: left of the first zone's number, which is no zone (a place there would be the first zone's), and over the end button (the last zone's).
 // shortcut: a Dock at the bottom only, as the heads' lines are; compare along y for a Dock at a side.
+static BOOL offZones(id bar, CGPoint point) {
+    PaneFlipBarGroups *state = stateOf(bar);
+    if (!state || ((long (*)(id, SEL))objc_msgSend)(bar, sel_registerName("barOrientation"))) return NO;
+    id head;
+    @synchronized (state) { head = state->spacers.firstObject; }
+    CALayer *root = send0(send0(bar, "dockWindow"), "layer"), *tail = layerOfTile(tailOf(state));
+    if (!head || !root) return NO;
+    CGFloat x = point.x - CGDisplayBounds([[bar valueForKeyPath:@"display.identifier"] unsignedIntValue]).origin.x;
+    if (tail.superlayer && x > CGRectGetMinX([tail.superlayer convertRect:tail.frame toLayer:root])) return YES;
+    // Only a head the bar begins with: with only empty zones the heads stand after the other tiles.
+    id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(bar, sel_registerName("dummyTileInDock")) ? send0(bar, "dummyTile") : nil;
+    NSArray *tiles = [tilesOf(bar) copy];
+    NSUInteger first = tiles.count && tiles[0] == dummy ? 1 : 0;
+    if (first < tiles.count && isToolTile(state, tiles[first])) first++;
+    if (first >= tiles.count || tiles[first] != head) return NO;
+    CALayer *layer = layerOfTile(head);
+    return layer.superlayer && x < CGRectGetMidX([layer.superlayer convertRect:layer.frame toLayer:root]);
+}
+/// The Dock asks its bar's `inserting` before it opens the place or closes the one it has.
 static BOOL (*oldIsInserting)(id, SEL);
 static BOOL isInserting(id self, SEL _cmd) {
     if (!oldIsInserting(self, _cmd)) return NO;
     @try {
-        PaneFlipBarGroups *state = stateOf(self);
-        if (!state || ((long (*)(id, SEL))objc_msgSend)(self, sel_registerName("barOrientation"))) return YES;
-        id head;
-        @synchronized (state) { head = state->spacers.firstObject; }
-        if (!head) return YES;
-        // Only a head the bar begins with: with only empty zones the heads stand after the other tiles.
-        id dummy = ((BOOL (*)(id, SEL))objc_msgSend)(self, sel_registerName("dummyTileInDock")) ? send0(self, "dummyTile") : nil;
-        NSArray *tiles = [tilesOf(self) copy];
-        NSUInteger first = tiles.count && tiles[0] == dummy ? 1 : 0;
-        if (first < tiles.count && isToolTile(state, tiles[first])) first++;
-        if (first >= tiles.count || tiles[first] != head) return YES;
-        CALayer *layer = layerOfTile(head), *root = send0(send0(self, "dockWindow"), "layer");
-        if (!layer.superlayer || !root) return YES;
-        CGRect display = CGDisplayBounds([[self valueForKeyPath:@"display.identifier"] unsignedIntValue]);
         CGEventRef pointer = CGEventCreate(NULL);
-        CGFloat x = CGEventGetLocation(pointer).x - display.origin.x;
+        CGPoint location = CGEventGetLocation(pointer);
         CFRelease(pointer);
-        return x >= CGRectGetMidX([layer.superlayer convertRect:layer.frame toLayer:root]);
+        return !offZones(self, location);
     } @catch (id exception) { os_log_error(groupsLog(), "groups: inserting threw %{public}@", exception); }
     return YES;
 }
@@ -937,7 +1019,9 @@ static BOOL keptOut(id bar, id tile) {
     BOOL here = NO, foreign = NO;
     for (NSArray *entry in groups)
         if ([entry[2] isEqualToString:bundle]) { if ([entry[3] isEqualToString:display]) here = YES; else foreign = YES; }
-    if (!bundle || here || !groups.count || (bar == dockBar && !foreign)) return NO;
+    if (!bundle || here) return NO;
+    BOOL allowed = systemSettingsAllowed(bundle, here);
+    if (allowed && (!groups.count || (bar == dockBar && !foreign))) return NO;
     for (PaneFlipBarGroups *state in states) {
         if (state->bar != bar) continue;
         // A process tile is the Dock's to end (a second bar keeps a stale one): it is not parked for a zone to take up later.
@@ -982,6 +1066,11 @@ static void afterDrag(void) {
         }
         waited = 0;
         if (CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGEventLeftMouseUp) < flightTime) return afterDrag();
+        // Arranged before the Dock has taken the drop, the bar would get a tile of its own for the icon and the icon itself would not be shown.
+        if (dragSourceBar && returnTime < dragStart && CGEventSourceSecondsSinceLastEventType(kCGEventSourceStateCombinedSessionState, kCGEventLeftMouseUp) < 2 * flightTime) {
+            wake(dragSourceBar);
+            return afterDrag();
+        }
         // The flight starts when the Dock takes the drop, which can be well after the button went up: the bar is not touched while the icon is in the air.
         if (returningTile) {
             if (rectFlying(returningTile) && CACurrentMediaTime() < returnTime + 3) return afterDrag();
@@ -1014,7 +1103,7 @@ static void dragBegan(void) {
                 NSUInteger k = 0;
                 while (k < state->zones.count && state->zones[k].integerValue && state->zones[k].integerValue < [entry[0] integerValue]) k++;
                 NSUInteger at = k < state->zones.count ? [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]] : tilesOf(bar).count;
-                // Nothing goes after a second bar's tail.
+                // Nothing goes after the tail.
                 if (k == state->zones.count && tailOf(state) && [tilesOf(bar) lastObject] == tailOf(state)) at--;
                 id spacer = at == NSNotFound ? nil : spacerFor(state, entry[0], NO);
                 if (!spacer) continue;
@@ -1055,7 +1144,7 @@ static void dragBegan(void) {
             }
             layOut(bar, before);
             // The bar the icon is not dragged in may be asleep.
-            ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup"));
+            wake(bar);
             drawLines(state);
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, roomTime), dispatch_get_main_queue(), ^{
                 @try { [state->veiled removeAllObjects]; drawLines(state); } @catch (id exception) {}
@@ -1080,8 +1169,8 @@ static void placeAtOnce(id tile) {
 static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     // While the heads go in the Dock picks the place anew from tiles that are still on their way: it stays where it was.
     // An icon let go outside the Dock comes back by its old number, which the heads put in since have made another place's: it would fly there and then on.
-    BOOL returning = self == dragSourceBar && [why isEqual:@"TileMouseDragged() found"];
-    if (self == dragSourceBar) {
+    BOOL returning = why != reason && (dropsBack || (self == dragSourceBar && [why isEqual:@"TileMouseDragged() found"]));
+    if (returning || self == dragSourceBar) {
         if (returning || (CACurrentMediaTime() < dragStart + headsTime && [why isEqualToString:@"handleDragging() new dummy"])) {
             NSUInteger at = placeAfter ? [tilesOf(self) indexOfObjectIdenticalTo:placeAfter] : NSNotFound;
             // A place the Dock gives is kept when the tile that stood before the icon is gone (never the bar's start, which is another place).
@@ -1122,14 +1211,23 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     // A second bar has no separator, so the Dock asks for a place (NSNotFound) that its own call traps on.
     long long count = (long long)tilesOf(self).count;
     if (index < 0 || index > count) index = count;
-    // Nor does a tile the Dock puts in itself (the place a dragged icon opens).
-    PaneFlipBarGroups *into = why != reason && self != dockBar ? stateOf(self) : nil;
+    // The Trash is no longer the bar's last tile (the end button follows it), so a tile the Dock counts from the end (a minimized window,
+    // a folder) would land between them: it goes before the Trash. A dragged icon's place stays where the Dock opens it, as `drop` reads it.
+    BOOL dummy = [why isKindOfClass:[NSString class]] && [why containsString:@"dummy"];
+    if (self == dockBar && why != reason && !dummy) {
+        NSUInteger trash = trashIndexOf(tilesOf(self));
+        if (trash != NSNotFound && index > (long long)trash) index = (long long)trash;
+    }
+    // Nor does a tile the Dock puts in itself (the place a dragged icon opens) go after the tail.
+    PaneFlipBarGroups *into = why != reason ? stateOf(self) : nil;
     if (into && index == count && count && tilesOf(self).lastObject == tailOf(into)) index--;
     oldInsert(self, _cmd, tile, index, why);
     if (returning) {
         // The tile is let in with its layer still at its place and the flight's first frame comes later: it would show there for that moment.
         if ([tile respondsToSelector:sel_registerName("updateRect")]) ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("updateRect"));
         placeAtOnce(tile);
+        // A second bar's animation thread may be asleep, with the pointer elsewhere: the icon would not fly.
+        wake(self);
         // The layout that sets the move runs on the Dock's animation thread, in one of the next frames.
         for (int frame = 0; frame < 6; frame++)
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, frame * 16 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ placeAtOnce(tile); });
@@ -1487,10 +1585,44 @@ static void dressSymbol(CALayer *button, NSString *name, CGFloat scale, BOOL dar
 }
 
 static char iconKey;
-/// The app's icon, which the app writes to the Dock's folder as a template image, read once.
-static CGImageRef toolIcon(void) {
-    static CGImageRef mask;
-    static dispatch_once_t once;
+/// The gear of the end button as a mask, made once: the system symbol drawn large and trimmed to its visible pixels, so it is as high as the app's icon.
+static CGImageRef gearIcon(void) {
+    NSImage *base = [NSImage imageWithSystemSymbolName:@"gearshape.fill" accessibilityDescription:nil];
+    NSImage *image = [base imageWithSymbolConfiguration:[NSImageSymbolConfiguration configurationWithPointSize:256 weight:NSFontWeightMedium]];
+    if (!image) return NULL;
+    NSRect rect = NSMakeRect(0, 0, image.size.width, image.size.height);
+    CGImageRef glyph = [image CGImageForProposedRect:&rect context:nil hints:nil];
+    if (!glyph) return NULL;
+    size_t width = CGImageGetWidth(glyph), height = CGImageGetHeight(glyph);
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef context = CGBitmapContextCreate(NULL, width, height, 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    if (!context) return NULL;
+    CGContextDrawImage(context, CGRectMake(0, 0, width, height), glyph);
+    CGImageRef drawn = CGBitmapContextCreateImage(context);
+    CGContextRelease(context);
+    if (!drawn) return NULL;
+    // Its pixels, from the drawn image: row 0 is the picture's top, as CGImageCreateWithImageInRect counts.
+    CGDataProviderRef provider = CGImageGetDataProvider(drawn);
+    CFDataRef data = provider ? CGDataProviderCopyData(provider) : NULL;
+    const unsigned char *bytes = data ? CFDataGetBytePtr(data) : NULL;
+    size_t stride = CGImageGetBytesPerRow(drawn), minX = width, minY = height, maxX = 0, maxY = 0;
+    for (size_t y = 0; bytes && y < height; y++)
+        for (size_t x = 0; x < width; x++)
+            if (bytes[y * stride + x * 4 + 3] > 16) { minX = MIN(minX, x); maxX = MAX(maxX, x); minY = MIN(minY, y); maxY = MAX(maxY, y); }
+    if (data) CFRelease(data);
+    CGImageRelease(drawn);
+    if (maxX < minX || maxY < minY) return NULL;
+    return CGImageCreateWithImageInRect(glyph, CGRectMake(minX, minY, maxX - minX + 1, maxY - minY + 1));
+}
+/// The button's icon as a mask, read once: the app's icon (written to the Dock's folder as a template image) at the start, the gear at the end.
+static CGImageRef toolIcon(BOOL atEnd) {
+    static CGImageRef mask, gear;
+    static dispatch_once_t once, gearOnce;
+    if (atEnd) {
+        dispatch_once(&gearOnce, ^{ gear = gearIcon(); });
+        return gear;
+    }
     dispatch_once(&once, ^{
         NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/icon"];
         NSImage *image = [[NSImage alloc] initWithContentsOfFile:path];
@@ -1500,20 +1632,20 @@ static CGImageRef toolIcon(void) {
     });
     return mask;
 }
-/// The pixels of the app icon in a button of this size: as high as a symbol (`dressSymbol`), as wide as the icon's own picture.
-static CGSize toolIconPixels(CGSize button, CGFloat scale) {
+/// The pixels of a button's icon at this size: as high as a symbol (`dressSymbol`), as wide as the icon's own picture.
+static CGSize toolIconPixels(CGSize button, CGFloat scale, BOOL atEnd) {
     long fit = 2 * lround(MIN(button.width, button.height) * 0.68 * scale / 2);
-    CGImageRef mask = fit >= 2 ? toolIcon() : NULL;
+    CGImageRef mask = fit >= 2 ? toolIcon(atEnd) : NULL;
     CGFloat aspect = mask && CGImageGetHeight(mask) ? (CGFloat)CGImageGetWidth(mask) / CGImageGetHeight(mask) : 1;
     return CGSizeMake(MAX(1, lround(fit * aspect)), fit);
 }
-/// The button's picture is the app's icon, drawn at the screen's own pixels like a symbol: a bitmap as many pixels wide as the layer is on the screen, the glyph on whole pixels in it,
+/// The button's picture is its icon, drawn at the screen's own pixels like a symbol: a bitmap as many pixels wide as the layer is on the screen, the glyph on whole pixels in it,
 /// shown one pixel to one pixel. It is tinted as the symbols are (white on a dark Dock, black on a light one). Made again only when the size or the look changes.
-static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
+static void dressIcon(CALayer *button, CGFloat scale, BOOL dark, BOOL atEnd) {
     CALayer *symbol = button.sublayers.firstObject;
-    CGSize pixels = toolIconPixels(button.bounds.size, scale);
+    CGSize pixels = toolIconPixels(button.bounds.size, scale, atEnd);
     long wide = (long)pixels.width, fit = (long)pixels.height;
-    CGImageRef mask = wide >= 2 && fit >= 2 ? toolIcon() : NULL;
+    CGImageRef mask = wide >= 2 && fit >= 2 ? toolIcon(atEnd) : NULL;
     CGFloat width = mask ? CGImageGetWidth(mask) : 0, height = mask ? CGImageGetHeight(mask) : 0;
     if (!symbol || !width || !height) return;
     NSString *key = [NSString stringWithFormat:@"icon %ld %ld %d", wide, fit, dark];
@@ -1549,6 +1681,11 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
     objc_setAssociatedObject(symbol, &iconKey, key, OBJC_ASSOCIATION_RETAIN);
 }
 
+/// The x of a button's line, in the floor's coordinates: 0.09 of a tile into the tile after it, as at every zone's head. Right of the PaneFlip button at the bar's start, left of the System Settings button at its end.
+static CGFloat buttonLineX(CGRect frame, CGFloat unit, BOOL atEnd) {
+    return atEnd ? CGRectGetMinX(frame) + unit * 0.09 : CGRectGetMaxX(frame) + unit * 0.09;
+}
+
 /// The Dock's separator line is a plain layer of its floor that the Dock dresses with one call, `setMaterialControl:appearance:` (control 2; appearance 1 on a light Dock, 0 on a dark one, from
 /// `darkDock`), and sets again when the look changes. Ours are made and dressed with that same call, one for each spacer, standing in the floor like the Dock's own. They are placed whenever a spacer's tile,
 /// the floor or the Dock's own line moves: the Dock moves the floor after the tiles in a frame of its animation, and its line last, so ours move in the frame its line does.
@@ -1574,6 +1711,8 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
 @property(nonatomic, strong) CALayer *bandInner;
 /// Finder's tile layer, watched like the heads: the hole follows it.
 @property(nonatomic, strong) CALayer *holeTile;
+/// The end button's tile layer, watched like the heads: the last band ends at its line.
+@property(nonatomic, strong) CALayer *endTile;
 /// The one band of the focused zone, above those of the zones in view.
 @property(nonatomic, strong) CALayer *focusBand;
 @property(nonatomic, copy) NSArray<NSString *> *numbers;
@@ -1602,6 +1741,7 @@ static void dressIcon(CALayer *button, CGFloat scale, BOOL dark) {
 - (void)placeFocusAnimated:(BOOL)animated;
 - (void)placeHole;
 - (void)setHoleTile:(CALayer *)tile;
+- (void)setEndTile:(CALayer *)tile;
 - (NSInteger)zoneAt:(CGPoint)point tile:(CALayer **)tile;
 - (void)hover:(CALayer *)tile pressed:(BOOL)pressed;
 @end
@@ -1690,9 +1830,14 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     self.runStarts = starts;
     self.runEnds = ends;
 }
-/// Where a head's group ends: the next head's line, or the Dock's glass where nothing follows (a second bar's tail stands inside it).
+/// Where a head's group ends: the next head's line, or the end button's line where nothing follows. Without that line, the Dock's glass.
 - (CGFloat)endXOf:(NSUInteger)index {
     if (index + 1 < self.tileLayers.count) return [self lineXOf:index + 1];
+    CALayer *end = self.endTile;
+    if (end.superlayer) {
+        CGRect frame = [end.superlayer convertRect:end.frame toLayer:self.floor];
+        return buttonLineX(frame, frame.size.width / tailUnits, YES);
+    }
     return CGRectIsEmpty(self.barArea) ? [self lineXOf:index] : CGRectGetMaxX(self.barArea);
 }
 /// The band of the focused zone, one rectangle of its group, sharp, over that of the zones in view, in the app's accent.
@@ -1909,6 +2054,14 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         [tile addObserver:self forKeyPath:key options:0 context:NULL];
     }
     _holeTile = tile;
+}
+- (void)setEndTile:(CALayer *)tile {
+    if (_endTile == tile) return;
+    for (NSString *key in @[@"position", @"bounds"]) {
+        [_endTile removeObserver:self forKeyPath:key];
+        [tile addObserver:self forKeyPath:key options:0 context:NULL];
+    }
+    _endTile = tile;
 }
 
 /// The zone whose number is under a point of the bar's display, or `allZones` for the 0 before the tiles without a zone (x from its left edge, y up from its bottom edge); 0: none. The bar's window covers its display, and its
@@ -2129,6 +2282,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     @synchronized (self) { button = self.button; self.button = nil; self.hovered = nil; }
     [button removeFromSuperlayer];
     self.holeTile = nil;
+    self.endTile = nil;
     for (CALayer *layer in @[self.floor, self.template]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     [self follow:@[] numbers:@[] veils:@[]];
 }
@@ -2140,11 +2294,21 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 @property(nonatomic, strong) CALayer *floor;
 /// The tile of the button's room. It carries the button's name.
 @property(nonatomic, strong) CALayer *tile;
+/// The start button's tile: the Dock rounds a tile's width, and measured by their own the two buttons would come out a step apart.
+@property(nonatomic, strong) CALayer *startTile;
 /// The Dock's own separator line of the floor (its height and place are the icons'); nil when the floor has none.
 @property(nonatomic, strong) CALayer *template;
 @property(nonatomic, strong) CALayer *button;
 @property(nonatomic, strong) CALayer *line;
 @property(nonatomic) CGFloat scale;
+/// The code `buttonAt:` returns for the button (a zone's place, or the app's codes).
+@property(nonatomic) NSInteger code;
+/// The width of the button's tile, in tiles.
+@property(nonatomic) CGFloat units;
+/// The end button on the bar with the Trash: the Dock's separator tile, the Trash's and the separator's line, which move in their own time.
+@property(nonatomic, copy) NSArray<CALayer *> *trashSide;
+/// At the bar's right end: its line stands left of it and it shows a symbol, not the app's icon.
+@property(nonatomic) BOOL atEnd;
 @property(nonatomic) BOOL hovered;
 @property(nonatomic) BOOL pressed;
 @property(nonatomic) int dressedLook; // 0: not dressed yet, 1: light Dock, 2: dark Dock
@@ -2160,27 +2324,48 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     CALayer *tile = self.tile, *ground = self.floor, *root = rootOf(ground);
     if (!tile.superlayer || !root) return;
     CGRect frame = [tile.superlayer convertRect:tile.frame toLayer:ground];
-    if (frame.size.width < 1) return;
-    CGFloat unit = frame.size.width / toolUnits, scale = self.scale, middle = self.template ? CGRectGetMidY(self.template.frame) : CGRectGetMidY(frame), bottom;
+    if (frame.size.width < 1 || !self.startTile.superlayer) return;
+    CGFloat unit = frame.size.width / self.units, start = [self.startTile.superlayer convertRect:self.startTile.frame toLayer:ground].size.width / toolUnits;
+    // More than the rounding apart, one of the two is magnified: each grows with its own tile.
+    if (fabs(unit - start) < 2) unit = start;
+    CGFloat scale = self.scale, middle = self.template ? CGRectGetMidY(self.template.frame) : CGRectGetMidY(frame), bottom;
     // The size of a zone's button; without the Dock's line, a square.
     CGSize size = self.template ? zoneButtonSize(self.template, unit, &bottom) : CGSizeMake(evenPoints(unit * (headUnits - 0.38)), evenPoints(unit * (headUnits - 0.38)));
     // The hover frame: the zone button's height, wide enough for the icon with the same padding around it (the icon is half again as wide as a symbol).
-    CGSize icon = toolIconPixels(size, scale);
+    // Both buttons take the app icon's proportions, so their frames are the same.
+    CGSize icon = toolIconPixels(size, scale, NO);
     CGFloat wide = evenPoints(MAX(size.width, size.width + (icon.width - icon.height) / scale));
     CGFloat side = MIN(wide, size.height);
-    CGFloat lineX = CGRectGetMaxX(frame) + unit * 0.09;
+    CGFloat lineX = buttonLineX(frame, unit, self.atEnd);
+    if (self.trashSide) {
+        // The Trash stands midway between the Dock's separator and this line; with a minimized window or a folder before it, as far from this line as the separator is from its neighbour.
+        CALayer *separator = self.trashSide[0], *trash = self.trashSide[1];
+        CGRect before = [separator.superlayer convertRect:separator.frame toLayer:root], its = [trash.superlayer convertRect:trash.frame toLayer:root];
+        CGFloat other = CGRectGetMidX([ground convertRect:self.trashSide[2].frame toLayer:root]);
+        CGFloat x = CGRectGetMinX(its) - CGRectGetMaxX(before) < 2 ? 2 * CGRectGetMidX(its) - other : CGRectGetMaxX(its) + CGRectGetMaxX(before) - other;
+        if (separator.superlayer && trash.superlayer && other > CGRectGetMinX(before) && other < CGRectGetMaxX(before)) lineX = [root convertPoint:CGPointMake(x, 0) toLayer:ground].x;
+    }
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     self.button.bounds = CGRectMake(0, 0, wide, size.height);
     self.button.cornerRadius = side * 0.32;
-    // Centred in its room, 0.11 of a tile from each side.
-    self.button.position = snapped(ground, CGPointMake(CGRectGetMidX(frame), middle), scale);
+    // Centred in its room at the start; at the end, mirrored: as far from the glass edge as the start button is from its tile's start.
+    CGFloat buttonX = self.atEnd ? CGRectGetMaxX(frame) - unit * toolUnits / 2 : CGRectGetMidX(frame);
+    self.button.position = snapped(ground, CGPointMake(buttonX, middle), scale);
     // On a whole pixel of the screen, as a zone's line is.
     CGPoint onRoot = [ground convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:ground.superlayer];
     onRoot.x = round(onRoot.x * scale) / scale;
     self.line.bounds = CGRectMake(0, 0, 1, self.template ? self.template.bounds.size.height : unit);
     self.line.position = CGPointMake([root convertPoint:onRoot toLayer:ground].x + 0.5, middle);
     [CATransaction commit];
-    if (self.dressedLook) dressIcon(self.button, scale, self.dressedLook == 2);
+    if (self.dressedLook) dressIcon(self.button, scale, self.dressedLook == 2, self.atEnd);
+}
+- (void)setTrashSide:(NSArray<CALayer *> *)layers {
+    if (_trashSide == layers || [_trashSide isEqualToArray:layers]) return;
+    for (NSString *key in @[@"position", @"bounds"]) {
+        for (CALayer *layer in _trashSide) [layer removeObserver:self forKeyPath:key];
+        for (CALayer *layer in layers) [layer addObserver:self forKeyPath:key options:0 context:NULL];
+    }
+    _trashSide = [layers copy];
 }
 /// The button's background shows while the pointer is on it, fading in and out as the zone buttons do.
 - (void)paint:(BOOL)animated {
@@ -2211,7 +2396,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 - (NSInteger)buttonAt:(CGPoint)point {
     CALayer *root = rootOf(self.floor);
     CGRect frame = CGRectInset([self.floor convertRect:self.button.frame toLayer:root], -1, -3);
-    return CGRectContainsPoint(frame, point) ? openSettingsButton : 0;
+    return CGRectContainsPoint(frame, point) ? self.code : 0;
 }
 - (void)press:(BOOL)pressed {
     if (pressed == self.pressed) return;
@@ -2226,6 +2411,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [self place];
 }
 - (void)stop {
+    self.trashSide = nil;
     for (CALayer *layer in @[self.floor, self.tile]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
     for (CALayer *layer in @[self.button, self.line]) [layer removeFromSuperlayer];
 }
@@ -2237,26 +2423,33 @@ static void syncToolbarHover(void) {
     pointerAt(kCGEventMouseMoved, pointer);
     CFRelease(pointer);
 }
-static void removeToolbar(PaneFlipBarGroups *state) {
-    [state->toolbar stop];
-    state->toolbar = nil;
+static void removeOneToolbar(PaneFlipToolbar *__strong *slot) {
+    [*slot stop];
+    *slot = nil;
 }
-/// Puts the button and the line over the bar's first tile (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
-static void drawToolbar(PaneFlipBarGroups *state) {
+static void removeToolbar(PaneFlipBarGroups *state) {
+    removeOneToolbar(&state->toolbar);
+    removeOneToolbar(&state->endbar);
+}
+/// Whether the window a button opens is open: PaneFlip's Settings, or System Settings.
+static BOOL toolbarLit(PaneFlipToolbar *toolbar) {
+    return toolbar.atEnd ? systemSettingsOpen : settingsOpen;
+}
+/// Puts one button and its line over a tile (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
+static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *slot, id tileID, BOOL atEnd, NSInteger code, CALayer *floor, CALayer *otherLine) {
     id bar = state->bar;
-    id window = send0(bar, "dockWindow");
-    CALayer *root = [window respondsToSelector:sel_registerName("layer")] ? send0(window, "layer") : nil, *floor = nil;
-    for (CALayer *candidate in [root.sublayers copy]) if ([NSStringFromClass([candidate class]) containsString:@"Floor"]) floor = candidate;
-    id tool = toolOf(state);
-    CALayer *tile = tool ? layerOfTile(tool) : nil;
-    if (!floor || !tile || !tile.superlayer) { removeToolbar(state); return; }
-    PaneFlipToolbar *toolbar = state->toolbar;
+    CALayer *tile = tileID ? layerOfTile(tileID) : nil;
+    if (!floor || !tile || !tile.superlayer) { removeOneToolbar(slot); return; }
+    PaneFlipToolbar *toolbar = *slot;
     if (!toolbar || toolbar.floor != floor || toolbar.tile != tile) {
-        removeToolbar(state);
-        toolbar = state->toolbar = [PaneFlipToolbar new];
+        removeOneToolbar(slot);
+        toolbar = *slot = [PaneFlipToolbar new];
         toolbar.floor = floor;
         toolbar.tile = tile;
         toolbar.scale = scaleOfBar(bar);
+        toolbar.atEnd = atEnd;
+        toolbar.units = atEnd ? tailUnitsOf(bar) : toolUnits;
+        toolbar.code = code;
         [CATransaction begin]; [CATransaction setDisableActions:YES];
         CALayer *button = [CALayer layer], *symbol = [CALayer layer];
         button.cornerCurve = kCACornerCurveContinuous;
@@ -2273,22 +2466,50 @@ static void drawToolbar(PaneFlipBarGroups *state) {
             [layer addObserver:toolbar forKeyPath:@"bounds" options:0 context:NULL];
         }
     }
+    toolbar.startTile = layerOfTile(toolOf(state));
     toolbar.template = nil;
     for (CALayer *line in [floor.sublayers copy])
-        if (isLine(line) && line != toolbar.line && (!state->follower || [state->follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) toolbar.template = line;
+        if (isLine(line) && line != toolbar.line && line != otherLine && (!state->follower || [state->follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) toolbar.template = line;
+    if (atEnd && bar == dockBar) {
+        CALayer *separator = nil, *trash = nil;
+        for (id each in [tilesOf(bar) copy])
+            if (isKind(each, @"DOCKSeparatorTile")) separator = layerOfTile(each);
+            else if (isKind(each, @"DOCKTrashTile")) trash = layerOfTile(each);
+        toolbar.trashSide = separator && trash && toolbar.template ? @[separator, trash, toolbar.template] : nil;
+    }
     [toolbar place];
     [toolbar dress];
-    if (settingsOpen) [toolbar hover:YES];
+    // A button whose window is open stays hovered: PaneFlip's Settings for the first, System Settings for the end one.
+    if (toolbarLit(toolbar)) [toolbar hover:YES];
+}
+/// The two buttons of a bar: PaneFlip's at its start, System Settings' at its end.
+static void drawToolbar(PaneFlipBarGroups *state) {
+    id bar = state->bar;
+    id window = send0(bar, "dockWindow");
+    CALayer *root = [window respondsToSelector:sel_registerName("layer")] ? send0(window, "layer") : nil, *floor = nil;
+    for (CALayer *candidate in [root.sublayers copy]) if ([NSStringFromClass([candidate class]) containsString:@"Floor"]) floor = candidate;
+    if (!floor) { removeToolbar(state); return; }
+    drawOneToolbar(state, &state->toolbar, toolOf(state), NO, openSettingsButton, floor, state->endbar.line);
+    drawOneToolbar(state, &state->endbar, tailOf(state), YES, systemSettingsButton, floor, state->toolbar.line);
+    // Before the pointer comes: the Dock takes the name as the pointer enters the tile, and the panes in System Settings' menu come from a plug-in that a new tile loads in its own time.
+    nameToolbar(state);
+    settingsAppTile(state);
     watchPointer();
 }
 /// The Dock shows the name of the tile under the pointer, so the button's tile is named for it (the words are the app's, from a file like the heads').
 static void nameToolbar(PaneFlipBarGroups *state) {
-    id tool = toolOf(state);
     SEL set = sel_registerName("setLabel:stripAppSuffix:");
-    if (!tool || ![tool respondsToSelector:set]) return;
-    NSString *file = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/label-paneflip"];
-    NSString *label = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];
-    if (label.length && ![send0(tool, "label") isEqual:label]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(tool, set, label, NO);
+    id tool = toolOf(state);
+    if (tool && [tool respondsToSelector:set]) {
+        NSString *file = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/label-paneflip"];
+        NSString *label = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];
+        if (label.length && ![send0(tool, "label") isEqual:label]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(tool, set, label, NO);
+    }
+    // The system's own name of System Settings, from its app.
+    id end = tailOf(state);
+    NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:systemSettingsBundle];
+    NSString *name = appNameAtURL(url);
+    if (end && name.length && [end respondsToSelector:set] && ![send0(end, "label") isEqual:name]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(end, set, name, NO);
 }
 
 /// Takes every line of ours in the bar away at once, with no fade.
@@ -2310,8 +2531,10 @@ static void labelUpdate(id self, SEL _cmd) {
     if (!tile || !objc_getAssociatedObject(tile, &headKey)) return;
     CALayer *label = self, *layer = layerOfTile(tile);
     for (PaneFlipBarGroups *state in states) {
-        PaneFlipToolbar *toolbar = state->toolbar;
-        if (toolbar && layer == toolbar.tile) {
+        PaneFlipToolbar *toolbars[2] = {state->toolbar, state->endbar};
+        for (int i = 0; i < 2; i++) {
+            PaneFlipToolbar *toolbar = toolbars[i];
+            if (!toolbar || layer != toolbar.tile) continue;
             // The name of the tile is put over its button, not over the tile's middle (also while it fades out after the pointer has left).
             CGFloat middle = [toolbar.floor convertPoint:toolbar.button.position toLayer:label.superlayer].x;
             CGRect frame = label.frame;
@@ -2340,6 +2563,7 @@ static void labelUpdate(id self, SEL _cmd) {
 extern void *PaneFlipFillDockMenu(void *group, void *template);
 static id (*oldSpacerMenu)(id, SEL, NSUInteger);
 static id (*oldFileTileMenu)(id, SEL, unsigned long);
+static void filterItems(id group);
 static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
     for (PaneFlipBarGroups *state in states) {
         if (isToolTile(state, self)) {
@@ -2357,6 +2581,23 @@ static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
                 return filled;
             }
             @catch (id exception) { os_log_error(groupsLog(), "groups: the button's menu threw %{public}@", exception); }
+            return nil;
+        }
+        // The System Settings button has the system's own menu of its tile, less Keep in Dock and Remove from Dock. Never the spacer's menu, which offers to remove it.
+        if (isTailTile(state, self)) {
+            id tile = settingsAppTile(state);
+            if (!tile || !oldFileTileMenu) return nil;
+            @try {
+                NSRunningApplication *settings = [NSRunningApplication runningApplicationsWithBundleIdentifier:systemSettingsBundle].firstObject;
+                // Always stop first: opened again after a quit, the tile still acts with the old serial number.
+                tellActing(tile, NO, 0);
+                if (settings) tellActing(tile, YES, settings.processIdentifier);
+                id menu = oldFileTileMenu(tile, sel_registerName("createMenu:"), options);
+                if (!menu) return nil;
+                filterItems(menu);
+                return menu;
+            }
+            @catch (id exception) { os_log_error(groupsLog(), "groups: the end button's menu threw %{public}@", exception); }
             return nil;
         }
         if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
@@ -2531,7 +2772,7 @@ static void drawLines(PaneFlipBarGroups *state) {
     for (CALayer *candidate in [root.sublayers copy])
         if ([NSStringFromClass([candidate class]) containsString:@"Floor"])
             // Ours look like the Dock's own: taken for it, every line would be made again.
-            for (CALayer *line in [candidate.sublayers copy]) if (isLine(line) && (!follower || [follower.lines indexOfObjectIdenticalTo:line] == NSNotFound) && line != state->toolbar.line) { floor = candidate; template = line; }
+            for (CALayer *line in [candidate.sublayers copy]) if (isLine(line) && (!follower || [follower.lines indexOfObjectIdenticalTo:line] == NSNotFound) && line != state->toolbar.line && line != state->endbar.line) { floor = candidate; template = line; }
     if (!template || follower.template != template || follower.floor != floor) {
         removeLines(state);
         if (!template) return;
@@ -2562,6 +2803,7 @@ static void drawLines(PaneFlipBarGroups *state) {
     CALayer *finder = nil;
     for (id tile in tilesOf(bar)) if (isKind(tile, @"DOCKDesktopTile")) { finder = layerOfTile(tile); break; }
     follower.holeTile = finder;
+    follower.endTile = layerOfTile(tailOf(state));
     [follower follow:tiles numbers:numbers veils:veils];
     if (groups.count) watchPointer();
 }
@@ -2592,6 +2834,14 @@ static void watchMenuActions(void) {
     Method method = helper ? class_getInstanceMethod(helper, sel_registerName("menuActionWithIdentifier:modifiers:")) : NULL;
     if (method && !strcmp(method_getTypeEncoding(method), "v24@0:8I16I20")) oldMenuAction = (void *)method_setImplementation(method, (IMP)menuAction);
 }
+/// Opens System Settings, or brings a running one forward.
+static void openSystemSettings(void) {
+    NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:systemSettingsBundle];
+    if (!url) return;
+    NSWorkspaceOpenConfiguration *configuration = [NSWorkspaceOpenConfiguration configuration];
+    configuration.activates = YES;
+    [NSWorkspace.sharedWorkspace openApplicationAtURL:url configuration:configuration completionHandler:nil];
+}
 static void pointerAt(CGEventType type, CGEventRef event) {
     CGPoint at = CGEventGetLocation(event);
     BOOL down = type == kCGEventLeftMouseDown && !(CGEventGetFlags(event) & kCGEventFlagMaskControl);
@@ -2606,12 +2856,17 @@ static void pointerAt(CGEventType type, CGEventRef event) {
         CGRect display = CGDisplayBounds([[state->bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
         BOOL inBar = free && CGRectContainsPoint(display, at) && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], at);
         CGPoint onDisplay = CGPointMake(at.x - display.origin.x, CGRectGetMaxY(display) - at.y);
-        PaneFlipToolbar *toolbar = state->toolbar;
-        NSInteger button = inBar ? [toolbar buttonAt:onDisplay] : 0;
-        if (button) zone = button;
-        BOOL lit = settingsOpen || button != 0;
-        if (lit != toolbar.hovered) { [toolbar hover:lit]; if (button) nameToolbar(state); }
-        [toolbar press:button && (down || (type == kCGEventLeftMouseDragged && button == pressedZone))];
+        PaneFlipToolbar *toolbars[2] = {state->toolbar, state->endbar};
+        for (int i = 0; i < 2; i++) {
+            PaneFlipToolbar *toolbar = toolbars[i];
+            if (!toolbar) continue;
+            NSInteger button = inBar ? [toolbar buttonAt:onDisplay] : 0;
+            if (button) zone = button;
+            // A button whose window is open stays lit.
+            BOOL lit = button != 0 || toolbarLit(toolbar);
+            if (lit != toolbar.hovered) [toolbar hover:lit];
+            [toolbar press:button && (down || (type == kCGEventLeftMouseDragged && button == pressedZone))];
+        }
         if (!follower) continue;
         if (inBar) here = [follower zoneAt:onDisplay tile:&tile];
         if (here) zone = here;
@@ -2620,7 +2875,10 @@ static void pointerAt(CGEventType type, CGEventRef event) {
     }
     if (down) { pressedZone = zone; pressedAt = at; }
     if (type != kCGEventLeftMouseUp) return;
-    if (zone && zone == pressedZone) tellApp(zone);
+    if (zone && zone == pressedZone) {
+        if (zone == systemSettingsButton) openSystemSettings();
+        else tellApp(zone);
+    }
     pressedZone = 0;
 }
 static CGEventRef pointerEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *info) {
@@ -2730,13 +2988,23 @@ void DockZoneGroupsStart(void) {
     notify_register_dispatch("dev.paneflip.dockPayload.finderDot", &dotToken, dispatch_get_main_queue(), readDot);
     // The lines are dressed by the Dock's look (light or dark): dress them again when it changes, once the Dock has taken it.
     [[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"AppleInterfaceThemeChangedNotification" object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
-        void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) { [state->follower dress]; [state->toolbar dress]; } };
+        void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) { [state->follower dress]; [state->toolbar dress]; [state->endbar dress]; } };
         dress();
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), dress);
     }];
     readGroups();
     readSettings();
     readLights();
+    // System Settings quits with its window, so running is open: read once, then from the workspace's own notes (no polling).
+    systemSettingsOpen = [NSRunningApplication runningApplicationsWithBundleIdentifier:systemSettingsBundle].count != 0;
+    NSNotificationCenter *workspaceNotes = NSWorkspace.sharedWorkspace.notificationCenter;
+    for (NSString *name in @[NSWorkspaceDidLaunchApplicationNotification, NSWorkspaceDidTerminateApplicationNotification])
+        [workspaceNotes addObserverForName:name object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
+            NSRunningApplication *app = note.userInfo[NSWorkspaceApplicationKey];
+            if (![app.bundleIdentifier isEqualToString:systemSettingsBundle]) return;
+            systemSettingsOpen = [note.name isEqualToString:NSWorkspaceDidLaunchApplicationNotification];
+            syncToolbarHover();
+        }];
     // A Dock that has just started has no bar or tiles yet (the payload goes in as the Dock stands): arranged as soon as they are all there.
     whenTilesStand(200, 0, 0, ^{
         tilesThere = YES;

@@ -26,21 +26,28 @@ static void seed(void) {
     CFPreferencesAppSynchronize(own);
 }
 
+/// A list as it is saved and read, without PaneFlip's own spacers.
+static NSArray *cleaned(CFStringRef key, NSArray *list) {
+    if (CFEqual(key, CFSTR("persistent-apps"))) return DockOwnKeptEntries(list);
+    return CFEqual(key, CFSTR("persistent-others")) ? DockOwnKeptWithoutSpacers(list) : list;
+}
+
 // `CFPreferencesCopyAppValue` and `CFPreferencesSetAppValue` go through these two methods of CoreFoundation, so no memory of the Dock is written.
 static CFTypeRef (*oldCopy)(id, SEL, CFStringRef, CFStringRef, CFStringRef, CFURLRef);
 static CFTypeRef copyValue(id self, SEL _cmd, CFStringRef key, CFStringRef domain, CFStringRef container, CFURLRef url) {
     CFStringRef from = domainFor(key, domain, NO);
     CFTypeRef value = oldCopy(self, _cmd, key, from, container, url);
     // Also on the way out: a list saved with spacers in it is read without them.
-    if (from != domain && value && CFEqual(key, CFSTR("persistent-apps"))) value = CFBridgingRetain(DockOwnKeptEntries(CFBridgingRelease(value)));
+    if (from != domain && value) value = CFBridgingRetain(cleaned(key, CFBridgingRelease(value)));
     return value;
 }
 static void (*oldSet)(id, SEL, const void *, CFStringRef, CFStringRef, CFStringRef, CFURLRef);
 static void setValue(id self, SEL _cmd, const void *value, CFStringRef key, CFStringRef domain, CFStringRef container, CFURLRef url) {
     CFStringRef to = domainFor(key, domain, YES);
     if (closed && to != domain) return;
-    if (to != domain && value && CFEqual(key, CFSTR("persistent-apps"))) value = (__bridge CFTypeRef)DockOwnKeptEntries((__bridge NSArray *)value);
-    oldSet(self, _cmd, value, key, to, container, url);
+    CFTypeRef clean = to != domain && value ? CFBridgingRetain(cleaned(key, (__bridge NSArray *)value)) : NULL;   // held until it is written
+    oldSet(self, _cmd, clean ?: value, key, to, container, url);
+    if (clean) CFRelease(clean);
 }
 
 BOOL DockOwnKeptRedirect(void) {

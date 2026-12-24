@@ -40,4 +40,9 @@
     XCTAssertEqual(DockRoomWidth("hrt", widths, 3, 1), 0);
 }
 
+- (void)testTheEndTileLeavesTheLastZonesRoomItsWidth {
+    float widths[] = {0.86, 1, 0.86};
+    XCTAssertEqual(DockRoomWidth("hrh", widths, 3, 1), 1);
+}
+
 @end
