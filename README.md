@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.jpg" width="100%" alt="PaneFlip: zones for your Mac, stacked apps">
+  <img src="docs/banner.jpg" width="100%" alt="PaneFlip: zones for your Mac, stacked apps, every zone in your Dock">
 </p>
 
 <h3 align="center">Split your displays into zones. Drop apps into them.<br>See a zone's windows in Mission Control.</h3>
@@ -38,15 +38,15 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
 **Layouts and the editor**
 - Draw a layout in the editor: click to split a zone (hold <kbd>⇧</kbd> to split it across), drag a line to resize (it sticks at
   ¼, ⅓, ½, ⅔ and ¾), double-click a handle to remove the line, drag a zone onto its neighbour to merge them. Undo and redo.
-- **Grid** makes a grid of equal zones: move the Rows and Columns sliders and watch it, then Apply. Or start from one of 21
-  common shapes, or from a blank layout.
+- **Grid** makes a grid of equal zones: move the Rows and Columns sliders and watch it, then Apply. Or start from a common
+  shape that suits the display, or from a blank layout.
 - **Spacing** sets, for each layout, the gap between the zones, the margin at the screen's edges and the smallest a zone may be.
   Zones of equal shares are equally large, with a gap or without.
 - Keep a zone at an aspect ratio (1:1, 4:3, 3:2, 16:10, 16:9, 21:9, or standing up): when a line moves, the zone's other lines
   move with it, in the editor and on the desktop.
-- Star a default zone, name your layouts and zones, duplicate, export and import a layout.
-- A layout belongs to a display, and every desktop of that display uses the layout you choose for it. Switch layouts from
-  the PaneFlip button in the Dock.
+- Star a default zone, name your layouts, duplicate, export and import a layout.
+- Make a zone an app launcher: while it is empty, point at it and click an app to open it there.
+- A layout belongs to a display. Every desktop of a display can use a layout of its own.
 - Move the lines between the zones on the desktop itself: press <kbd>⌃</kbd><kbd>⌥</kbd> twice quickly, drag a handle, then
   Done or <kbd>esc</kbd>.
 
@@ -57,6 +57,13 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
   button, for three seconds. <kbd>⌃</kbd><kbd>⌥</kbd><kbd>esc</kbd> closes the message.
 - Apps you never want in a zone go on the list of ignored apps.
 
+**Scenes**
+- A scene sets the layout of each display and remembers its own windows. Choose a layout for each display in
+  `Settings ▸ Scenes`.
+- Right-click the PaneFlip button in the Dock and choose another scene: the layouts change, and its windows go to their
+  zones.
+- Each scene can say which zone the windows of an unplugged display go to.
+
 **Stacks**
 - Mission Control for one zone: <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd>, the wheel button or two fingers up with <kbd>⌃</kbd><kbd>⌥</kbd>
   held, or three fingers up, over the zone.
@@ -65,6 +72,21 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
 - Enlarge the focused window to the whole screen for fifteen seconds with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd>;
   it goes back to its zone when the time is up.
 - Click a zone's number in the Dock for its windows in Mission Control, inside the zone.
+
+**Mission Control for the whole layout**
+- <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>⇥</kbd>, or the 0 in the Dock, lays out the windows of every zone on every
+  display, each inside its own zone.
+- Type to search them by title and app; <kbd>⇥</kbd> goes to the next match and <kbd>↩</kbd> opens it.
+- Scroll to reach the screens beyond the edges, and drop a window on another zone to move it there.
+
+**The Dock**
+- The Dock shows your apps by zone, on every display: a number and a line for each zone, then its apps. A light band
+  lies behind the zones in view, and the zone with the focus is lit in the app's colour.
+- Drag an icon onto a zone's group and its windows go to that zone; drag it out and they leave it.
+- Right-click an app to add it to a zone, send it to another one or remove it from its zone.
+- The PaneFlip button at the left end opens Settings; right-click it for the scenes, Edit Layout and Quit. System
+  Settings has a button at the right end.
+- Your own Dock is not changed: it comes back when you quit PaneFlip.
 
 **Screens beyond the screen**
 - Any number of screens beyond each edge, one after the other, reached with the shortcuts, with the wheel or two fingers with the keys held,
@@ -76,7 +98,7 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
   next as they stand. Unplug a display and its windows spread over the others; plug it in and they go back to their zones.
 - Closed, hidden and minimized windows leave their zone and return when they do.
 - Caps Lock can be a modifier key: every shortcut then has a one-key version on <kbd>⇪</kbd>.
-- Launch at login, updates from inside the app or with Homebrew, 46 languages.
+- Launch at login, updates from inside the app or with Homebrew, 47 languages.
 
 ## Shortcuts
 
@@ -87,6 +109,7 @@ ones are built on <kbd>⇪</kbd> instead.
 |---|---|---|
 | Put a window in a zone | hold <kbd>⌃</kbd><kbd>⌥</kbd> while dragging | hold <kbd>⇪</kbd> while dragging |
 | See a zone's windows | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⇥</kbd>, or the wheel button with <kbd>⌃</kbd><kbd>⌥</kbd> held | <kbd>⇪</kbd><kbd>⇥</kbd> |
+| See the windows of the whole layout | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>⇥</kbd>, or the wheel button with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd> held | <kbd>⇪</kbd><kbd>⇧</kbd><kbd>⇥</kbd> |
 | Enlarge the focused window for 15 seconds | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>↩</kbd> | <kbd>⇪</kbd><kbd>↩</kbd> |
 | Move the focus to the zone above / left / below / right | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> | <kbd>⇪</kbd><kbd>I</kbd> / <kbd>J</kbd> / <kbd>K</kbd> / <kbd>L</kbd> |
 | Undo the last window action | <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌫</kbd> | <kbd>⇪</kbd><kbd>⌫</kbd> |
@@ -95,8 +118,8 @@ ones are built on <kbd>⇪</kbd> instead.
 | Slide to the screens beyond the edges | hold <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd> and scroll | hold <kbd>⇪</kbd><kbd>⇧</kbd> and scroll |
 | Move the lines between the zones | press <kbd>⌃</kbd><kbd>⌥</kbd> twice quickly | press <kbd>⇪</kbd> twice quickly |
 
-On the trackpad (`Settings ▸ Trackpad`): two fingers with the keys held, or, with no keys, three fingers up for a zone's windows
-and four for the screens beyond the edges.
+On the trackpad (`Settings ▸ Moving`): two fingers with the keys held, or, with no keys, three fingers up for a zone's windows
+and four for the screens beyond the edges and the whole layout.
 
 ## Requirements
 

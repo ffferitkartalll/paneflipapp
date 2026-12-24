@@ -15,6 +15,9 @@
   const fit = (tag) => LANGS[tag] ? tag : ALIAS[tag] || (LANGS[tag.split('-')[0]] ? tag.split('-')[0] : ALIAS[tag.split('-')[0]]);
 
   const root = document.documentElement, select = document.getElementById('lang');
+  // Keys side by side are one shortcut: ⌃⌥ also in a page from right to left, and never broken over two lines.
+  const joined = (html) => html.replace(/(?:<kbd>[^<]*<\/kbd>)+/g, '<span class="combo">$&</span>');
+  document.querySelectorAll('td, p[data-i18n], li[data-i18n]').forEach((el) => { if (el.querySelector('kbd')) el.innerHTML = joined(el.innerHTML); });
   const nodes = [...document.querySelectorAll('[data-i18n], [data-i18n-aria], [data-i18n-alt]')].map((el) => ({
     el, html: el.dataset.i18n ? el.innerHTML : null, aria: el.getAttribute('aria-label'), alt: el.getAttribute('alt'),
   }));
@@ -38,12 +41,17 @@
   function show(lang, dict) {
     words = dict || {};
     for (const { el, html, aria, alt } of nodes) {
-      if (el.dataset.i18n) el.innerHTML = words[el.dataset.i18n] == null ? html : clean(words[el.dataset.i18n]);
+      if (el.dataset.i18n) {
+        const text = words[el.dataset.i18n] ?? html;
+        el.innerHTML = text === html ? html : joined(clean(text));
+        // A name that stays English is marked so: Turkish capitals would write MİSSİON.
+        el.lang = text === html ? 'en' : lang;
+      }
       if (el.dataset.i18nAria) el.setAttribute('aria-label', words[el.dataset.i18nAria] ?? aria);
       if (el.dataset.i18nAlt) el.setAttribute('alt', words[el.dataset.i18nAlt] ?? alt);
     }
     document.title = words.title ?? english.title;
-    description.content = words.desc ?? english.desc;
+    description.content = words.about ?? english.desc;
     root.lang = lang;
     root.dir = RTL.has(lang) ? 'rtl' : 'ltr';
     select.value = lang;
