@@ -3,8 +3,9 @@
 .feature { padding: 72px 0 8px; }
 .feature-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 52px; align-items: center; }
 .feature.rev .copy { order: 2; }
+.feature.rev .feature-inner { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 @media (max-width: 860px) {
-  .feature-inner { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .feature-inner, .feature.rev .feature-inner { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .feature.rev .copy { order: 0; }
 }
 .kicker { color: var(--mint); text-transform: uppercase; letter-spacing: .12em; font-size: 14px; font-weight: 700; margin: 0 0 8px; }
@@ -17,7 +18,7 @@
 
 .frame {
   position: relative; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; container-type: inline-size;
-  background: var(--frame); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
+  background: var(--screen); border: 1px solid var(--line); box-shadow: 0 24px 60px rgba(0, 0, 0, .4);
 }
 .mb {
   position: absolute; inset: 0 0 auto 0; height: 4.4cqw; display: flex; align-items: center; justify-content: space-between;
@@ -25,8 +26,7 @@
 }
 .mb .l, .mb .r { display: flex; align-items: center; gap: 1.4cqw; }
 .mb i { display: block; height: 1cqw; border-radius: 1cqw; background: rgba(255, 255, 255, .26); }
-.mb .app { width: 2.4cqw; height: 2.4cqw; border-radius: .7cqw; background: var(--mint); }
-.screen { position: absolute; inset: 4.4cqw 0 0 0; background: var(--screen); }
+.screen { position: absolute; inset: 4.4cqw 0 7.6cqw 0; }
 .clip { position: absolute; inset: 0; overflow: hidden; }
 .strip { position: absolute; inset: 0; transition: transform 1.5s var(--ease); }
 .frame.nt *, .frame.static * { transition: none !important; }
@@ -46,12 +46,11 @@
 .w1 { background: #f4fbf8; color: #0b3d31; } .w2 { background: #9fecd3; color: #0b3d31; } .w3 { background: #1d8a70; color: #fff; }
 .w4 { background: #0e5444; color: #fff; } .w5 { background: #dcefe6; color: #0b3d31; } .w6 { background: #fff; color: #0b3d31; } .w7 { background: #2ba386; color: #fff; }
 
-.zo { position: absolute; border-radius: 1.5cqw; border: .25cqw dashed rgba(59, 232, 176, .55); background: rgba(59, 232, 176, .05); transition: opacity .5s, left .9s var(--ease), top .9s var(--ease), width .9s var(--ease), height .9s var(--ease); }
-.hl { position: absolute; border-radius: 1.5cqw; border: .3cqw solid var(--mint); background: rgba(59, 232, 176, .16); opacity: 0; transition: opacity .35s; pointer-events: none; z-index: 3; }
+/* The zones while a window is dragged with the keys held; the one under the pointer brighter. */
+.hl { position: absolute; border-radius: 1.5cqw; border: .2cqw solid rgba(59, 232, 176, .6); background: rgba(59, 232, 176, .15); opacity: 0; transition: opacity .2s, background .12s, border-color .12s; pointer-events: none; z-index: 3; }
 .hl.on { opacity: 1; }
+.hl.hot { border-color: var(--mint); background: rgba(59, 232, 176, .4); }
 
-.stack { position: absolute; border-radius: 1.5cqw; overflow: hidden; }
-.stack .win { left: 0; top: 0; width: 100%; height: 100%; box-shadow: none; border-radius: 0; transition: transform .8s var(--ease); }
 .cur { position: absolute; width: 2.4cqw; z-index: 30; pointer-events: none; opacity: 0; transition: left .95s var(--ease), top .95s var(--ease), opacity .4s; filter: drop-shadow(0 .2cqw .3cqw rgba(0, 0, 0, .5)); }
 .cur svg { display: block; width: 100%; height: auto; }
 .rip { position: absolute; width: 1cqw; height: 1cqw; border-radius: 50%; border: .3cqw solid var(--mint); z-index: 29; pointer-events: none; opacity: 0; transform: translate(-50%, -50%); }
@@ -66,38 +65,68 @@
 .keys .touch .f { position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: var(--mint); opacity: .25; transition: opacity .3s, transform 1.4s var(--ease); }
 .keys .touch.down .f { opacity: 1; }
 
-.edge { position: absolute; top: 28%; height: 44%; width: 3.2cqw; border-radius: 1.2cqw; border: .25cqw dashed rgba(59, 232, 176, .7); background: rgba(59, 232, 176, .06); z-index: 8; display: grid; place-items: center; color: var(--mint); font-size: 2.4cqw; font-weight: 700; transition: opacity .5s; }
-.edge.r { right: .6cqw; } .edge.l { left: .6cqw; opacity: 0; }
+/* The layout editor: its own dark ground, a number and a size in each zone, and the lines with their handles (white where a line stands on a half, a third and the like). */
+.canvas { background: #000; }
+.z { position: absolute; border-radius: 1cqw; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .5); display: grid; place-items: center; font-size: 1.9cqw; transition: left .9s var(--ease), top .9s var(--ease), width .9s var(--ease), height .9s var(--ease), opacity .5s; }
+.z b { position: absolute; left: 1.4cqw; top: 1cqw; font-weight: 600; }
+.z span { text-align: center; font-variant-numeric: tabular-nums; }
+.z span::after { content: attr(data-share); display: block; color: rgba(255, 255, 255, .9); }
+.ln { position: absolute; background: var(--mint); transition: left .9s var(--ease), width .9s var(--ease), opacity .5s, background .2s; }
+.ln.v { width: .25cqw; transform: translateX(-50%); }
+.ln.a { height: .25cqw; transform: translateY(-50%); }
+.ln i { position: absolute; left: 50%; top: 50%; width: 2.6cqw; height: 2.6cqw; transform: translate(-50%, -50%); border-radius: 50%; background: inherit; }
+.ln i::before { content: ""; position: absolute; inset: 30% 33%; border: solid #062820; border-width: 0 .35cqw; }
+.ln.a i::before { inset: 33% 30%; border-width: .35cqw 0; }
+.ln.step { background: #fff; }
 
-.z { position: absolute; transition: left .9s var(--ease), top .9s var(--ease), width .9s var(--ease), height .9s var(--ease), opacity .5s; }
-.z .zf { position: absolute; inset: 0; border-radius: 1.5cqw; border: .25cqw dashed rgba(59, 232, 176, .7); background: rgba(59, 232, 176, .08); display: grid; place-items: center; font: 700 4cqw/1 inherit; color: rgba(59, 232, 176, .8); }
-.dd {
-  position: absolute; right: 1.2cqw; top: .4cqw; width: 27cqw; padding: .6cqw; border-radius: 1.4cqw; z-index: 25; background: rgba(6, 40, 32, .97);
-  border: 1px solid var(--line); box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, .5); opacity: 0; transform: translateY(-1cqw); transition: opacity .3s, transform .3s;
-}
-.dd.show { opacity: 1; transform: none; }
-.dd div { height: 4.4cqw; display: flex; align-items: center; gap: 1cqw; padding: 0 1.4cqw; border-radius: 1cqw; font-size: 2cqw; white-space: nowrap; color: var(--text); transition: background .2s, color .2s; }
-.dd div.on { background: var(--mint); color: #062820; }
-.dd div b { width: 2cqw; font-weight: 700; }
+/* The Dock: a head (number and line) before the apps of each zone, a light band behind the zones in view and the accent over the one with the focus. */
+.dock { position: absolute; left: 50%; bottom: .8cqw; transform: translateX(-50%); display: flex; height: 6cqw; border-radius: 2cqw; overflow: hidden; background: rgba(12, 18, 16, .62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .8); }
+.dock svg { display: block; fill: currentColor; }
+.dock svg[fill="none"] { fill: none; }
+.dz, .zones { position: relative; display: flex; align-items: center; height: 100%; }
+.lit { position: absolute; inset: 0; clip-path: inset(0); background: rgba(255, 255, 255, .1); transition: clip-path 1.5s var(--ease); }
+.dz::before, .dock .end::before, .sep { content: ""; position: absolute; left: 0; top: 12%; width: 1px; height: 76%; background: rgba(255, 255, 255, .3); }
+.sep { position: relative; flex: none; margin: 0 .5cqw; }
+.foc { position: absolute; top: 0; bottom: 0; background: rgba(59, 232, 176, .2); transition: left .3s var(--ease), width .3s var(--ease), opacity .2s; }
+.head { position: relative; width: 3.6cqw; height: 100%; display: grid; place-items: center; font-size: 2cqw; }
+.head b { font-weight: 600; line-height: 1; color: rgba(255, 255, 255, .55); transition: transform .22s; }
+.head span { position: absolute; left: 50%; bottom: 1cqw; width: 2.2cqw; height: 2.2cqw; margin-left: -1.1cqw; padding: .35cqw; border-radius: .7cqw; background: rgba(255, 255, 255, .16); opacity: 0; transition: opacity .22s; }
+.up .head b { transform: translateY(-1.4cqw); }
+.up .head span { opacity: 1; }
+.ic { position: relative; flex: none; width: 4.4cqw; height: 100%; display: grid; place-items: center; transition: width .4s var(--ease), opacity .2s; }
+.ic u, .fly { display: block; width: 3.5cqw; height: 3.5cqw; border-radius: .9cqw; }
+.ic::after { content: ""; position: absolute; bottom: .35cqw; left: 50%; width: .5cqw; height: .5cqw; margin-left: -.25cqw; border-radius: 50%; background: rgba(255, 255, 255, .7); }
+.ic.gone { width: 0; opacity: 0; }
+.ic.gap { opacity: 0; }
+.ic.trash::after { content: none; }
+.ic.trash u { width: 2.4cqw; height: 3cqw; border-radius: .3cqw .3cqw .7cqw .7cqw; background: rgba(255, 255, 255, .35); }
+.fly { position: absolute; z-index: 28; transform: translate(-50%, -50%); box-shadow: 0 .4cqw 1cqw rgba(0, 0, 0, .4); transition: left .95s var(--ease), top .95s var(--ease); }
+.tool { position: relative; width: 4cqw; display: grid; place-items: center; }
+.tool::after { content: ""; position: absolute; inset: 20% 10%; border-radius: .8cqw; background: rgba(255, 255, 255, .16); opacity: 0; transition: opacity .22s; }
+.tool.on::after { opacity: 1; }
+.tool svg { width: 2.4cqw; }
+.dock .end svg { width: 2cqw; }
 
-/* A zone's notch: a small dark tab at the zone's top edge that grows into a part for each window, the one in front lit. */
-.nt { position: absolute; z-index: 6; transform: translateX(-50%); width: 6cqw; height: 1cqw; display: flex; overflow: hidden; background: #121a17; border-radius: 0 0 1cqw 1cqw; box-shadow: 0 .6cqw 1.6cqw rgba(0, 0, 0, .3); transition: width .45s var(--ease), height .45s var(--ease); }
-.nt.big { width: 30cqw; height: 3.6cqw; }
-.nt .lit { position: absolute; top: 0; bottom: 0; background: var(--mint); opacity: 0; transition: left .5s var(--ease), opacity .3s; }
-.nt.big .lit { opacity: 1; }
-.nt .nc { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; gap: .6cqw; opacity: 0; transition: opacity .3s; }
-.nt.big .nc { opacity: 1; }
-.nt .nc i { width: 1.4cqw; height: 1.4cqw; border-radius: .4cqw; background: rgba(255, 255, 255, .6); transition: background .3s; }
-.nt .nc s { width: 4cqw; height: .7cqw; border-radius: 1cqw; background: rgba(255, 255, 255, .35); transition: background .3s; }
-.nt .nc.on i, .nt .nc.on s { background: #062820; }
+/* The menu of the Dock's PaneFlip button. */
+.menu { position: absolute; bottom: .4cqw; z-index: 25; width: 17cqw; padding: .6cqw; border-radius: 1.2cqw; background: rgba(38, 44, 42, .97); box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, .5), inset 0 0 0 1px rgba(255, 255, 255, .14); color: #fff; font-size: 1.9cqw; line-height: 1; opacity: 0; transition: opacity .15s; }
+.menu.show { opacity: 1; }
+.menu + .menu { bottom: 6cqw; }
+.menu div { position: relative; padding: .8cqw 1cqw .8cqw 2.6cqw; border-radius: .7cqw; white-space: nowrap; }
+.menu div.on { background: var(--mint); color: var(--ink); }
+.menu .tick::before { content: "✓"; position: absolute; left: .8cqw; }
+.menu .more::after { content: "›"; position: absolute; right: 1cqw; }
+.menu hr { height: 1px; margin: .5cqw 1cqw; border: 0; background: rgba(255, 255, 255, .16); }
 
-/* The island in the menu bar, open with the zones drawn small to choose one of them. */
-.isl { position: absolute; left: 50%; top: 0; z-index: 20; transform: translateX(-50%); width: 13cqw; height: 4.4cqw; background: #000; border-radius: 0 0 1.6cqw 1.6cqw; overflow: hidden; transition: width .45s var(--ease), height .45s var(--ease); }
-.isl.open { width: 34cqw; height: 22cqw; }
-.isl .map { position: absolute; inset: 2.6cqw 3cqw 2.6cqw; opacity: 0; transition: opacity .3s; }
-.isl.open .map { opacity: 1; transition-delay: .15s; }
-.isl .mz { position: absolute; border-radius: .8cqw; background: #2f3b37; transition: background .25s; }
-.isl .mz.on { background: var(--mint); }
+/* Mission Control: the frame round a window in the app's accent, with a dark gap so that it shows on a light window too, and the search bar of the whole layout. */
+.win { transform-origin: 0 0; }
+.win.sel { outline: 1.3cqw solid var(--mint); outline-offset: .8cqw; box-shadow: 0 0 0 .9cqw var(--ink); }
+.win.dim { opacity: .3; }
+.find { position: absolute; left: 50%; top: 1.4cqw; z-index: 8; width: 38cqw; height: 3.6cqw; padding: 0 1.2cqw; transform: translateX(-50%); display: flex; align-items: center; gap: .9cqw; border-radius: 1.1cqw; background: rgba(22, 27, 25, .92); box-shadow: 0 .6cqw 1.8cqw rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .55); font-size: 1.7cqw; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+.find.show { opacity: 1; }
+.find svg { width: 1.9cqw; color: var(--mint); }
+.find span { flex: 1; }
+.find .typed { color: #fff; }
+.find em { font-style: normal; }
 
-/* The zone the focus went to. */
-.fo { position: absolute; z-index: 7; border-radius: 1.6cqw; border: .45cqw solid var(--mint); box-shadow: 0 0 2cqw rgba(59, 232, 176, .45); pointer-events: none; transition: left .45s var(--ease), top .45s var(--ease), width .45s var(--ease), height .45s var(--ease), opacity .3s; }
+/* The frame round the zone the focus reached. */
+.fo { position: absolute; z-index: 7; border-radius: 1.5cqw; border: .3cqw solid var(--mint); opacity: 0; pointer-events: none; transition: opacity .4s; }
