@@ -22,6 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="app-icon-light.png">
 <link rel="stylesheet" href="demos.css">
+<link rel="stylesheet" href="play.css">
 <style>
 :root {
   --bg: #06352b;
@@ -221,6 +222,13 @@ footer a:hover { color: #fff; }
         <div class="card"><div class="n">3</div><h3 data-i18n="how.3h">Go beyond the screen</h3>
           <p data-i18n="how.beyondP">A layout can go on past the edges of the display, with as many screens as you like. Press <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>←</kbd> <kbd>→</kbd>, scroll with <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd> held, or swipe, and the whole layout slides over.</p></div>
       </div>
+    </section>
+
+    <section id="try" class="play">
+      <h2 data-i18n="play.h2">Try it here</h2>
+      <p class="sub" data-i18n="play.sub">A pretend Mac with a very wide display, on which PaneFlip is opened for the first time. It works as the app does, and nothing is installed.</p>
+      <div data-play></div>
+      <noscript><p class="sub" data-i18n="play.noscript">The demo needs JavaScript.</p></noscript>
     </section>
 
     <section id="features">
@@ -433,5 +441,10 @@ footer a:hover { color: #fff; }
   }));
 </script>
 <script src="demos.js"></script>
+<script src="play-model.js"></script>
+<script src="play.js"></script>
+<script src="play-editor.js"></script>
+<script src="play-settings.js"></script>
+<script src="play-start.js"></script>
 </body>
 </html>
