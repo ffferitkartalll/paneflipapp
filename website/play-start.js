@@ -179,7 +179,7 @@
     button(t('play.reset', 'Start over'), again));
     if (at >= 0) bar.querySelectorAll('button')[at]?.focus({ preventScroll: true });
   };
-  function skip() { if (busy) return; Object.keys(PF.S().granted).forEach((k) => { PF.S().granted[k] = true; }); PF.system(false); start(); }
+  function skip() { if (busy) return; Object.keys(PF.S().granted).forEach((k) => { PF.S().granted[k] = true; }); PF.system(false); over.querySelector(':scope > .term')?.remove(); terminal = null; start(); }
   function again() {
     if (busy) return;
     PF.closeEditor();

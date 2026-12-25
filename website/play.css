@@ -1,9 +1,12 @@
 /* The "try it" desktop. The displays are laid out in % of the wide one, so nothing is measured when the page is resized; what has to be read (menus, windows of the app, the Dock) has sizes in px. */
 .play { margin-inline: calc(50% - min(50vw - 16px, 880px)); }
-.play > h2, .play > .sub { max-width: 1032px; margin-inline: auto; }
-.play > .sub { padding-inline-end: min(352px, 20%); }
+.play > h2, .play > .sub { max-width: min(1032px, 100% - 16px); margin-inline: auto; }
+/* The other sections' 680px column: what the wider section has over that stays empty at the end. */
+.play > .sub { padding-inline-end: clamp(0px, 100% - 696px, 352px); }
 [data-play] { container-type: inline-size; }
 [data-play]:fullscreen { display: flex; flex-direction: column; justify-content: center; padding: 16px; background: var(--bg); overflow: auto; }
+/* Everything below stays inside the demo: names like .ghost or .dock are the page's own too. :where adds no weight to the rules. */
+:where([data-play]) {
 .play-view { position: relative; display: flex; align-items: flex-end; min-height: 520px; border-radius: 18px; border: 1px solid var(--line); overflow: hidden; background: rgba(0, 0, 0, .3); font-size: 13px; line-height: 1.35; color: #eef5f2; text-align: start; user-select: none; -webkit-user-select: none; }
 .play-view:focus { outline: none; }
 .play-view:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
@@ -44,7 +47,6 @@
 .pw.shown.dim { opacity: .25 !important; }
 .pw.shown .name { position: absolute; left: 50%; bottom: calc(5px / var(--k)); display: block; max-width: 92%; transform: translateX(-50%); padding: .15em .6em; border-radius: 1em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; background: rgba(0, 0, 0, .72); color: #fff; font-size: calc(10.5px / var(--k)); }
 .flash { position: absolute; border-radius: 7px; box-shadow: inset 0 0 0 3px var(--mint); animation: play-out .9s forwards; pointer-events: none !important; }
-@keyframes play-out { 40% { opacity: 1; } to { opacity: 0; } }
 .mission .area::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .3); }
 
 /* The Dock: that of demos.css, with real icons in it. */
@@ -83,7 +85,6 @@
 .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ring circle { fill: none; stroke: var(--mint); stroke-width: 2; stroke-dasharray: 1; transform: rotate(-90deg); transform-origin: center; animation: play-ring var(--for) linear forwards; }
 .accent .ring { inset: -5px; width: calc(100% + 10px); height: calc(100% + 10px); }
-@keyframes play-ring { to { stroke-dashoffset: 1; } }
 .launcher { position: absolute; box-sizing: border-box; padding: 8px 12px; overflow: auto; border-radius: 7px; background: rgba(8, 14, 12, .55); }
 .launcher h4 { margin: 0 0 6px; font-size: 11px; color: rgba(255, 255, 255, .7); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin-bottom: 8px; }
@@ -157,7 +158,7 @@
 .play-view button:disabled { opacity: .4; cursor: default; }
 .pmenu .tick::before { content: "✓"; position: absolute; inset-inline-start: 6px; }
 .pmenu .more::after { content: "›"; position: absolute; inset-inline-end: 7px; }
-[dir=rtl] .pmenu .more::after, .pmenu[dir=rtl] .more::after { content: "‹"; }
+[dir=rtl] & .pmenu .more::after, .pmenu[dir=rtl] .more::after { content: "‹"; }
 .pmenu hr { margin: 4px 8px; border: 0; border-top: 1px solid rgba(255, 255, 255, .15); }
 .pwin, .sheet, .alert { box-sizing: border-box; border-radius: 13px; background: #1c2421; color: #eef5f2; box-shadow: 0 14px 44px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .14); outline: none; }
 .play-view :is(.pwin, .sheet):focus-visible { outline: none; }
@@ -248,7 +249,7 @@
 .screen1 { position: absolute; inset-block: 0; box-sizing: border-box; border: 1px dashed rgba(255, 255, 255, .25); }
 .screen1.home { border: 1px solid rgba(255, 255, 255, .6); }
 .pz { position: absolute; box-sizing: border-box; display: grid; place-items: center; padding: 0; border: 1px solid #0a100e; border-radius: 4px; background: rgba(59, 232, 176, .22); font-size: 11px !important; }
-button.pz { cursor: pointer; }
+:is(button).pz { cursor: pointer; }
 .pz[aria-pressed=true] { background: var(--mint); color: var(--ink) !important; font-weight: 700 !important; }
 .corner1 { position: absolute; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #2f3a36; box-shadow: 0 1px 5px rgba(0, 0, 0, .6); cursor: pointer; line-height: 1; opacity: 0; transition: opacity .15s; }
 .corner1:nth-child(2) { left: -5px; top: -4px; } .corner1:nth-child(3) { right: -5px; top: -4px; } .corner1:nth-child(4) { left: -5px; bottom: -4px; } .corner1:nth-child(5) { right: -5px; bottom: -4px; }
@@ -260,7 +261,6 @@ button.pz { cursor: pointer; }
 .plus { width: 100%; padding: 9px; }
 .black { position: absolute; inset: 0; z-index: 90; background: #000; display: grid; place-items: center; }
 .black > i { width: 140px; height: 4px; border-radius: 4px; background: linear-gradient(#fff, #fff) 0 / 0 100% no-repeat rgba(255, 255, 255, .25); animation: play-boot 1.5s linear forwards; }
-@keyframes play-boot { to { background-size: 100% 100%; } }
 .term .pbody { padding-top: 0; }
 .term pre { margin: 0; min-height: 90px; padding: 10px; border-radius: 8px; background: #000; color: #9fecd3; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .term pre i { background: #9fecd3; }
@@ -276,3 +276,7 @@ button.pz { cursor: pointer; }
 .play-controls kbd { min-width: 0; padding: 1px 5px; font-size: 12px; color: inherit; }
 .still, .still *, .still *::before { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .flash { animation-timing-function: step-end; } }
+}
+@keyframes play-out { 40% { opacity: 1; } to { opacity: 0; } }
+@keyframes play-ring { to { stroke-dashoffset: 1; } }
+@keyframes play-boot { to { background-size: 100% 100%; } }
