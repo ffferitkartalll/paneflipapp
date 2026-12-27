@@ -653,6 +653,32 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(warped, [1])
     }
 
+    /// A window is minimized or an app opened and the Dock has no room left, then the icons that are not running go: the zones stay as they are, so no window is written and a slide goes on.
+    func testADockThatFillsUpAndShrinksAgainTouchesNoWindow() {
+        let repository = LayoutRepository(store: MemoryDocumentStore()), zone = repository.addLayout(for: "1|d1").strip.zoneIDs[0]
+        let planner = ZonePlanner(layouts: repository, settings: settings, viewport: StripViewport())
+        let display = CGRect(x: 0, y: 0, width: 1680, height: 1050)
+        func dock(_ width: CGFloat) {
+            let tray = DockArea.reserved(CGRect(x: (1680 - width) / 2, y: 980, width: width, height: 60), strip: 66, orientation: "bottom", onDisplay: display)
+            let area = DockArea.excluding(tray, from: CGRect(x: 0, y: 30, width: 1680, height: 954), orientation: "bottom", onDisplay: display, slack: 0.5)
+            coordinator.apply(plan: planner.plan(on: [ScreenInfo(key: "1|d1", name: "1", size: display.size, cocoaFrame: display, cocoaVisibleFrame: area, axVisible: area)]))
+        }
+        dock(1590)
+        [1, 2].forEach { coordinator.snap(.fake($0), into: zone) }
+        dock(1590)   // window 1 waits at the edge, window 2 stands in the zone
+        let screen = ScreenInfo(key: "1", name: "1", size: display.size, cocoaFrame: display, cocoaVisibleFrame: display, axVisible: display)
+        coordinator.slide = ZoneSlide(warps: warps, frames: { [windows] ids in windows!.frames.filter { ids.contains($0.key) } }, screen: { _ in screen },
+                                      metronome: { _, _ in }, isAllowed: { true })
+        coordinator.removeFromStack(window: 2)   // minimized: the other window of the zone comes in
+        let frames = windows.frames, calls = windows.setCalls + windows.positionCalls
+        for width in [1590, 1638, 1686, 1100] as [CGFloat] {
+            dock(width)
+            XCTAssertEqual(windows.frames, frames, "a Dock \(width) wide")
+            XCTAssertEqual(windows.setCalls + windows.positionCalls, calls, "a Dock \(width) wide")
+            XCTAssertEqual(warped, [1], "the slide goes on with a Dock \(width) wide")
+        }
+    }
+
     func testADeclinedSlideAndAScrollPlaceAsBefore() {
         let zone = slidingZone(allowed: false)
         coordinator.select(1, in: coordinator.stacks[zone]!)

@@ -29,6 +29,30 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         XCTAssertEqual(grouping.told.last, [.init(display: "L", zone: 1, label: "1", bundleID: DockZoneGroups.emptyZone, isCopy: false)], "the zone in use keeps its number")
     }
 
+    func testTheButtonOfAZonesClosedAppsHidesThemAndShowsThemAgain() {
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "1")] }, grouping: grouping,
+                                            displays: { [] }, restartDock: {})
+
+        grouping.onOpen?(DockZoneGroups.closedApps + 2)
+        XCTAssertEqual(grouping.told.last?.map(\.hidesClosed), [false, true])
+        grouping.onOpen?(DockZoneGroups.closedApps + 3)
+        grouping.onOpen?(DockZoneGroups.closedApps + 2)
+        XCTAssertEqual(grouping.told.last?.map(\.hidesClosed), [false, false])
+        withExtendedLifetime(service) {}
+    }
+
+    func testZonesThatStartHidingTheirClosedAppsShowThemAfterAClick() {
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [first, second] in [("L", first, "1"), ("R", second, "1")] }, grouping: grouping,
+                                            displays: { [] }, restartDock: {}, startsHidingClosed: true)
+
+        service.zonesDidChange()
+        XCTAssertEqual(grouping.told.last?.map(\.hidesClosed), [true, true])
+        grouping.onOpen?(DockZoneGroups.closedApps + 2)
+        XCTAssertEqual(grouping.told.last?.map(\.hidesClosed), [true, false])
+    }
+
     func testADropNamesTheZonesByTheirPlaceAndComesFromItsOwnDisplay() {
         let third = UUID()
         let grouping = FakeDockZoneGrouping()
@@ -307,6 +331,20 @@ final class DockZoneGroupsServiceTests: XCTestCase {
         service.zonesDidChange()
 
         XCTAssertEqual(grouping.lightsTold.last?.text, "accent 1.0 0.0 0.0 0.0 1.0 0.0\nmove 0.15\n1 0 0 0.0 0.0 0\n2 0 0 0.0 0.0 0\n3 0 0 0.0 0.0 -3\n")
+        withExtendedLifetime(service) {}
+    }
+
+    func testADisplayWithAnotherResolutionArrangesTheDockAnew() {
+        let grouping = FakeDockZoneGrouping()
+        let service = DockZoneGroupsService(memory: StackMemory(store: MemoryDocumentStore()), zones: { [] }, grouping: grouping, displays: { [] }, restartDock: {})
+        service.start()
+        let before = grouping.rearranged
+
+        NotificationCenter.default.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        let limit = Date(timeIntervalSinceNow: 2)
+        while grouping.rearranged == before, Date() < limit { RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05)) }
+
+        XCTAssertEqual(grouping.rearranged, before + 1)
         withExtendedLifetime(service) {}
     }
 

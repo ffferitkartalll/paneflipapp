@@ -11,24 +11,29 @@ public enum DockZoneGroups {
     public static let scene = -100
     public static func sceneIndex(_ code: Int) -> Int? { code <= scene ? scene - code : nil }
 
-    public static func entries(zones: [(display: String, label: String, apps: [String])]) -> [DockZoneEntry] {
+    /// The click on the button of a zone's apps that are not running: the zone's place is the code less this.
+    public static let closedApps = 100_000
+    public static func closedAppsPlace(_ code: Int) -> Int? { code > closedApps ? code - closedApps : nil }
+
+    /// `hiding`: the places of the zones that hide their apps that are not running.
+    public static func entries(zones: [(display: String, label: String, apps: [String])], hiding: Set<Int> = []) -> [DockZoneEntry] {
         var seen: [String: Set<String>] = [:]
         var result: [DockZoneEntry] = []
         for (index, apps) in zones.enumerated() {
             let (display, label, apps) = apps
             if !apps.contains(where: { !$0.isEmpty }) {
-                result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: emptyZone, isCopy: false))
+                result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: emptyZone, isCopy: false, hidesClosed: hiding.contains(index + 1)))
             }
             var inZone = Set<String>()
             for bundleID in apps where !bundleID.isEmpty && inZone.insert(bundleID).inserted {
-                result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: bundleID, isCopy: !seen[display, default: []].insert(bundleID).inserted))
+                result.append(DockZoneEntry(display: display, zone: index + 1, label: label, bundleID: bundleID, isCopy: !seen[display, default: []].insert(bundleID).inserted, hidesClosed: hiding.contains(index + 1)))
             }
         }
         return result
     }
 
-    /// The file the payload reads: one line per icon, "display zone copy label bundleID" (copy is 0 or 1).
+    /// The file the payload reads: one line per icon, "display zone copy hidden label bundleID" (copy and hidden, whether the zone hides its apps that are not running, are 0 or 1).
     public static func text(_ entries: [DockZoneEntry]) -> String {
-        entries.map { "\($0.display) \($0.zone) \($0.isCopy ? 1 : 0) \($0.label) \($0.bundleID)\n" }.joined()
+        entries.map { "\($0.display) \($0.zone) \($0.isCopy ? 1 : 0) \($0.hidesClosed ? 1 : 0) \($0.label) \($0.bundleID)\n" }.joined()
     }
 }

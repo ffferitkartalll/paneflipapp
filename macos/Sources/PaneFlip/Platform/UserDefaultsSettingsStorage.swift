@@ -46,6 +46,7 @@ struct UserDefaultsSettingsStorage: SettingsStorage {
         // Not stored yet (an earlier version): the standard shortcut of the state Caps Lock is in.
         if defaults.data(forKey: "zoneEdgeEditKeys") == nil, v.capsLockAsModifier, let standard = StandardShortcuts.values(capsLock: true)[\.zoneEdgeEditKeys] { v.zoneEdgeEditKeys = standard }
         v.ignoredApps = defaults.stringArray(forKey: "ignoredApps") ?? v.ignoredApps
+        v.dockStartsHidingClosedApps = defaults.object(forKey: "dockStartsHidingClosedApps") as? Bool ?? v.dockStartsHidingClosedApps
         v.language = defaults.string(forKey: "appLanguage") ?? v.language
         return v
     }
@@ -67,6 +68,7 @@ struct UserDefaultsSettingsStorage: SettingsStorage {
         for (key, path) in Self.shortcuts { defaults.set(try? JSONEncoder().encode(v[keyPath: path]), forKey: key) }
         defaults.set(try? JSONEncoder().encode(v.deskArrangement), forKey: "deskArrangementMillimetres")
         defaults.set(v.ignoredApps, forKey: "ignoredApps")
+        defaults.set(v.dockStartsHidingClosedApps, forKey: "dockStartsHidingClosedApps")
         // The system reads the app's language from `AppleLanguages` when the app starts; without it the system's order
         // is used. System Settings writes that key too (a language chosen for this app there), so it is touched only
         // when the choice here changed.

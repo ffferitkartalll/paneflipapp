@@ -16,7 +16,8 @@ struct ProcessDockPayloadInstaller: DockPayloadInstalling {
         // A Dock that began before the app is not one the app restarted: nothing is loaded into it unasked (the payload slides it off the screen
         // before the restart). An unknown start is no reason to treat it as the app's: it is not waited for either way.
         guard let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock").first else { return false }
-        let order = DockStartOrder(dock: startTime(of: dock.processIdentifier), app: startTime(of: ProcessInfo.processInfo.processIdentifier))
+        let owner = try? FileManager.default.attributesOfItem(atPath: DockPayloadService.defaultOwnerFile.path)[.modificationDate] as? Date
+        let order = DockStartOrder(dock: startTime(of: dock.processIdentifier), app: owner?.timeIntervalSince1970)
         guard order.dockBeganBeforeApp != true else { return false }
         for _ in 0..<30 {
             if isCurrentInDock() { return true }
@@ -25,7 +26,7 @@ struct ProcessDockPayloadInstaller: DockPayloadInstalling {
         return false
     }
 
-    /// When a process began, from the kernel (0 when it is not known): the payload reads the same times.
+    /// When a process began, from the kernel (0 when it is not known): the payload reads the same time.
     private func startTime(of pid: pid_t) -> TimeInterval {
         var info = proc_bsdinfo()
         let size = Int32(MemoryLayout<proc_bsdinfo>.size)

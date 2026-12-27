@@ -57,6 +57,8 @@ public struct SettingsValues: Equatable {
     public var scrollStopsAtZones = false
     /// The band over the zone in focus in the Dock, in the app's accent. Off: only the zones in view keep their band.
     public var dockFocusedZoneLight = true
+    /// Whether the zones hide their apps that are not running in the Dock when PaneFlip starts; a zone's button changes it until the app ends.
+    public var dockStartsHidingClosedApps = false
     /// Bundle identifiers of apps whose windows PaneFlip leaves alone.
     public var ignoredApps: [String] = []
 

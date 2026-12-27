@@ -17,6 +17,9 @@ final class DockZoneGroupsService: ZonePresenting {
     private let send: (String, UUID, UUID, [UUID]) -> Void
     private let open: (UUID) -> Void
     private let openAll: () -> Void
+    /// Whether the zones hide their apps that are not running from the start, and the zones whose button has changed that since.
+    private let startsHidingClosed: Bool
+    private var changedClosed: Set<UUID> = []
     private let openSettings: () -> Void
     private let editLayout: () -> Void
     private let quit: () -> Void
@@ -46,6 +49,7 @@ final class DockZoneGroupsService: ZonePresenting {
     /// `place`: an icon was dropped: the drop, the zone it left, the zone it is in now and the zones of those two displays' layouts.
     /// `open`: a zone's number was clicked.
     /// `openAll`: the line after the groups was clicked.
+    /// `startsHidingClosed`: whether the zones hide their apps that are not running until their button is clicked.
     /// `openSettings`: the PaneFlip button at the left end of a bar was clicked (it opens the settings window).
     /// `editLayout`, `quit`, `selectScene`: items of the button's right-click menu were chosen; `selectScene` by the scene's place in the list.
     /// `menuItems`: what that menu shows, written to the Dock folder with the zones.
@@ -57,6 +61,7 @@ final class DockZoneGroupsService: ZonePresenting {
          remove: @escaping (String, UUID, [UUID]) -> Void = { _, _, _ in },
          send: @escaping (String, UUID, UUID, [UUID]) -> Void = { _, _, _, _ in },
          open: @escaping (UUID) -> Void = { _ in }, openAll: @escaping () -> Void = {},
+         startsHidingClosed: Bool = false,
          openSettings: @escaping () -> Void = {}, editLayout: @escaping () -> Void = {}, quit: @escaping () -> Void = {},
          selectScene: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] },
          focusedZone: @escaping () -> UUID? = { nil },
@@ -73,6 +78,7 @@ final class DockZoneGroupsService: ZonePresenting {
         self.focusedLights = focusedLights
         self.open = open
         self.openAll = openAll
+        self.startsHidingClosed = startsHidingClosed
         self.openSettings = openSettings
         self.editLayout = editLayout
         self.quit = quit
@@ -102,6 +108,11 @@ final class DockZoneGroupsService: ZonePresenting {
         }
         if let index = DockZoneGroups.sceneIndex(place) { return selectScene(index) }
         let zones = zones()
+        if let closed = DockZoneGroups.closedAppsPlace(place) {
+            guard zones.indices.contains(closed - 1) else { return }
+            changedClosed.formSymmetricDifference([zones[closed - 1].id])
+            return update()
+        }
         guard zones.indices.contains(place - 1) else { return }
         open(zones[place - 1].id)
     }
@@ -150,9 +161,11 @@ final class DockZoneGroupsService: ZonePresenting {
             self?.update()
             self?.checkDisplays()
         }
-        // The Dock puts a new app's tile last and drops a closed one's after a moment: the groups are put right again then.
-        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
-            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        // The Dock puts a new app's tile last and drops a closed one's after a moment, and on a display with another resolution it has room for more or fewer icons: the groups are put right again then.
+        let workspace = NSWorkspace.shared.notificationCenter
+        for (center, name) in [(workspace, NSWorkspace.didLaunchApplicationNotification), (workspace, NSWorkspace.didTerminateApplicationNotification),
+                               (.default, NSApplication.didChangeScreenParametersNotification)] {
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self?.grouping.rearrange() }
             }
         }
@@ -188,7 +201,8 @@ final class DockZoneGroupsService: ZonePresenting {
     private func update() {
         let zones = zones()
         let apps = memory.apps(inZones: zones.map(\.id))
-        grouping.arrange(DockZoneGroups.entries(zones: zones.map { zone in (zone.display, zone.label, apps.filter { $0.zoneID == zone.id }.map(\.bundleID)) }))
+        grouping.arrange(DockZoneGroups.entries(zones: zones.map { zone in (zone.display, zone.label, apps.filter { $0.zoneID == zone.id }.map(\.bundleID)) },
+                                               hiding: Set(zones.indices.filter { changedClosed.contains(zones[$0].id) != startsHidingClosed }.map { $0 + 1 })))
         grouping.menu(menuItems())
         lights(zones)
     }

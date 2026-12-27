@@ -1,9 +1,11 @@
 // Runs inside the Dock. Puts the app tiles of the Dock in groups, one group for each zone, a small spacer at the head of each with the zone's number (and, after another group, the Dock's separator line): the
 // Every display has a bar of its own (DockSecondBar.h) with the groups of its zones; the apps that are only in other displays' zones are not in it. In a bar, the
-// tiles of the apps in the groups first, an app in several zones with a copy of its tile in each later group and an app that is not running nor kept in the Dock with a tile made for it, then a spacer and the other tiles as they stand. It acts when the app says (the groups file changed, an app came or went) and once after the Dock starts: nothing is polled.
+// tiles of the running apps in the groups first, an app in several zones with a copy of its tile in each later group and an app the bar has no tile of with a tile made for it, then the button that hides and shows the group's apps that are not running, with them after it while they are shown, then a spacer and the other tiles as they stand. It acts when the app says (the groups file changed, an app came or went) and once after the Dock starts: nothing is polled.
 // A group's number under the pointer moves up and a button stands under it (named as an app's tile is, and without the spacer's menu): a click on it asks the app for that zone's Mission Control. The head of the tiles without a zone has the number 0, and its button is for the Mission Control of all zones.
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
+#import "DockShownEntries.h"
+#import "DockTooWide.h"
 #import "DockHide.h"
 #import <notify.h>
 #import "DockImage.h"
@@ -29,7 +31,7 @@ static NSString *const reason = @"PaneFlip";
 /// System Settings' bundle: its button at the end of every bar, its icon's name and its menu.
 static NSString *const systemSettingsBundle = @"com.apple.systempreferences";
 /// The tile lists are the Dock's UI objects: all of this runs on the main queue.
-static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, display, label], as the app's file says
+static NSArray<NSArray *> *groups;                  // @[zone, isCopy, bundle, display, label, whether the zone's apps that are not running are hidden], as the app's file says
 /// Per zone number, its lights: 1 in view, 2 focused (3 both). A zone not there has no band. As the app's lights file says.
 static NSDictionary<NSNumber *, NSNumber *> *lights;
 /// The focus colour the app wrote, for a dark and a light Dock: red, green, blue (three numbers each; nil: none).
@@ -49,9 +51,14 @@ static BOOL systemSettingsOpen;
 @interface PaneFlipBarGroups : NSObject {
 @public
     id bar;
+    NSArray<NSArray *> *shown;                   // the groups' entries as they stand in the bar since the last arrangement (DockShownEntries.h)
+    NSMutableDictionary<NSNumber *, id> *closed; // zone -> the tile under the button of its apps that are not running, kept for the bar's life as the spacers are
+    BOOL tight;                                  // with all it would show the bar is wider than its display: the apps that are not running are hidden in every zone, but for those in `opened`
+    NSMutableSet<NSNumber *> *opened;            // the zones that show them, too wide or not (DockFittingEntries)
+    NSNumber *clicked;                           // the zone whose button was just clicked to show them, until the bar is arranged for it
     NSMutableDictionary<NSString *, id> *copies; // "zone bundle" -> the copy's tile
-    NSMutableDictionary<NSString *, id> *made;   // bundle -> the tile made for an app of a zone that the bar has no tile of (not running, not kept in the Dock)
-    NSMutableDictionary<NSString *, id> *hidden; // bundle -> the tile taken out, its app being in other displays' zones only
+    NSMutableDictionary<NSString *, id> *made;   // bundle -> the tile made for an app of a zone that the bar has no tile of
+    NSMutableDictionary<NSString *, id> *hidden; // bundle -> the tile taken out, its app being in other displays' zones only or hidden while it is not running
     NSMutableArray *spacers;                     // the spacer tiles added, in the order they stand
     NSMutableArray<NSString *> *numbers;         // per spacer, the number of the zone it heads; 0 for the one before the tiles without a zone
     NSMutableArray<NSNumber *> *zones;           // per spacer, the place of the zone it heads (as in the groups file); 0 for the one before the tiles without a zone
@@ -62,6 +69,7 @@ static BOOL systemSettingsOpen;
     PaneFlipLineFollower *follower;
     PaneFlipToolbar *toolbar;                    // the PaneFlip button over the bar's first tile
     PaneFlipToolbar *endbar;                     // the System Settings button over the bar's last tile
+    NSMutableDictionary<NSNumber *, PaneFlipToolbar *> *closedButtons; // zone -> the button over its tile in `closed`, while that is in the bar
     NSHashTable *allowed;                        // a second bar: the only tiles that may stand in it (read from its animation thread)
     int failures;                                // rounds that left the order not as wanted; the bar is left alone after a few until the file changes
 }
@@ -74,6 +82,8 @@ static const NSInteger allZones = -1;
 static const NSInteger openSettingsButton = -2;
 /// A click on the System Settings button at the bar's right end: the payload opens System Settings itself, so it is told to no app (the app's codes are -2 to -4 and -100 and under).
 static const NSInteger systemSettingsButton = -5;
+/// The button of a zone's apps that are not running tells the app this and the zone's place: they are hidden, or shown again (`DockZoneGroups.closedApps`).
+static const NSInteger closedAppsButton = 100000;
 static void drawLines(PaneFlipBarGroups *state);
 static void nameToolbar(PaneFlipBarGroups *state);
 static void drawToolbar(PaneFlipBarGroups *state);
@@ -83,6 +93,7 @@ static void watchPointer(void);
 static void unwatchPointer(void);
 static void pointerAt(CGEventType type, CGEventRef event);
 static void syncToolbarHover(void);
+static void unhoverClosed(PaneFlipBarGroups *state);
 static void watchTileMenus(void);
 static CALayer *layerOfTile(id tile);
 static CALayer *rootOf(CALayer *layer);
@@ -159,8 +170,55 @@ static NSArray *tilesOf(id bar) { return send0(bar, "tiles"); }
 /// With the pointer elsewhere a bar's animation thread may be asleep, and nothing in the bar moves.
 static void wake(id bar) { ((void (*)(id, SEL))objc_msgSend)(send0(bar, "animationThread"), sel_registerName("wakeup")); }
 static void showTile(id tile, BOOL shown);
+static void tellActing(id tile, BOOL acting, pid_t pid);
 /// The Dock's name labels seen so far; each names the tile in its `source`.
 static NSHashTable *nameLabels;
+/// A zone's button for its apps that are not running was clicked and the pointer has not moved since: no name is shown, neither the button's nor that of an icon that slides under the pointer.
+static BOOL quiet;
+static CGPoint quietAt;
+static void setQuiet(BOOL on) {
+    quiet = on;
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    for (CALayer *label in nameLabels.allObjects) if (send0(label, "source")) label.hidden = on;
+    [CATransaction commit];
+}
+
+/// A value of a tile that the Dock itself moves over time (its `DockFloatAnimatedProperty`; times in milliseconds of the Dock's clock).
+typedef struct { void *isa; BOOL active; float from, now, to; long curve; double start, duration; } PaneFlipAnimated;
+static PaneFlipAnimated *animatedOf(id tile, const char *name) {
+    Ivar value = tile ? class_getInstanceVariable(object_getClass(tile), name) : NULL;
+    return value && strstr(ivar_getTypeEncoding(value) ?: "", "DockFloatAnimatedProperty") ? (__bridge void *)object_getIvar(tile, value) : NULL;
+}
+static double millis(void) { return CACurrentMediaTime() * 1000; }
+/// How long the Dock lets the icon of an app that starts grow, in milliseconds.
+static const double growTime = 350;
+/// Whether a tile has shrunk to nothing, or is on its way there.
+static BOOL shrunk(id tile) { PaneFlipAnimated *scale = animatedOf(tile, "_scale"); return scale && scale->to == 0; }
+static BOOL shrinking(id tile) { PaneFlipAnimated *scale = animatedOf(tile, "_scale"); return scale && scale->to == 0 && millis() < scale->start + scale->duration; }
+/// Lets a tile grow and fade in, or shrink and fade out, as the Dock does it for an app that starts or ends: while a tile's scale moves the Dock lays the ones after it out from its width in
+/// every frame, so none is over another. With no time it has its full size, or none, at once.
+static void resize(id tile, BOOL whole, double time) {
+    PaneFlipAnimated *scale = animatedOf(tile, "_scale"), *blend = animatedOf(tile, "_blend");
+    Ivar update = class_getInstanceVariable(object_getClass(tile), "_needUpdate");
+    if (!scale || !blend || !update) return;
+    // A tile that is on its way out turns round where it is; the Dock starts a new one at a tenth.
+    BOOL fresh = whole && !shrunk(tile);
+    PaneFlipAnimated *values[2] = {scale, blend};
+    for (int i = 0; i < 2; i++) {
+        PaneFlipAnimated *value = values[i];
+        value->active = NO;
+        value->from = value->now = !time ? whole : fresh ? (i ? 0 : 0.1) : value->now;
+        value->to = whole;
+        value->start = millis();
+        value->duration = time;
+        // Last, for the animation thread.
+        __atomic_store_n(&value->active, time > 0, __ATOMIC_RELEASE);
+    }
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    layerOfTile(tile).opacity = blend->now;
+    [CATransaction commit];
+    *((uint8_t *)(__bridge void *)tile + ivar_getOffset(update)) |= 0x20;
+}
 
 static void removeTile(id bar, id tile) {
     NSUInteger at = [tilesOf(bar) indexOfObjectIdenticalTo:tile];
@@ -174,6 +232,7 @@ static void removeTile(id bar, id tile) {
     }
     ((void (*)(id, SEL, long long, id))objc_msgSend)(bar, sel_registerName("removeTileAtIndex:forReason:"), (long long)at, reason);
     showTile(tile, NO);
+    if (shrunk(tile)) resize(tile, YES, 0);   // out of sight, so that it comes back whole
 }
 
 static id fileTile(id bar, id plist) {
@@ -249,7 +308,7 @@ static char headKey;
 static char toolKey;
 /// The tile at the end of every bar. The Dock takes a bar's width from where its last tile is on its way, so that tile has to be one that stays: without it a
 /// head or room put in or taken out at the end makes the background shrink to the new tile's old place and grow from there.
-static char tailKey;
+static char unitsKey; // how wide the tile is, in tiles; also on the tiles in `closed`
 static id tailOf(PaneFlipBarGroups *state) { return state->tilesMade[@"head -1"]; }
 static BOOL isTailTile(PaneFlipBarGroups *state, id tile) { return tile && tailOf(state) == tile; }
 /// The tile at the start of every bar that carries the PaneFlip button's name. The button stands over it.
@@ -262,12 +321,20 @@ static void spacerUpdate(id self, SEL _cmd) {
     dispatch_once(&once, ^{ tileUpdate = class_getMethodImplementation(objc_getClass("Tile"), _cmd); });
     float *squeeze = objc_getAssociatedObject(self, &headKey) ? squeezeOf(self) : NULL;
     if (!squeeze) return oldSpacerUpdate(self, _cmd);
-    NSNumber *tail = objc_getAssociatedObject(self, &tailKey);
-    setSqueeze(squeeze, tail ? tail.doubleValue : objc_getAssociatedObject(self, &toolKey) ? toolUnits : headUnits);
+    NSNumber *units = objc_getAssociatedObject(self, &unitsKey);
+    setSqueeze(squeeze, units ? units.doubleValue : objc_getAssociatedObject(self, &toolKey) ? toolUnits : headUnits);
     // Past the spacer's own update, which would set the half.
     ((void (*)(id, SEL))tileUpdate)(self, _cmd);
 }
 
+/// Sets one of the Dock's own yes-or-no marks of a tile. The two set here are each the seventh of the bit fields that share their byte.
+/// `_canBeDragged`: off for a tile that stays where it is, as for the Dock's own undraggable ones. `_updateDirect`: on, the next layout puts the tile at its place at once and does not move it there.
+static void setMark(id tile, const char *name, BOOL on) {
+    Ivar mark = class_getInstanceVariable(object_getClass(tile), name);
+    if (!mark) return;
+    uint8_t *byte = (uint8_t *)(__bridge void *)tile + ivar_getOffset(mark);
+    *byte = on ? *byte | 0x40 : *byte & ~0x40;
+}
 /// Set on a room that has given width away.
 static char narrowKey;
 /// A zone's spacer: the small one at its head (0: before the tiles without a zone), or the one as wide as an icon where an icon can be let go in while the zone is empty.
@@ -283,9 +350,8 @@ static id spacerFor(PaneFlipBarGroups *state, NSNumber *zone, BOOL room) {
     }
     spacer = ((id (*)(id, SEL, id))objc_msgSend)(((id (*)(Class, SEL))objc_msgSend)(objc_getClass("DOCKSpacerTile"), sel_registerName("alloc")), sel_registerName("initWithDock:"), state->bar);
     if (!spacer) return nil;
-    // A zone's line and number stay where they are. `canBeDragged` is the seventh of the bit fields that share this byte, the bit the Dock's own undraggable tiles clear.
-    Ivar drags = class_getInstanceVariable(object_getClass(spacer), "_canBeDragged");
-    if (drags) *((uint8_t *)(__bridge void *)spacer + ivar_getOffset(drags)) &= ~0x40;
+    // A zone's line and number stay where they are.
+    setMark(spacer, "_canBeDragged", NO);
     if (!room) {
         if (!oldSpacerUpdate) {
             Method method = class_getInstanceMethod(objc_getClass("DOCKSpacerTile"), sel_registerName("update"));
@@ -324,6 +390,15 @@ static NSString *displayOf(id bar) {
     return text;
 }
 
+/// How long the edge is that a bar stands at, as the Dock compares it with the bar: the width of its display, or for a Dock at a side the height under the menu bar. A display that is gone has none.
+static CGFloat roomOf(id bar) {
+    CGSize display = CGDisplayBounds([[bar valueForKeyPath:@"display.identifier"] unsignedIntValue]).size;
+    if (!((long (*)(id, SEL))objc_msgSend)(bar, sel_registerName("barOrientation"))) return display.width;
+    return MIN(display.height, [[bar valueForKeyPath:@"display.stageHeight"] doubleValue]);
+}
+static char spareKey; // on a bar, how many icons of apps that are not running stand in it: they go when it gets too wide (`barWidth`)
+static void setSpare(id bar, NSUInteger icons) { objc_setAssociatedObject(bar, &spareKey, @(icons), OBJC_ASSOCIATION_RETAIN); }
+
 static BOOL isKind(id tile, NSString *name) { return [NSStringFromClass([tile class]) isEqualToString:name]; }
 /// Where the Trash stands among a bar's tiles (NSNotFound: none).
 static NSUInteger trashIndexOf(NSArray *tiles) {
@@ -343,6 +418,74 @@ static BOOL keptOnly(id tile) {
 static BOOL systemSettingsAllowed(NSString *bundle, BOOL inZone) {
     return ![bundle isEqualToString:systemSettingsBundle] || inZone || [userKept containsObject:bundle];
 }
+/// The apps whose start the Dock was told of in the last moments, once for each bar: the system may not list them yet.
+static NSCountedSet<NSString *> *starting;
+/// Finder's process always runs: the app says when Finder has no window open. Its icon has no dot then, and in a zone it counts as not running.
+static BOOL hideFinderDot;
+/// Whether an app runs as the Dock counts it. One that macOS has put in the background does not (it does so with some apps once their last window is closed), though its process goes on.
+static BOOL runs(NSString *bundle) {
+    if ([starting containsObject:bundle]) return YES;
+    if (hideFinderDot && [bundle isEqualToString:@"com.apple.finder"]) return NO;
+    for (NSRunningApplication *app in [NSRunningApplication runningApplicationsWithBundleIdentifier:bundle])
+        if (app.activationPolicy == NSApplicationActivationPolicyRegular) return YES;
+    return NO;
+}
+
+/// Whether an app is hidden in a zone, as it is not running.
+static BOOL hiddenIn(NSArray<NSArray *> *shown, NSString *bundle) {
+    for (NSArray *entry in shown) if (entry.count > 6 && [entry[5] boolValue] && [entry[6] containsObject:bundle]) return YES;
+    return NO;
+}
+/// The same for one of its zones.
+static BOOL hiddenAt(NSArray<NSArray *> *shown, NSNumber *zone, NSString *bundle) {
+    for (NSArray *entry in shown) if (entry.count > 6 && [entry[0] isEqual:zone]) return [entry[5] boolValue] && [entry[6] containsObject:bundle];
+    return NO;
+}
+static void arrangeNow(void);
+static void layOut(id bar, NSArray *before);
+/// How wide the button of a zone's apps that are not running is, in tiles.
+static const CGFloat closedUnits = 0.7;
+/// The tile under a zone's button for these apps of it, which are not running; nil when none of them is installed.
+static id closedTile(PaneFlipBarGroups *state, NSNumber *zone, NSArray<NSString *> *bundles) {
+    BOOL installed = NO;
+    for (NSString *bundle in bundles) if ([NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:bundle]) { installed = YES; break; }
+    id tile = installed ? spacerFor(state, @(closedAppsButton + zone.integerValue), NO) : nil;
+    if (!tile) return nil;
+    objc_setAssociatedObject(tile, &unitsKey, @(closedUnits), OBJC_ASSOCIATION_RETAIN);
+    // The Dock would move a tile that is new in the bar to its zone from an end of the bar.
+    if ([tilesOf(state->bar) indexOfObjectIdenticalTo:tile] == NSNotFound) setMark(tile, "_updateDirect", YES);
+    return state->closed[zone] = tile;
+}
+
+/// How wide a bar is with these entries, in tiles. `extras`: the tiles of ours in `current`; `originals`: the tiles there are for the apps.
+static CGFloat unitsOf(PaneFlipBarGroups *state, NSArray<NSArray *> *entries, NSArray *current, NSHashTable *extras, NSDictionary<NSString *, id> *originals) {
+    CGFloat units = toolUnits + tailUnitsOf(state->bar);
+    NSNumber *zone = nil;
+    for (NSArray *entry in entries) {
+        if (![entry[0] isEqual:zone]) units += headUnits;
+        zone = entry[0];
+        NSString *bundle = entry[2];
+        if (entry.count > 6) units += closedUnits;
+        else if (![bundle isEqualToString:@"-"] && (originals[bundle] || [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:bundle])) units += 1;
+    }
+    if (state->bar != dockBar) return units;
+    NSMutableSet<NSString *> *zoned = [NSMutableSet set], *here = [NSMutableSet set];
+    for (NSArray *entry in groups) [zoned addObject:entry[2]];
+    for (NSArray *entry in entries) [here addObject:entry[2]];
+    if (![here containsObject:@"com.apple.finder"] && !hiddenIn(entries, @"com.apple.finder")) [zoned removeObject:@"com.apple.finder"];
+    if (entries.count) units += headUnits;
+    for (id tile in current) {
+        NSString *bundle = bundleOf(tile);
+        if ([extras containsObject:tile] || (bundle && ([zoned containsObject:bundle] || keptOnly(tile) || !systemSettingsAllowed(bundle, NO)))) continue;
+        float *squeeze = squeezeOf(tile);
+        units += squeeze ? squeeze[0] : 1;
+    }
+    // Those `wantedOrder` puts in beside them: an app that comes back from other displays' zones without one, and an app the user keeps that the bar came without.
+    for (NSString *bundle in state->hidden)
+        if (![zoned containsObject:bundle] && !keptOnly(state->hidden[bundle]) && systemSettingsAllowed(bundle, NO) && (runs(bundle) || !isKind(state->hidden[bundle], @"DOCKProcessTile"))) units += 1;
+    for (NSString *bundle in userKept) if (!originals[bundle] && [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:bundle]) units += 1;
+    return units;
+}
 
 /// The tiles in the order the groups want them, or nil when that cannot be made.
 static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
@@ -350,15 +493,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     for (id room in state->rooms) removeTile(bar, room);
     if (state->rooms.count) current = [tilesOf(bar) copy];
     @synchronized (state) { [state->rooms removeAllObjects]; }
-    NSString *display = displayOf(bar);
-    NSMutableArray *mine = [NSMutableArray array];
-    NSMutableSet<NSString *> *here = [NSMutableSet set], *foreign = [NSMutableSet set];
-    for (NSArray *entry in groups)
-        if ([entry[3] isEqualToString:display]) { [mine addObject:entry]; [here addObject:entry[2]]; }
-        else [foreign addObject:entry[2]];
-    [foreign minusSet:here];
-    // System Settings' icon is not wanted beside its button: it is kept out as an app of another display's zone is, unless a zone has it or the user keeps it.
-    if (!systemSettingsAllowed(systemSettingsBundle, [here containsObject:systemSettingsBundle])) [foreign addObject:systemSettingsBundle];
+    NSArray<NSArray *> *before = state->shown;
     NSMutableArray *wanted = [NSMutableArray array];
     // The bar's first tile, with or without zones: the PaneFlip button's name.
     id tool = spacerFor(state, @-2, NO);
@@ -370,6 +505,7 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     for (id extra in state->copies.allValues) [extras addObject:extra];
     for (id extra in state->spacers) [extras addObject:extra];
     for (id extra in state->made.allValues) [extras addObject:extra];
+    for (id extra in state->closed.allValues) [extras addObject:extra];
     if (tailOf(state)) [extras addObject:tailOf(state)];
     [extras addObject:tool];
     for (id tile in current) {
@@ -378,6 +514,40 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         originals[bundle] = tile;
         DockParkedTileStanding(state->hidden, bundle, tile);
     }
+    NSString *display = displayOf(bar);
+    CGFloat size = [[bar valueForKey:@"desiredTileSize"] floatValue], room = roomOf(bar);
+    BOOL (^running)(NSString *) = ^BOOL(NSString *bundle) { return runs(bundle); };
+    NSArray<NSArray *> *mine = DockFittingEntries(groups, display, state->opened, &state->clicked, &state->tight, running,
+                                                  ^BOOL(NSArray *entries) { return DockTooWide(unitsOf(state, entries, current, extras, originals), size, room); });
+    state->shown = mine;
+    // The icons that a zone hides shrink first, and go with the arrangement after that. An app that starts does not wait: its icon has to stand before the Dock looks for it.
+    double time = NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0 : growTime;
+    if (time && !starting.count) {
+        BOOL leaves = NO, waits = NO;
+        for (NSArray *entry in before) {
+            NSString *bundle = entry[2];
+            id tile = !hiddenAt(mine, entry[0], bundle) ? nil : [entry[1] boolValue] ? state->copies[[NSString stringWithFormat:@"%@ %@", entry[0], bundle]] : originals[bundle] ?: state->made[bundle];
+            if (!tile || [current indexOfObjectIdenticalTo:tile] == NSNotFound) continue;
+            resize(tile, NO, time);
+            leaves = YES;
+        }
+        if (leaves) {
+            layOut(bar, nil);
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(time * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{ arrangeNow(); });
+        }
+        for (id tile in current) if (shrinking(tile) && hiddenIn(mine, bundleOf(tile))) waits = YES;
+        if (waits) {
+            state->shown = DockEntriesBetween(before, mine, groups, display, running);
+            return nil;
+        }
+    }
+    // The zones' apps with a tile in this bar, and those without one: of other displays' zones only, or hidden while they are not running.
+    NSMutableSet<NSString *> *here = [NSMutableSet set], *foreign = [NSMutableSet set];
+    for (NSArray *entry in mine) [here addObject:entry[2]];
+    for (NSArray *entry in groups) [foreign addObject:entry[2]];
+    [foreign minusSet:here];
+    // System Settings' icon is not wanted beside its button: it is kept out as an app of another display's zone is, unless a zone has it or the user keeps it.
+    if (!systemSettingsAllowed(systemSettingsBundle, [here containsObject:systemSettingsBundle])) [foreign addObject:systemSettingsBundle];
     NSMutableArray *spacers = [NSMutableArray array];
     NSMutableArray<NSString *> *numbers = [NSMutableArray array];
     NSMutableArray<NSNumber *> *zones = [NSMutableArray array];
@@ -387,26 +557,23 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
             if ([current indexOfObjectIdenticalTo:ours[key]] == NSNotFound) [ours removeObjectForKey:key];
     NSMutableSet<NSString *> *keep = [NSMutableSet set], *keepMade = [NSMutableSet set];
     NSInteger zone = 0;
+    NSUInteger spare = 0;
     for (NSArray *entry in mine) {
-        NSString *bundle = entry[2];
-        if ([bundle isEqualToString:@"-"]) {
-            // An empty zone: its head only (no room, which a drag brings), always, so that no scroll changes the tiles.
-            if ([entry[0] integerValue] == zone) continue;
-            id head = spacerFor(state, entry[0], NO);
-            if (!head) return nil;
-            [wanted addObject:head];
-            [spacers addObject:head];
-            [numbers addObject:entry[4]];
-            [zones addObject:entry[0]];
-            zone = [entry[0] integerValue];
-            continue;
+        NSString *bundle = entry[2], *key = [NSString stringWithFormat:@"%@ %@", entry[0], bundle];
+        id tile = nil;   // an empty zone: its head only (no room, which a drag brings), always, so that no scroll changes the tiles
+        if (entry.count > 6) {
+            tile = closedTile(state, entry[0], entry[6]);
+            if (![entry[5] boolValue]) spare += [entry[6] count];
+            // The button of a zone whose first app ends comes where that one's icon has shrunk, and makes its room as an icon does.
+            if (tile && before && [entry[5] boolValue] && [current indexOfObjectIdenticalTo:tile] == NSNotFound) resize(tile, YES, time);
         }
-        id original = originals[bundle];
-        if (!original && (original = madeTile(state, bundle))) [keepMade addObject:bundle];
-        if (!original) continue;
-        NSString *key = [NSString stringWithFormat:@"%@ %@", entry[0], bundle];
-        id tile = [entry[1] boolValue] ? copyTile(state, key, original) : original;
-        if (!tile || [wanted indexOfObjectIdenticalTo:tile] != NSNotFound) continue;
+        else if (![bundle isEqualToString:@"-"]) {
+            id original = originals[bundle];
+            if (!original && (original = madeTile(state, bundle))) [keepMade addObject:bundle];
+            if (!original) continue;
+            tile = [entry[1] boolValue] ? copyTile(state, key, original) : original;
+            if (!tile || [wanted indexOfObjectIdenticalTo:tile] != NSNotFound) continue;
+        }
         if ([entry[0] integerValue] != zone) {
             id spacer = spacerFor(state, entry[0], NO);
             if (!spacer) return nil;
@@ -416,9 +583,24 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
             [zones addObject:entry[0]];
         }
         zone = [entry[0] integerValue];
+        if (!tile) continue;
         [wanted addObject:tile];
+        // The app has started or is shown again: the Dock would move its icon to the zone from where the tile last stood, a new one from an end of the bar.
+        BOOL started = hiddenIn(before, bundle);
+        if (started || shrunk(tile)) setMark(tile, "_updateDirect", YES);
+        // Shown again or started, it grows (the Dock makes it jump meanwhile, as one that is new to it).
+        if (hiddenAt(before, entry[0], bundle)) {
+            BOOL turns = shrunk(tile), button = NO;
+            for (NSArray *other in mine) if (other.count > 6 && [other[0] isEqual:entry[0]]) button = YES;
+            resize(tile, YES, time);
+            // The last one takes the place of the zone's button: from its width on, so that nothing beside it jumps.
+            PaneFlipAnimated *scale = animatedOf(tile, "_scale");
+            if (time && !button && !turns && scale) scale->from = scale->now = closedUnits;
+        } else if (shrunk(tile)) resize(tile, YES, 0);
         id parked = DockParkedTileTaken(state->hidden, bundle, tile);
         if (parked) showTile(parked, YES);
+        // A tile parked since the app last ran may act as a process that is gone: markRunning tells a second bar's the new one, the Dock its own bar's as the app starts.
+        if (parked && (bar != dockBar || started) && isKind(parked, @"DOCKFileTile")) tellActing(parked, NO, 0);
         if ([entry[1] boolValue]) [keep addObject:key];
     }
     if (bar != dockBar) {
@@ -438,6 +620,8 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
         [zones addObject:@0];
     }
     if (bar == dockBar) {
+    // Finder's tile stays in the Dock's own bar, also when only other displays' zones have it, unless it is hidden in a zone here.
+    if (!hiddenIn(mine, @"com.apple.finder")) [foreign removeObject:@"com.apple.finder"];
     // An app without a zone that PaneFlip's list keeps and the bar has no tile of (kept in an earlier Dock).
     for (NSString *bundle in userKept) {
         if ([foreign containsObject:bundle] || [here containsObject:bundle] || (originals[bundle] && !state->hidden[bundle])) continue;
@@ -446,15 +630,14 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     }
     // The tile of an app that was only running is nothing once the app has quit.
     for (NSString *bundle in state->hidden.allKeys)
-        if ([NSStringFromClass([state->hidden[bundle] class]) isEqualToString:@"DOCKProcessTile"] && ![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) [state->hidden removeObjectForKey:bundle];
+        if ([NSStringFromClass([state->hidden[bundle] class]) isEqualToString:@"DOCKProcessTile"] && !runs(bundle)) [state->hidden removeObjectForKey:bundle];
     // A tile that comes back without a zone stands first among the others (after the Trash it would be lost).
     for (NSString *bundle in state->hidden.allKeys)
         if (![foreign containsObject:bundle] && !keptOnly(state->hidden[bundle])) { showTile(state->hidden[bundle], YES); [wanted addObject:state->hidden[bundle]]; [state->hidden removeObjectForKey:bundle]; }
     for (id tile in current) {
         if ([wanted indexOfObjectIdenticalTo:tile] != NSNotFound || [extras containsObject:tile]) continue;
         NSString *bundle = bundleOf(tile);
-        // Finder's tile is the bar's first and stays.
-        if (bundle && ([foreign containsObject:bundle] || keptOnly(tile)) && !isKind(tile, @"DOCKDesktopTile")) {
+        if (bundle && ([foreign containsObject:bundle] || keptOnly(tile))) {
             state->hidden[bundle] = tile;
             removeTile(bar, tile);
         } else [wanted addObject:tile];
@@ -463,21 +646,25 @@ static NSArray *wantedOrder(PaneFlipBarGroups *state, NSArray *current) {
     // The System Settings button's room is the last thing in every bar, after the Trash too.
     id tail = spacerFor(state, @-1, NO);
     if (!tail) return nil;
-    objc_setAssociatedObject(tail, &tailKey, @(tailUnitsOf(bar)), OBJC_ASSOCIATION_RETAIN);
+    objc_setAssociatedObject(tail, &unitsKey, @(tailUnitsOf(bar)), OBJC_ASSOCIATION_RETAIN);
     [wanted addObject:tail];
-    // What is not wanted any more goes: copies of zones that dropped the app, spacers beyond the ones used.
+    // With Reduce Motion nothing slides: the other tiles are at their new places at once too.
+    if (!time && ![before isEqual:mine]) for (id tile in wanted) setMark(tile, "_updateDirect", YES);
+    // What is not wanted any more goes: copies of zones that dropped the app, spacers beyond the ones used, the buttons of zones whose apps all run.
     for (NSString *key in state->copies.allKeys)
         if (![keep containsObject:key]) { removeTile(bar, state->copies[key]); [state->copies removeObjectForKey:key]; }
     // A made tile goes when its app has another tile or has left the zones; one whose app runs is the Dock's by now and stays.
     for (NSString *bundle in state->made.allKeys)
         if (![keepMade containsObject:bundle]) {
-            if (originals[bundle] || ![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) removeTile(bar, state->made[bundle]);
+            if (originals[bundle] || !runs(bundle)) removeTile(bar, state->made[bundle]);
             [state->made removeObjectForKey:bundle];
         }
     for (id spacer in state->spacers) if ([spacers indexOfObjectIdenticalTo:spacer] == NSNotFound) removeTile(bar, spacer);
+    for (id tile in state->closed.allValues) if ([wanted indexOfObjectIdenticalTo:tile] == NSNotFound) removeTile(bar, tile);
     @synchronized (state) { [state->spacers setArray:spacers]; }
     [state->numbers setArray:numbers];
     [state->zones setArray:zones];
+    setSpare(bar, spare);
     return wanted;
 }
 
@@ -498,13 +685,15 @@ static void takeBackExtras(PaneFlipBarGroups *state) {
     removeLines(state);
     removeToolbar(state);
     for (id tile in state->copies.allValues) removeTile(state->bar, tile);
+    for (id tile in state->closed.allValues) removeTile(state->bar, tile);
+    state->shown = nil;
     for (id tile in [state->spacers arrayByAddingObjectsFromArray:state->rooms]) removeTile(state->bar, tile);
     if (tailOf(state)) removeTile(state->bar, tailOf(state));
     id tool = toolOf(state);
     if (tool) removeTile(state->bar, tool);
     @synchronized (state) { [state->rooms removeAllObjects]; }
     for (NSString *bundle in state->made)
-        if (![NSRunningApplication runningApplicationsWithBundleIdentifier:bundle].count) removeTile(state->bar, state->made[bundle]);
+        if (!runs(bundle)) removeTile(state->bar, state->made[bundle]);
     [state->made removeAllObjects];
     [state->copies removeAllObjects];
     @synchronized (state) { [state->spacers removeAllObjects]; }
@@ -530,14 +719,13 @@ static void placeTiles(id bar, NSArray *wanted) {
 }
 
 /// Finder's icon is dragged like the others while the groups stand: the Dock's bar saves into PaneFlip's list only, so a moved Finder never reaches the user's.
-static void freeFinder(id bar, BOOL on) {
+static void freeFinder(PaneFlipBarGroups *state, BOOL on) {
     if (!outsideDragAt) return; // the bit's place is known for this Dock build only
-    for (id tile in tilesOf(bar))
+    // Also while it is taken out: it can come back in this arrangement, or with the Dock's own order.
+    for (id tile in [tilesOf(state->bar) arrayByAddingObjectsFromArray:state->hidden.allValues])
         if ([NSStringFromClass([tile class]) isEqualToString:@"DOCKDesktopTile"]) DockFinderDrag(tile, on);
 }
 
-/// Finder's process always runs, so the Dock always gives its icon the dot: the app says when Finder has no window open, and the icon has none then.
-static BOOL hideFinderDot;
 static float (*oldDotOpacity)(id, SEL);
 static float dotOpacity(id self, SEL _cmd) {
     if (hideFinderDot && [bundleOf(self) isEqualToString:@"com.apple.finder"]) return 0;
@@ -549,6 +737,7 @@ static void giveFinderDot(id bar) {
     for (id tile in [tilesOf(bar) copy])
         if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:sel_registerName("addIndicator")]) ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("addIndicator"));
 }
+static PaneFlipBarGroups *stateOf(id bar);
 static void setFinderDotHidden(BOOL hide) {
     id own = findDockBar();
     if (!own) return;
@@ -566,7 +755,8 @@ static void setFinderDotHidden(BOOL hide) {
     SEL blend = sel_registerName("updateIndicatorBlendTarget");
     for (id bar in bars) {
         giveFinderDot(bar);
-        for (id tile in [tilesOf(bar) copy])
+        PaneFlipBarGroups *state = stateOf(bar);
+        for (id tile in state ? [tilesOf(bar) arrayByAddingObjectsFromArray:state->hidden.allValues] : [tilesOf(bar) copy])
             if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend);
         wake(bar);
     }
@@ -576,7 +766,7 @@ static void setFinderDotHidden(BOOL hide) {
 static void putBack(PaneFlipBarGroups *state) {
     id bar = state->bar;
     NSArray *before = [tilesOf(bar) copy];
-    freeFinder(bar, NO);
+    freeFinder(state, NO);
     takeBackExtras(state);
     if (!state->original) return;
     NSMutableArray *wanted = [NSMutableArray array];
@@ -584,6 +774,7 @@ static void putBack(PaneFlipBarGroups *state) {
     for (id tile in state->original) if ([live indexOfObjectIdenticalTo:tile] != NSNotFound || [out indexOfObjectIdenticalTo:tile] != NSNotFound) [wanted addObject:tile];
     for (id tile in live) if ([wanted indexOfObjectIdenticalTo:tile] == NSNotFound) [wanted addObject:tile];
     for (id tile in out) showTile(tile, YES);
+    for (id tile in wanted) if (shrunk(tile)) resize(tile, YES, 0);
     placeTiles(bar, wanted);
     [state->hidden removeAllObjects];
     layOut(bar, before);
@@ -636,6 +827,12 @@ static void markRunning(id bar) {
 }
 
 static void arrangeNow(void);
+/// Arranges the bars if the app is one of a zone.
+static void arrangeFor(NSString *bundle) {
+    for (NSArray *entry in groups) if ([entry[2] isEqualToString:bundle]) { arrangeNow(); break; }
+}
+/// How long the Dock is let do its part when an app starts or ends, before the bars are arranged.
+static const int64_t dockDone = 600 * NSEC_PER_MSEC;
 static void giveFinderDot(id bar);
 static void (*oldDragLeave)(id, SEL, void *);
 /// An icon let go over another bar: that bar holds the place it had opened until the bars are arranged, and the icon goes in there in the same step. Closed at once,
@@ -815,8 +1012,9 @@ static void drop(id self, SEL _cmd, DockFloatRect rect, id tile, unsigned positi
     if (!sourceKnown) {
         NSString *bundle = bundleOf(tile);
         NSInteger copiedSource = 0;
-        for (NSArray *entry in groups) {
-            if (![entry[2] isEqualToString:bundle] || ![entry[3] isEqualToString:sourceDisplay]) continue;
+        PaneFlipBarGroups *from = stateOf(sourceBar);
+        for (NSArray *entry in from ? from->shown : nil) {
+            if (![entry[2] isEqualToString:bundle]) continue;
             if (![entry[1] boolValue]) { source = [entry[0] integerValue]; break; }
             if (!copiedSource) copiedSource = [entry[0] integerValue];
         }
@@ -937,7 +1135,8 @@ static void fitRooms(id bar) {
         // The end tile is not room: it always stands there.
         kinds[i] = [rooms indexOfObjectIdenticalTo:tiles[i]] != NSNotFound ? 'r' : [heads indexOfObjectIdenticalTo:tiles[i]] != NSNotFound || tiles[i] == tail ? 'h' : tiles[i] == dummy ? 'd' : 't';
         float *squeeze = squeezeOf(tiles[i]);
-        widths[i] = squeeze ? squeeze[0] : 1;
+        // The button of the apps that are not running is narrow but never dragged away: its zone is not empty.
+        widths[i] = squeeze && [state->closed.allValues indexOfObjectIdenticalTo:tiles[i]] == NSNotFound ? squeeze[0] : 1;
     }
     for (int i = 0; i < count; i++) {
         float *squeeze = kinds[i] == 'r' ? squeezeOf(tiles[i]) : NULL;
@@ -1096,10 +1295,9 @@ static void dragBegan(void) {
     for (PaneFlipBarGroups *state in states) {
         @try {
             id bar = state->bar;
-            NSString *display = displayOf(bar);
             NSArray *before = [tilesOf(bar) copy];
-            for (NSArray *entry in groups) {
-                if (![entry[2] isEqualToString:@"-"] || ![entry[3] isEqualToString:display] || [state->zones containsObject:entry[0]]) continue;
+            for (NSArray *entry in state->shown) {
+                if (![entry[2] isEqualToString:@"-"] || [state->zones containsObject:entry[0]]) continue;
                 NSUInteger k = 0;
                 while (k < state->zones.count && state->zones[k].integerValue && state->zones[k].integerValue < [entry[0] integerValue]) k++;
                 NSUInteger at = k < state->zones.count ? [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]] : tilesOf(bar).count;
@@ -1121,8 +1319,8 @@ static void dragBegan(void) {
                 ((void (*)(id, SEL, id, long long, id))objc_msgSend)(bar, sel_registerName("insertTile:atIndex:forReason:"), room, (long long)at + 1, reason);
             }
             // The empty zones' heads stand: their room comes now.
-            for (NSArray *entry in groups) {
-                if (![entry[2] isEqualToString:@"-"] || ![entry[3] isEqualToString:display] || ![state->zones containsObject:entry[0]]) continue;
+            for (NSArray *entry in state->shown) {
+                if (![entry[2] isEqualToString:@"-"] || ![state->zones containsObject:entry[0]]) continue;
                 NSUInteger k = [state->zones indexOfObject:entry[0]];
                 NSUInteger at = [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]];
                 id room = at == NSNotFound ? nil : spacerFor(state, entry[0], YES);
@@ -1132,8 +1330,8 @@ static void dragBegan(void) {
             }
             // A zone with one icon is empty while that icon is dragged away: its room stands at no width until then (fitRooms).
             NSCountedSet *icons = [NSCountedSet set];
-            for (NSArray *entry in groups)
-                if (![entry[2] isEqualToString:@"-"] && [entry[3] isEqualToString:display]) [icons addObject:entry[0]];
+            for (NSArray *entry in state->shown)
+                if (![entry[2] isEqualToString:@"-"]) [icons addObject:entry[0]];
             for (NSNumber *zone in icons) {
                 NSUInteger k = [icons countForObject:zone] == 1 ? [state->zones indexOfObject:zone] : NSNotFound;
                 NSUInteger at = k == NSNotFound ? NSNotFound : [tilesOf(bar) indexOfObjectIdenticalTo:state->spacers[k]];
@@ -1166,6 +1364,7 @@ static void placeAtOnce(id tile) {
     float *value = (float *)(property + 0xc);
     value[0] = value[1] = value[2];
 }
+static void tilesChanged(void);
 static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     // While the heads go in the Dock picks the place anew from tiles that are still on their way: it stays where it was.
     // An icon let go outside the Dock comes back by its old number, which the heads put in since have made another place's: it would fly there and then on.
@@ -1235,9 +1434,9 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
     // A zone's app never stands as the Dock's process tile: the arrangement turns it into its kept-like tile.
     if (why != reason && isKind(tile, @"DOCKProcessTile")) {
         NSString *bundle = bundleOf(tile);
-        for (NSArray *entry in groups)
-            if ([entry[2] isEqualToString:bundle]) { dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); }); break; }
+        dispatch_async(dispatch_get_main_queue(), ^{ arrangeFor(bundle); });
     }
+    if (why != reason && !dummy && !returning) tilesChanged();
 }
 
 /// The window that carries a dragged icon outside the Dock writes "Remove" under it, as it is made. A zone's app is not removed by letting it go there: it goes back.
@@ -1313,7 +1512,7 @@ static BOOL keepZonedApps(NSSet<NSString *> *zoned) {
 
 static void arrange(PaneFlipBarGroups *state) {
     id bar = state->bar;
-    if (state->failures >= 3) return;
+    if (state->failures >= 3) { setSpare(bar, 0); return; }
     if (bar == dockBar) {
         NSMutableSet<NSString *> *zoned = [NSMutableSet set];
         for (NSArray *entry in groups) if (![entry[2] isEqualToString:@"-"]) [zoned addObject:entry[2]];
@@ -1326,7 +1525,7 @@ static void arrange(PaneFlipBarGroups *state) {
     }
     NSArray *before = [tilesOf(bar) copy];
     if (!state->original) state->original = before;
-    freeFinder(bar, YES);
+    freeFinder(state, YES);
     NSArray *wanted = wantedOrder(state, before);
     if (wanted && state->bar != dockBar) {
         NSHashTable *allowed = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
@@ -1334,12 +1533,14 @@ static void arrange(PaneFlipBarGroups *state) {
         @synchronized (state) { state->allowed = allowed; }
     }
     if (!wanted || standsAs(bar, wanted)) { layOut(bar, before); drawLines(state); return; }
+    // These buttons move with the tiles, from under the pointer: the look at it below lights the one it is on then.
+    unhoverClosed(state);
     placeTiles(bar, wanted);
     layOut(bar, before);
     drawLines(state);
     // Into PaneFlip's list (the call does nothing for a second bar, or without the redirection).
     if (bar == dockBar) send0(bar, "makeDirty");
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 700 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ @try { drawLines(state); } @catch (id exception) {} });
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 700 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ @try { drawLines(state); syncToolbarHover(); } @catch (id exception) {} });   // a clicked button may have moved from under the pointer
     if (!standsAs(bar, wanted)) {
         state->failures++;
         os_log_info(groupsLog(), "groups: the tiles did not stand as wanted (%d)", state->failures);
@@ -1353,18 +1554,23 @@ static void readSettings(void) {
     settingsOpen = text.integerValue != 0;
 }
 
-/// The groups file: one line per icon, "display zone copy label bundleID".
+/// The groups file: one line per icon, "display zone copy hidden label bundleID".
 static void readGroups(void) {
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/groups"];
     NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
     NSMutableArray *read = [NSMutableArray array];
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
         NSArray *words = [line componentsSeparatedByString:@" "];
-        if (words.count != 5 || ![words[4] length]) continue;
-        [read addObject:@[@([words[1] integerValue]), @([words[2] integerValue] != 0), words[4], words[0], words[3]]];
+        if (words.count != 6 || ![words[5] length]) continue;
+        [read addObject:@[@([words[1] integerValue]), @([words[2] integerValue] != 0), words[5], words[0], words[4], @([words[3] integerValue] != 0)]];
     }
+    // With another number of zones the places in `opened` are other zones'.
+    BOOL others = ![read.lastObject[0] isEqual:groups.lastObject[0]];
     groups = read;
-    for (PaneFlipBarGroups *state in states) state->failures = 0;
+    for (PaneFlipBarGroups *state in states) {
+        state->failures = 0;
+        if (others) { [state->opened removeAllObjects]; state->clicked = nil; }
+    }
 }
 
 /// The lights file: "accent r g b r g b" for the dark and the light Dock, "move seconds", then "zone visible focused from to column" per zone (the part in view as fractions of its width).
@@ -1397,7 +1603,108 @@ static void readLights(void) {
     accentLight = light;
 }
 
+/// The app has ended and the Dock is going: nothing is arranged (laying a second bar out again would bring it back from where it slid to).
+static BOOL goodbye;
+/// Whether the bars are left as they are for now.
+static BOOL busy(void) { return dragging || goodbye || held(); }
+/// The Dock looks in each bar for the icon of an app that starts and makes it jump; with none there it puts a new one at the end of the apps. The icon of a zone's app stands in its zone before that.
+static void (*oldLaunch)(id, SEL, int, id);
+static void launch(id self, SEL _cmd, int kind, id app) {
+    PaneFlipBarGroups *state = stateOf(self);
+    NSString *bundle = app[@"CFBundleIdentifier"];
+    // Another type of app gets no icon from the Dock.
+    if (bundle && [app[@"ApplicationType"] isEqual:@"Foreground"]) {
+        if (!starting) starting = [NSCountedSet set];
+        [starting addObject:bundle];
+        if (state && hiddenIn(state->shown, bundle) && !busy()) {
+            @try { arrange(state); } @catch (id exception) { os_log_error(groupsLog(), "groups: launch threw %{public}@", exception); }
+        }
+        // A second bar's running dot comes with an arrangement, and nothing else brings one for an app that macOS takes back from the background.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, dockDone), dispatch_get_main_queue(), ^{ [starting removeObject:bundle]; arrangeFor(bundle); });
+    }
+    oldLaunch(self, _cmd, kind, app);
+}
+/// The Dock is told here of an app that ends and of one that macOS puts in the background, which nothing else announces: its icon leaves its zone.
+static void (*oldGone)(id, SEL, int, id, id);
+static void gone(id self, SEL _cmd, int kind, id app, id asn) {
+    oldGone(self, _cmd, kind, app, asn);
+    // Not at once: the Dock takes the running dot away in the next moments, and only from an icon that is in the bar.
+    NSString *bundle = app[@"CFBundleIdentifier"];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, dockDone), dispatch_get_main_queue(), ^{ arrangeFor(bundle); });
+}
+
+/// The user makes the icons larger or smaller: the bars may fit their displays no more, or again.
+static void (*oldDesiredSize)(id, SEL, float);
+static void desiredSize(id self, SEL _cmd, float size) {
+    float before = [[self valueForKey:@"desiredTileSize"] floatValue];
+    // While the user drags the size the icons stay (`held`): they grow no further than the bar has room.
+    if (size != before) setSpare(self, 0);
+    oldDesiredSize(self, _cmd, size);
+    static BOOL waiting;
+    if (size == before || waiting) return;
+    waiting = YES;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ waiting = NO; arrangeNow(); });
+}
+/// The Dock's layout of a bar, on its animation thread: `setTileSize:` with the size the user chose, then `setBarWidth:` with the bar and two tiles more, which it compares with the display and
+/// makes the icons smaller by. Only that one width is changed (`DockWidthToFit`); the bar's real one is set after it.
+static void (*oldTileSize)(id, SEL, float);
+static void (*oldBarWidth)(id, SEL, float);
+static __thread const void *measured;
+static __thread float measuredTile;
+static void tileSize(id self, SEL _cmd, float size) {
+    measured = (__bridge const void *)self;
+    measuredTile = size;
+    oldTileSize(self, _cmd, size);
+}
+static void barWidth(id self, SEL _cmd, float width) {
+    // Nothing goes while an icon is dragged, or once the app has ended.
+    if (measured == (__bridge const void *)self)
+        width = DockWidthToFit(width, measuredTile, roomOf(self), dragging || goodbye ? 0 : [objc_getAssociatedObject(self, &spareKey) doubleValue]);
+    measured = NULL;
+    oldBarWidth(self, _cmd, width);
+}
+/// The Dock has put a tile in or taken one out by itself (a window is minimized or comes back, an app without a zone starts or ends): the bar may fit its display no more, or again.
+/// Not at once: the Dock is let do its part first.
+static void tilesChanged(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        static BOOL waiting;
+        if (waiting) return;
+        waiting = YES;
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, dockDone), dispatch_get_main_queue(), ^{ waiting = NO; arrangeNow(); });
+    });
+}
+static void (*oldRemove)(id, SEL, id, id);
+static void removed(id self, SEL _cmd, id tile, id why) {
+    oldRemove(self, _cmd, tile, why);
+    tilesChanged();
+}
 static void addState(id bar) {
+    if (!oldBarWidth) {
+        Method size = class_getInstanceMethod(object_getClass(bar), sel_registerName("setTileSize:")), width = class_getInstanceMethod(object_getClass(bar), sel_registerName("setBarWidth:"));
+        if (size && width && !strcmp(method_getTypeEncoding(size), "v20@0:8f16") && !strcmp(method_getTypeEncoding(width), "v20@0:8f16")) {
+            oldBarWidth = (void *)method_setImplementation(width, (IMP)barWidth);
+            oldTileSize = (void *)method_setImplementation(size, (IMP)tileSize);
+        } else os_log_error(groupsLog(), "groups: the Dock's layout is not as expected, its height changes for a moment when it is too wide");
+    }
+    if (!oldRemove) {
+        Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("removeTilesIdenticalTo:forReason:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "v32@0:8@16@24")) oldRemove = (void *)method_setImplementation(method, (IMP)removed);
+        else os_log_error(groupsLog(), "groups: a tile that goes is not heard of, hidden icons come back later");
+    }
+    if (!oldDesiredSize) {
+        Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("setDesiredTileSize:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "v20@0:8f16")) oldDesiredSize = (void *)method_setImplementation(method, (IMP)desiredSize);
+    }
+    if (!oldLaunch) {
+        Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("_handleLaunchNotification:data:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "v28@0:8i16@20")) oldLaunch = (void *)method_setImplementation(method, (IMP)launch);
+        else os_log_error(groupsLog(), "groups: the launch of an app is not as expected, its icon comes in at the end of the bar");
+    }
+    if (!oldGone) {
+        Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("_handleDeathNotification:data:asn:"));
+        if (method && !strcmp(method_getTypeEncoding(method), "v36@0:8i16@20@28")) oldGone = (void *)method_setImplementation(method, (IMP)gone);
+        else os_log_error(groupsLog(), "groups: the end of an app is not as expected, its icon stays in its zone for a moment");
+    }
     if (!oldDrop) {
         Method method = class_getInstanceMethod(object_getClass(bar), sel_registerName("handleDockEventDropInternal:tile:oldPos:context:"));
         if (method && !strcmp(method_getTypeEncoding(method), "v52@0:8{FloatRect=ffff}16@32I40^{?=BI}44")) oldDrop = (void *)method_setImplementation(method, (IMP)drop);
@@ -1447,6 +1754,9 @@ static void addState(id bar) {
     state->copies = [NSMutableDictionary dictionary];
     state->hidden = [NSMutableDictionary dictionary];
     state->made = [NSMutableDictionary dictionary];
+    state->closed = [NSMutableDictionary dictionary];
+    state->opened = [NSMutableSet set];
+    state->closedButtons = [NSMutableDictionary dictionary];
     state->spacers = [NSMutableArray array];
     state->numbers = [NSMutableArray array];
     state->zones = [NSMutableArray array];
@@ -1460,13 +1770,11 @@ static BOOL inABar(id tile) {
     for (PaneFlipBarGroups *state in states) if ([tilesOf(state->bar) indexOfObjectIdenticalTo:tile] != NSNotFound) return YES;
     return NO;
 }
-/// The app has ended and the Dock is going: nothing is arranged (laying a second bar out again would bring it back from where it slid to).
-static BOOL goodbye;
 static void arrangeNow(void) {
     // While the empty zones' heads stand, the end of the drag arranges.
     if (dragging || goodbye) return;
     if (!held()) land();
-    if (held()) {
+    if (busy()) {
         static BOOL waiting;
         if (!waiting) dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{ waiting = NO; arrangeNow(); });
         waiting = YES;
@@ -1541,6 +1849,13 @@ static CGSize zoneButtonSize(CALayer *template, CGFloat unit, CGFloat *bottom) {
     *bottom = ceil(CGRectGetMidY(template.frame) - unit * 0.37);
     return CGSizeMake(wide, evenPoints(MIN(wide, floor(CGRectGetMaxY(template.frame) - fontSize * 0.97 - round(fontSize * 0.15) - *bottom))));
 }
+/// How high a zone's button is in the place it stands in: the risen number has the tops of its digits on the icon's picture top (`risenCentre`), and the button ends under the digits' bottoms (a cap height lower), as far from them as before.
+static CGFloat zoneButtonHeight(CALayer *template, CGFloat unit, CGSize size, CGFloat bottom) {
+    CGFloat fontSize = round(template.bounds.size.height * 0.3);
+    NSFont *digits = [NSFont systemFontOfSize:fontSize weight:NSFontWeightSemibold];
+    CGFloat ends = CGRectGetMidY(template.frame) + unit * 0.37 - digits.capHeight - round(fontSize * 0.15);
+    return MIN(size.height, evenPoints(floor(ends - bottom)));
+}
 static char lookKey;
 static CGColorRef colour(CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha) {
     CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
@@ -1555,17 +1870,18 @@ static CGColorRef bandColour(BOOL dark, CGFloat alpha) CF_RETURNS_RETAINED {
 }
 static char symbolKey;
 /// The symbol of a button, drawn at the screen's own pixels: a bitmap as many pixels wide as the symbol's layer is on the screen, the glyph on whole pixels in it, shown one pixel to one pixel
-/// (`contentsScale`). Made again only when the name, the size or the look changes.
-static void dressSymbol(CALayer *button, NSString *name, CGFloat scale, BOOL dark) {
+/// (`contentsScale`). Made again only when the name, the size or the look changes. `height`: how high a chevron's drawn part is, 0 for a symbol that fills its button.
+static void dressSymbol(CALayer *button, NSString *name, CGFloat height, CGFloat scale, BOOL dark) {
     CALayer *symbol = button.sublayers.firstObject;
-    long fit = 2 * lround(MIN(button.bounds.size.width, button.bounds.size.height) * 0.68 * scale / 2);
+    // A chevron's picture is 1.2 times as high as what is drawn in it.
+    long fit = 2 * lround((height ? height * 1.2 : MIN(button.bounds.size.width, button.bounds.size.height) * 0.68) * scale / 2);
     NSString *key = [NSString stringWithFormat:@"%@ %ld %d", name, fit, dark];
     if (!symbol || fit < 2 || [objc_getAssociatedObject(symbol, &symbolKey) isEqual:key]) return;
     NSImage *base = [NSImage imageWithSystemSymbolName:name accessibilityDescription:nil], *image = nil;
     CGImageRef glyph = NULL;
     CGFloat points = fit;
     for (int pass = 0; pass < 2 && base; pass++) {
-        NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:points weight:NSFontWeightMedium]
+        NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:points weight:height ? NSFontWeightSemibold : NSFontWeightMedium]
             configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 1 : 0 alpha:0.8]]]];
         image = [base imageWithSymbolConfiguration:look];
         NSRect rect = NSMakeRect(0, 0, image.size.width, image.size.height);
@@ -1579,8 +1895,8 @@ static void dressSymbol(CALayer *button, NSString *name, CGFloat scale, BOOL dar
     CGContextRef context = CGBitmapContextCreate(NULL, fit, fit, 8, 0, space, (CGBitmapInfo)kCGImageAlphaPremultipliedLast);
     CGColorSpaceRelease(space);
     if (!context) return;
-    CGFloat width = CGImageGetWidth(glyph), height = CGImageGetHeight(glyph);
-    CGContextDrawImage(context, CGRectMake(floor((fit - width) / 2), floor((fit - height) / 2), width, height), glyph);
+    CGFloat wide = CGImageGetWidth(glyph), high = CGImageGetHeight(glyph);
+    CGContextDrawImage(context, CGRectMake(floor((fit - wide) / 2), floor((fit - high) / 2), wide, high), glyph);
     CGImageRef canvas = CGBitmapContextCreateImage(context);
     CGContextRelease(context);
     [CATransaction begin]; [CATransaction setDisableActions:YES];
@@ -1802,15 +2118,12 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         // As wide as the gaps leave; as high as fits between the bottom of the icon's picture and the number moved up (its digits end 0.97 of the font's size under the text's top).
         CGFloat bottom;
         CGSize size = zoneButtonSize(self.template, tileWidth, &bottom);
-        // The risen number has the tops of its digits on the icon's picture top (`risenCentre`), so the button ends under the digits' bottoms (a cap height lower), as far from them as before.
-        NSFont *digits = [NSFont systemFontOfSize:fontSize weight:NSFontWeightSemibold];
-        CGFloat ends = CGRectGetMidY(self.template.frame) + tileWidth * 0.37 - digits.capHeight - round(fontSize * 0.15);
-        CGFloat wide = size.width, high = MIN(size.height, evenPoints(floor(ends - bottom))), side = MIN(wide, high);
+        CGFloat wide = size.width, high = zoneButtonHeight(self.template, tileWidth, size, bottom), side = MIN(wide, high);
         self.button.bounds = CGRectMake(0, 0, wide, high);
         self.button.cornerRadius = side * 0.32;
         self.button.position = snapped(self.floor, CGPointMake(text.position.x, bottom + high / 2), scale);
         NSInteger zone = index < self.zones.count ? self.zones[index].integerValue : 0;
-        dressSymbol(self.button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", scale, self.dark);
+        dressSymbol(self.button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", 0, scale, self.dark);
         [CATransaction commit];
     }
 }
@@ -2166,7 +2479,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, 0.16);
         button.backgroundColor = fill;
         CGColorRelease(fill);
-        dressSymbol(button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", self.textScale, dark);
+        dressSymbol(button, zone ? @"macwindow.on.rectangle" : @"square.grid.3x3.fill", 0, self.textScale, dark);
     }
     for (CALayer *line in lines) ((void (*)(id, SEL, unsigned long, unsigned long))objc_msgSend)(line, sel_registerName("setMaterialControl:appearance:"), 2, dark ? 0 : 1);
     for (NSUInteger i = 0; i < self.runBands.count; i++) [self applyRun:i];
@@ -2302,6 +2615,10 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 @property(nonatomic, copy) NSArray<CALayer *> *trashSide;
 /// At the bar's right end: its line stands left of it and it shows a symbol, not the app's icon.
 @property(nonatomic) BOOL atEnd;
+/// The button of a zone's apps that are not running: it stands in the middle of its tile, with no line.
+@property(nonatomic) BOOL closedApps;
+/// Those apps are hidden.
+@property(nonatomic) BOOL hides;
 @property(nonatomic) BOOL hovered;
 @property(nonatomic) BOOL pressed;
 @property(nonatomic) int dressedLook; // 0: not dressed yet, 1: light Dock, 2: dark Dock
@@ -2321,13 +2638,15 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     CGFloat unit = frame.size.width / self.units, start = [self.startTile.superlayer convertRect:self.startTile.frame toLayer:ground].size.width / toolUnits;
     // More than the rounding apart, one of the two is magnified: each grows with its own tile.
     if (fabs(unit - start) < 2) unit = start;
-    CGFloat scale = self.scale, middle = self.template ? CGRectGetMidY(self.template.frame) : CGRectGetMidY(frame), bottom;
+    CGFloat scale = self.scale, middle = self.template ? CGRectGetMidY(self.template.frame) : CGRectGetMidY(frame), bottom = 0;
     // The size of a zone's button; without the Dock's line, a square.
     CGSize size = self.template ? zoneButtonSize(self.template, unit, &bottom) : CGSizeMake(evenPoints(unit * (headUnits - 0.38)), evenPoints(unit * (headUnits - 0.38)));
     // The hover frame: the zone button's height, wide enough for the icon with the same padding around it (the icon is half again as wide as a symbol).
     // Both buttons take the app icon's proportions, so their frames are the same.
     CGSize icon = toolIconPixels(size, scale, NO);
     CGFloat wide = evenPoints(MAX(size.width, size.width + (icon.width - icon.height) / scale));
+    // The size of a zone's button for its open windows.
+    if (self.closedApps) { wide = size.width; if (self.template) size.height = zoneButtonHeight(self.template, unit, size, bottom); }
     CGFloat side = MIN(wide, size.height);
     CGFloat lineX = buttonLineX(frame, unit, self.atEnd);
     if (self.trashSide) {
@@ -2341,6 +2660,15 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [CATransaction begin]; [CATransaction setDisableActions:YES];
     self.button.bounds = CGRectMake(0, 0, wide, size.height);
     self.button.cornerRadius = side * 0.32;
+    if (self.closedApps) {
+        self.button.position = snapped(ground, CGPointMake(CGRectGetMidX(frame), middle), scale);
+        [CATransaction commit];
+        // Hidden, the icons come out as it moves left; shown, they stand right of it and go in there.
+        // As high as the digits of the zones' numbers.
+        CGFloat digits = [NSFont systemFontOfSize:round(self.template.bounds.size.height * 0.3) weight:NSFontWeightSemibold].capHeight;
+        if (self.dressedLook) dressSymbol(self.button, self.hides ? @"chevron.left" : @"chevron.right", self.template ? digits : 0, scale, self.dressedLook == 2);
+        return;
+    }
     // On a whole pixel of the screen, as a zone's line is.
     CGPoint onRoot = [ground convertPoint:CGPointMake(lineX - 0.5, 0) toLayer:ground.superlayer];
     onRoot.x = round(onRoot.x * scale) / scale;
@@ -2408,7 +2736,8 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 - (void)stop {
     self.measured = nil;
     for (CALayer *layer in @[self.floor, self.tile]) { [layer removeObserver:self forKeyPath:@"position"]; [layer removeObserver:self forKeyPath:@"bounds"]; }
-    for (CALayer *layer in @[self.button, self.line]) [layer removeFromSuperlayer];
+    [self.button removeFromSuperlayer];
+    [self.line removeFromSuperlayer];
 }
 @end
 /// The PaneFlip button follows the pointer, and stays hovered while the Settings window is open (the pointer on or off it): one look at the pointer as a move would give.
@@ -2418,6 +2747,7 @@ static void syncToolbarHover(void) {
     pointerAt(kCGEventMouseMoved, pointer);
     CFRelease(pointer);
 }
+static void unhoverClosed(PaneFlipBarGroups *state) { for (PaneFlipToolbar *button in state->closedButtons.allValues) [button hover:NO]; }
 static void removeOneToolbar(PaneFlipToolbar *__strong *slot) {
     [*slot stop];
     *slot = nil;
@@ -2425,10 +2755,19 @@ static void removeOneToolbar(PaneFlipToolbar *__strong *slot) {
 static void removeToolbar(PaneFlipBarGroups *state) {
     removeOneToolbar(&state->toolbar);
     removeOneToolbar(&state->endbar);
+    for (PaneFlipToolbar *button in state->closedButtons.allValues) [button stop];
+    [state->closedButtons removeAllObjects];
 }
-/// Whether the window a button opens is open: PaneFlip's Settings, or System Settings.
+/// Every button of a bar but the zones' own.
+static NSArray<PaneFlipToolbar *> *buttonsOf(PaneFlipBarGroups *state) {
+    NSMutableArray *all = [state->closedButtons.allValues mutableCopy] ?: [NSMutableArray array];
+    if (state->toolbar) [all addObject:state->toolbar];
+    if (state->endbar) [all addObject:state->endbar];
+    return all;
+}
+/// Whether what a button opens is open: PaneFlip's Settings or System Settings.
 static BOOL toolbarLit(PaneFlipToolbar *toolbar) {
-    return toolbar.atEnd ? systemSettingsOpen : settingsOpen;
+    return toolbar.closedApps ? NO : toolbar.atEnd ? systemSettingsOpen : settingsOpen;
 }
 /// Puts one button and its line over a tile (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
 static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *slot, id tileID, BOOL atEnd, NSInteger code, CALayer *floor, CALayer *otherLine) {
@@ -2443,7 +2782,8 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
         toolbar.tile = tile;
         toolbar.scale = scaleOfBar(bar);
         toolbar.atEnd = atEnd;
-        toolbar.units = atEnd ? tailUnitsOf(bar) : toolUnits;
+        toolbar.closedApps = code > closedAppsButton;
+        toolbar.units = toolbar.closedApps ? closedUnits : atEnd ? tailUnitsOf(bar) : toolUnits;
         toolbar.code = code;
         [CATransaction begin]; [CATransaction setDisableActions:YES];
         CALayer *button = [CALayer layer], *symbol = [CALayer layer];
@@ -2452,9 +2792,11 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
         [button addSublayer:symbol];
         [floor addSublayer:button];
         toolbar.button = button;
-        toolbar.line = [CALayer layer];
-        toolbar.line.contentsScale = toolbar.scale;
-        [floor addSublayer:toolbar.line];
+        if (!toolbar.closedApps) {
+            toolbar.line = [CALayer layer];
+            toolbar.line.contentsScale = toolbar.scale;
+            [floor addSublayer:toolbar.line];
+        }
         [CATransaction commit];
         for (CALayer *layer in @[floor, tile]) {
             [layer addObserver:toolbar forKeyPath:@"position" options:0 context:NULL];
@@ -2464,7 +2806,7 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
     toolbar.startTile = layerOfTile(toolOf(state));
     toolbar.template = nil;
     for (CALayer *line in [floor.sublayers copy])
-        if (isLine(line) && line != toolbar.line && line != otherLine && (!state->follower || [state->follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) toolbar.template = line;
+        if (isLine(line) && line != state->toolbar.line && line != otherLine && line != state->endbar.line && (!state->follower || [state->follower.lines indexOfObjectIdenticalTo:line] == NSNotFound)) toolbar.template = line;
     if (atEnd && bar == dockBar) {
         CALayer *separator = nil, *trash = nil;
         for (id each in [tilesOf(bar) copy])
@@ -2482,7 +2824,7 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
     // A button whose window is open stays hovered: PaneFlip's Settings for the first, System Settings for the end one.
     if (toolbarLit(toolbar)) [toolbar hover:YES];
 }
-/// The two buttons of a bar: PaneFlip's at its start, System Settings' at its end.
+/// The buttons of a bar: PaneFlip's at its start, System Settings' at its end and one for each zone with apps that are not running.
 static void drawToolbar(PaneFlipBarGroups *state) {
     id bar = state->bar;
     id window = send0(bar, "dockWindow");
@@ -2491,25 +2833,35 @@ static void drawToolbar(PaneFlipBarGroups *state) {
     if (!floor) { removeToolbar(state); return; }
     drawOneToolbar(state, &state->toolbar, toolOf(state), NO, openSettingsButton, floor, state->endbar.line);
     drawOneToolbar(state, &state->endbar, tailOf(state), YES, systemSettingsButton, floor, state->toolbar.line);
+    NSArray *standing = tilesOf(bar);
+    for (NSNumber *zone in state->closed) {
+        id tile = [standing indexOfObjectIdenticalTo:state->closed[zone]] == NSNotFound ? nil : state->closed[zone];
+        PaneFlipToolbar *button = state->closedButtons[zone];
+        drawOneToolbar(state, &button, tile, NO, closedAppsButton + zone.integerValue, floor, nil);
+        state->closedButtons[zone] = button;
+    }
+    for (NSArray *entry in state->shown) {
+        PaneFlipToolbar *button = entry.count > 6 ? state->closedButtons[entry[0]] : nil;
+        button.hides = [entry[5] boolValue];
+        [button place];
+    }
     // Before the pointer comes: the Dock takes the name as the pointer enters the tile, and the panes in System Settings' menu come from a plug-in that a new tile loads in its own time.
     nameToolbar(state);
     settingsAppTile(state);
     watchPointer();
 }
-/// The Dock shows the name of the tile under the pointer, so the button's tile is named for it (the words are the app's, from a file like the heads').
-static void nameToolbar(PaneFlipBarGroups *state) {
+static void nameTile(id tile, NSString *name) {
     SEL set = sel_registerName("setLabel:stripAppSuffix:");
-    id tool = toolOf(state);
-    if (tool && [tool respondsToSelector:set]) {
-        NSString *file = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/label-paneflip"];
-        NSString *label = [NSString stringWithContentsOfFile:file encoding:NSUTF8StringEncoding error:nil];
-        if (label.length && ![send0(tool, "label") isEqual:label]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(tool, set, label, NO);
-    }
+    if (name.length && [tile respondsToSelector:set] && ![send0(tile, "label") isEqual:name]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(tile, set, name, NO);
+}
+/// The Dock shows the name of the tile under the pointer, so the button's tile is named for it (the words are the app's, from a file like the heads'); so are the tiles under the zones' buttons of apps that are not running.
+static void nameToolbar(PaneFlipBarGroups *state) {
+    NSString *folder = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock"];
+    nameTile(toolOf(state), [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"label-paneflip"] encoding:NSUTF8StringEncoding error:nil]);
+    for (NSArray *entry in state->shown)
+        if (entry.count > 6) nameTile(state->closed[entry[0]], [NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:[entry[5] boolValue] ? @"label-closed-show" : @"label-closed-hide"] encoding:NSUTF8StringEncoding error:nil]);
     // The system's own name of System Settings, from its app.
-    id end = tailOf(state);
-    NSURL *url = [NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:systemSettingsBundle];
-    NSString *name = appNameAtURL(url);
-    if (end && name.length && [end respondsToSelector:set] && ![send0(end, "label") isEqual:name]) ((void (*)(id, SEL, id, BOOL))objc_msgSend)(end, set, name, NO);
+    nameTile(tailOf(state), appNameAtURL([NSWorkspace.sharedWorkspace URLForApplicationWithBundleIdentifier:systemSettingsBundle]));
 }
 
 /// Takes every line of ours in the bar away at once, with no fade.
@@ -2528,6 +2880,8 @@ static void labelUpdate(id self, SEL _cmd) {
         [nameLabels addObject:self];
     }
     oldLabelUpdate(self, _cmd);
+    // The Dock's update shows it again every time.
+    if (tile && quiet) ((CALayer *)self).hidden = YES;
     if (!tile || !objc_getAssociatedObject(tile, &headKey)) return;
     CALayer *label = self, *layer = layerOfTile(tile);
     for (PaneFlipBarGroups *state in states) {
@@ -2600,7 +2954,7 @@ static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
             @catch (id exception) { os_log_error(groupsLog(), "groups: the end button's menu threw %{public}@", exception); }
             return nil;
         }
-        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
+        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || [state->closed.allValues indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
     }
     return oldSpacerMenu(self, _cmd, options);
 }
@@ -2680,7 +3034,6 @@ static BOOL tileInAZone(id tile) {
     for (NSArray *entry in groups) if ([entry[2] isEqualToString:bundle]) return YES;
     return NO;
 }
-/// The bar a tile stands in, nil for a tile made outside a bar (the PaneFlip button's template).
 static PaneFlipBarGroups *stateOfTile(id tile) {
     for (PaneFlipBarGroups *state in states)
         if ([tilesOf(state->bar) indexOfObjectIdenticalTo:tile] != NSNotFound) return state;
@@ -2845,6 +3198,7 @@ static void openSystemSettings(void) {
 static void pointerAt(CGEventType type, CGEventRef event) {
     CGPoint at = CGEventGetLocation(event);
     BOOL down = type == kCGEventLeftMouseDown && !(CGEventGetFlags(event) & kCGEventFlagMaskControl);
+    if (quiet && hypot(at.x - quietAt.x, at.y - quietAt.y) >= 1) setQuiet(NO);
     if (type == kCGEventLeftMouseDragged && hypot(at.x - pressedAt.x, at.y - pressedAt.y) > 4) pressedZone = 0;
     // An icon (or anything else) dragged over a number is not a pointer on it.
     BOOL free = !dragging && (type != kCGEventLeftMouseDragged || pressedZone);
@@ -2856,10 +3210,7 @@ static void pointerAt(CGEventType type, CGEventRef event) {
         CGRect display = CGDisplayBounds([[state->bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
         BOOL inBar = free && CGRectContainsPoint(display, at) && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], at);
         CGPoint onDisplay = CGPointMake(at.x - display.origin.x, CGRectGetMaxY(display) - at.y);
-        PaneFlipToolbar *toolbars[2] = {state->toolbar, state->endbar};
-        for (int i = 0; i < 2; i++) {
-            PaneFlipToolbar *toolbar = toolbars[i];
-            if (!toolbar) continue;
+        for (PaneFlipToolbar *toolbar in buttonsOf(state)) {
             NSInteger button = inBar ? [toolbar buttonAt:onDisplay] : 0;
             if (button) zone = button;
             // A button whose window is open stays lit.
@@ -2877,7 +3228,19 @@ static void pointerAt(CGEventType type, CGEventRef event) {
     if (type != kCGEventLeftMouseUp) return;
     if (zone && zone == pressedZone) {
         if (zone == systemSettingsButton) openSystemSettings();
-        else tellApp(zone);
+        else {
+            if (zone > closedAppsButton) { quietAt = at; setQuiet(YES); }
+            // While the bar is too wide a click is not the zone's lasting choice, which counts again once there is room.
+            for (PaneFlipBarGroups *state in states) {
+                NSNumber *place = @(zone - closedAppsButton);
+                if (!state->closedButtons[place]) continue;
+                if (DockZoneClicked(place, state->opened, &state->clicked, state->tight)) break;
+                arrangeNow();
+                zone = pressedZone = 0;
+                break;
+            }
+            if (zone) tellApp(zone);
+        }
     }
     pressedZone = 0;
 }
@@ -2912,7 +3275,7 @@ void DockZoneGroupsRevert(void) {
     if (hideFinderDot) setFinderDotHidden(NO);
     unwatchPointer();
     for (PaneFlipBarGroups *state in states) {
-        @try { putBack(state); }
+        @try { putBack(state); giveFinderDot(state->bar); }
         @catch (id exception) { os_log_error(groupsLog(), "groups: revert threw %{public}@", exception); }
     }
     os_log_info(groupsLog(), "groups: the app is gone, the Dock's order is back");
@@ -2982,13 +3345,17 @@ void DockZoneGroupsStart(void) {
         if (!tilesThere) return;
         uint64_t hide = 0;
         notify_get_state(dotToken, &hide);
-        @try { setFinderDotHidden(hide != 0); }
+        BOOL before = hideFinderDot;
+        @try {
+            setFinderDotHidden(hide != 0);
+            if (hideFinderDot != before) arrangeFor(@"com.apple.finder");
+        }
         @catch (id exception) { os_log_error(groupsLog(), "groups: Finder's dot threw %{public}@", exception); }
     };
     notify_register_dispatch("dev.paneflip.dockPayload.finderDot", &dotToken, dispatch_get_main_queue(), readDot);
     // The lines are dressed by the Dock's look (light or dark): dress them again when it changes, once the Dock has taken it.
     [[NSDistributedNotificationCenter defaultCenter] addObserverForName:@"AppleInterfaceThemeChangedNotification" object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification *note) {
-        void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) { [state->follower dress]; [state->toolbar dress]; [state->endbar dress]; } };
+        void (^dress)(void) = ^{ for (PaneFlipBarGroups *state in states) { [state->follower dress]; for (PaneFlipToolbar *button in buttonsOf(state)) [button dress]; } };
         dress();
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 300 * NSEC_PER_MSEC), dispatch_get_main_queue(), dress);
     }];

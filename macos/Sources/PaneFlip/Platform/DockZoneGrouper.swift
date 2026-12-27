@@ -39,6 +39,9 @@ final class DockZoneGrouper: DockZoneGrouping {
         // The name and the icon of the PaneFlip button at the left end of a bar.
         try? String(localized: "PaneFlip").write(to: folder.appendingPathComponent("label-paneflip"), atomically: true, encoding: .utf8)
         Self.writeIcon(to: folder)
+        // The names of a zone's button that shows and hides its apps that are not running.
+        try? String(localized: "Show the apps in this zone that are not running").write(to: folder.appendingPathComponent("label-closed-show"), atomically: true, encoding: .utf8)
+        try? String(localized: "Hide the apps in this zone that are not running").write(to: folder.appendingPathComponent("label-closed-hide"), atomically: true, encoding: .utf8)
         let dropFile = folder.appendingPathComponent("drop")
         notify_register_dispatch("dev.paneflip.dockPayload.drop", &token, .main) { [weak self] _ in
             guard let drop = (try? String(contentsOf: dropFile, encoding: .utf8)).flatMap(DockZoneDrop.init(text:)) else { return }

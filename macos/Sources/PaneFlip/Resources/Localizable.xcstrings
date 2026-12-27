@@ -6461,6 +6461,287 @@
         }
       }
     },
+    "At startup, hide apps that are not running" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عند بدء التشغيل، إخفاء التطبيقات غير قيد التشغيل"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При стартиране скриване на нестартираните приложения"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "শুরুতে চালু নেই এমন অ্যাপ লুকান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En iniciar, amaga les aplicacions que no s’executen"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Při spuštění skrýt nespuštěné aplikace"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul apps, der ikke kører, ved start"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Start nicht geöffnete Apps ausblenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Κατά την εκκίνηση, απόκρυψη εφαρμογών που δεν εκτελούνται"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al iniciar, ocultar las apps sin ejecutar"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peida käivitamisel rakendused, mis ei tööta"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هنگام شروع، پنهان کردن برنامه‌هایی که در حال اجرا نیستند"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kätke käynnistyksessä sovellukset, jotka eivät ole käynnissä"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa pagsisimula, itago ang mga app na hindi tumatakbo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Au démarrage, masquer les apps non ouvertes"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בהפעלה, הסתרת אפליקציות שאינן פועלות"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शुरू होने पर नहीं चल रहे ऐप छिपाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pri pokretanju sakrij nepokrenute aplikacije"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indításkor a nem futó alkalmazások elrejtése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat dimulai, sembunyikan aplikasi yang tidak berjalan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All’avvio, nascondi le app non in esecuzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "起動時に、起動していないアプリを非表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "시작 시 실행 중이 아닌 앱 가리기"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paleidžiant slėpti neveikiančias programas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startējot paslēpt nepalaistās lietotnes"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सुरू होताना चालू नसलेले अ‍ॅप्स लपवा"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semasa permulaan, sembunyikan apl yang tidak berjalan"
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul apper som ikke kjører, ved oppstart"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verberg bij het starten apps die niet actief zijn"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przy uruchamianiu ukryj nieuruchomione aplikacje"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao iniciar, ocultar as apps que não estão em execução"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao iniciar, ocultar os apps que não estão em execução"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pornire, ascunde aplicațiile care nu rulează"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При запуске скрывать незапущенные приложения"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pri spustení skryť nespustené aplikácie"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ob zagonu skrij nezagnane aplikacije"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "При покретању сакриј непокренуте апликације"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göm appar som inte körs vid start"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "தொடக்கத்தில் இயங்காத ஆப்களை மறை"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ప్రారంభంలో అమలులో లేని యాప్‌లను దాచు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อเริ่มต้น ให้ซ่อนแอปที่ไม่ได้ทำงาน"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Başlangıçta açık olmayan uygulamaları gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Під час запуску ховати незапущені програми"
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "شروع ہونے پر وہ ایپس چھپائیں جو چل نہیں رہیں"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khi khởi động, ẩn các ứng dụng không chạy"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动时隐藏未运行的应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "啟動時隱藏未執行的 App"
+          }
+        }
+      }
+    },
     "Automatic" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14328,6 +14609,287 @@
         }
       }
     },
+    "Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يظل زر كل منطقة في Dock يُظهرها ويخفيها. إذا لم يتسع Dock لها جميعًا، فسيتم إخفاؤها حتى عند إيقاف هذا الإعداد."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бутонът на всяка зона в Dock продължава да ги показва и скрива. Ако в Dock няма място за всички, те се скриват дори когато това е изключено."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-এ প্রতিটি জোনের বোতাম তখনও সেগুলো দেখায় ও লুকায়। Dock-এ সবগুলোর জায়গা না হলে এটি বন্ধ থাকলেও সেগুলো লুকানো থাকে।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El botó de cada zona al Dock continua mostrant-les i amagant-les. Si al Dock no hi caben totes, s’amaguen encara que això estigui desactivat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tlačítko každé zóny v Docku je dál zobrazuje a skrývá. Pokud pro ně v Docku není dost místa, skryjí se, i když je tato volba vypnutá."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hver zones knap i Dock viser og skjuler dem stadig. Hvis der ikke er plads til dem alle i Dock, skjules de, selvom dette er slået fra."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Taste jeder Zone im Dock blendet sie weiterhin ein und aus. Wenn im Dock nicht genug Platz für alle ist, werden sie auch ausgeblendet, wenn dies ausgeschaltet ist."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το κουμπί κάθε ζώνης στο Dock εξακολουθεί να τις εμφανίζει και να τις αποκρύπτει. Αν δεν χωρούν όλες στο Dock, αποκρύπτονται ακόμη και όταν αυτό είναι ανενεργό."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El botón de cada zona en el Dock sigue mostrándolas y ocultándolas. Si no caben todas en el Dock, se ocultan aunque esto esté desactivado."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iga tsooni nupp Dockis kuvab ja peidab neid endiselt. Kui kõik ei mahu Docki, peidetakse need ka siis, kui see on välja lülitatud."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "دکمهٔ هر ناحیه در Dock همچنان آن‌ها را نمایش می‌دهد و پنهان می‌کند. اگر Dock برای همهٔ آن‌ها جا نداشته باشد، حتی وقتی این گزینه خاموش است پنهان می‌شوند."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunkin alueen painike Dockissa näyttää ja kätkee ne edelleen. Jos kaikki eivät mahdu Dockiin, ne kätketään, vaikka tämä olisi pois päältä."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ipinapakita at itinatago pa rin ang mga ito ng button ng bawat zone sa Dock. Kung hindi kasya ang lahat sa Dock, nakatago ang mga ito kahit naka-off ito."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le bouton de chaque zone dans le Dock permet toujours de les afficher et de les masquer. Si le Dock n’a pas assez de place pour toutes, elles sont masquées même lorsque cette option est désactivée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הכפתור של כל אזור ב-Dock עדיין מציג ומסתיר אותן. אם אין ב-Dock מקום לכולן, הן מוסתרות גם כשהאפשרות הזו כבויה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock में हर ज़ोन का बटन तब भी उन्हें दिखाता और छिपाता है। अगर Dock में सभी के लिए जगह नहीं है, तो इसके बंद होने पर भी वे छिपे रहते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipka svake zone u Docku i dalje ih prikazuje i skriva. Ako u Docku nema mjesta za sve, skrivaju se i kad je ovo isključeno."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az egyes zónák gombja a Dockban továbbra is megjeleníti és elrejti őket. Ha nem fér el mind a Dockban, akkor is el lesznek rejtve, ha ez ki van kapcsolva."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tombol setiap zona di Dock tetap menampilkan dan menyembunyikannya. Jika Dock tidak cukup untuk semuanya, aplikasi disembunyikan meskipun ini dinonaktifkan."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il pulsante di ogni zona nel Dock continua a mostrarle e nasconderle. Se nel Dock non c’è spazio per tutte, vengono nascoste anche quando questa opzione è disattivata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dockの各ゾーンのボタンで、いつでも表示/非表示を切り替えられます。Dockにすべてが収まらない場合は、オフでも非表示になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock에 있는 각 영역의 버튼으로 계속 보거나 가릴 수 있습니다. Dock에 모두 표시할 공간이 없으면 이 설정이 꺼져 있어도 가려집니다."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kiekvienos zonos mygtukas Docke vis tiek jas rodo ir slepia. Jei Docke visoms neužtenka vietos, jos slepiamos net kai tai išjungta."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Katras zonas poga Dockā joprojām tās rāda un paslēpj. Ja Dockā visām nepietiek vietas, tās tiek paslēptas arī tad, ja šī opcija ir izslēgta."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock मधील प्रत्येक झोनचे बटण तरीही ते दाखवते आणि लपवते. Dock मध्ये सर्वांसाठी जागा नसल्यास, हे बंद असतानाही ते लपवले जातात."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Butang setiap zon dalam Dock masih menunjukkan dan menyembunyikannya. Jika Dock tidak cukup ruang untuk semuanya, apl disembunyikan walaupun ini dimatikan."
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Knappen til hver sone i Dock viser og skjuler dem fortsatt. Hvis det ikke er plass til alle i Dock, skjules de selv om dette er av."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De knop van elke zone in de Dock toont en verbergt ze nog steeds. Als er in de Dock geen ruimte is voor allemaal, worden ze ook verborgen wanneer dit uitstaat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przycisk każdej strefy w Docku nadal je pokazuje i ukrywa. Jeśli w Docku nie ma miejsca na wszystkie, są ukrywane nawet wtedy, gdy ta opcja jest wyłączona."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O botão de cada zona no Dock continua a mostrá-las e a ocultá-las. Se o Dock não tiver espaço para todas, são ocultadas mesmo com esta opção desativada."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O botão de cada zona no Dock continua mostrando e ocultando esses apps. Se o Dock não tiver espaço para todos, eles ficam ocultos mesmo com esta opção desativada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Butonul fiecărei zone din Dock le afișează și le ascunde în continuare. Dacă în Dock nu este loc pentru toate, sunt ascunse chiar și când opțiunea este dezactivată."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка каждой зоны в Dock по-прежнему показывает и скрывает их. Если в Dock не хватает места для всех, они скрываются, даже когда этот параметр выключен."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tlačidlo každej zóny v Docku ich naďalej zobrazuje a skrýva. Ak v Docku nie je miesto pre všetky, skryjú sa, aj keď je táto voľba vypnutá."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gumb vsakega območja v Docku jih še vedno prikazuje in skriva. Če v Docku ni prostora za vse, so skrite tudi, ko je to izklopljeno."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Дугме сваке зоне у Dock-у их и даље приказује и скрива. Ако у Dock-у нема места за све, скривају се и када је ово искључено."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varje zons knapp i Dock visar och gömmer dem fortfarande. Om alla inte får plats i Dock göms de även när detta är avstängt."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock இல் ஒவ்வொரு மண்டலத்தின் பொத்தானும் அவற்றைத் தொடர்ந்து காட்டும், மறைக்கும். Dock இல் அனைத்திற்கும் இடமில்லை என்றால், இது முடக்கப்பட்டிருந்தாலும் அவை மறைக்கப்படும்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock లో ప్రతి జోన్ బటన్ ఇప్పటికీ వాటిని చూపుతుంది, దాచుతుంది. Dock లో అన్నింటికీ స్థలం లేకపోతే, ఇది ఆఫ్‌లో ఉన్నా అవి దాచబడతాయి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ปุ่มของแต่ละโซนใน Dock ยังคงแสดงและซ่อนแอปเหล่านั้นได้ หาก Dock มีที่ไม่พอสำหรับทุกแอป แอปเหล่านั้นจะถูกซ่อนแม้ปิดตัวเลือกนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock'taki her bölgenin düğmesi onları yine gösterir ve gizler. Dock'ta hepsine yer yoksa bu ayar kapalıyken de gizlenirler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Кнопка кожної зони в Dock і далі показує та ховає їх. Якщо в Dock бракує місця для всіх, вони ховаються, навіть коли це вимкнено."
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock میں ہر زون کا بٹن پھر بھی انہیں دکھاتا اور چھپاتا ہے۔ اگر Dock میں سب کے لیے جگہ نہ ہو تو یہ بند ہونے پر بھی وہ چھپ جاتی ہیں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nút của mỗi vùng trong Dock vẫn hiển thị và ẩn chúng. Nếu Dock không đủ chỗ cho tất cả, chúng sẽ bị ẩn ngay cả khi tùy chọn này tắt."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock 中每个区域的按钮仍可显示和隐藏它们。如果 Dock 容纳不下所有应用，即使关闭此选项，它们也会被隐藏。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock 中每個區域的按鈕仍可顯示和隱藏它們。如果 Dock 容納不下所有 App，即使關閉此選項，它們也會被隱藏。"
+          }
+        }
+      }
+    },
     "Edit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -18257,6 +18819,286 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已隱藏"
+          }
+        }
+      }
+    },
+    "Hide the apps in this zone that are not running" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إخفاء تطبيقات هذه المنطقة غير قيد التشغيل"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скриване на нестартираните приложения в тази зона"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই জোনের চালু নেই এমন অ্যাপ লুকান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amaga les aplicacions d’aquesta zona que no s’executen"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrýt nespuštěné aplikace v této zóně"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul apps i denne zone, der ikke kører"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht geöffnete Apps in dieser Zone ausblenden"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Απόκρυψη εφαρμογών αυτής της ζώνης που δεν εκτελούνται"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar las apps sin ejecutar de esta zona"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peida selle tsooni käivitamata rakendused"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "پنهان کردن برنامه‌های این ناحیه که در حال اجرا نیستند"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kätke tämän alueen sovellukset, jotka eivät ole käynnissä"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Itago ang mga app sa zone na ito na hindi tumatakbo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les apps non ouvertes de cette zone"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הסתרת האפליקציות באזור זה שאינן פועלות"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस ज़ोन के नहीं चल रहे ऐप छिपाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sakrij nepokrenute aplikacije u ovoj zoni"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A zóna nem futó alkalmazásainak elrejtése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan aplikasi di zona ini yang tidak berjalan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi le app non in esecuzione in questa zona"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このゾーンの起動していないアプリを非表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 영역에서 실행 중이 아닌 앱 가리기"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slėpti nepaleistas šios zonos programas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paslēpt šīs zonas nepalaistās lietotnes"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "या झोनमधील चालू नसलेले अ‍ॅप्स लपवा"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sembunyikan apl dalam zon ini yang tidak berjalan"
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skjul apper i denne sonen som ikke kjører"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verberg apps in deze zone die niet actief zijn"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ukryj nieuruchomione aplikacje w tej strefie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar as apps desta zona que não estão em execução"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ocultar os apps desta zona que não estão em execução"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascunde aplicațiile din această zonă care nu rulează"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Скрыть незапущенные приложения в этой зоне"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skryť nespustené aplikácie v tejto zóne"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skrij nezagnane aplikacije v tem območju"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сакриј непокренуте апликације у овој зони"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Göm appar i den här zonen som inte körs"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த மண்டலத்தில் இயங்காத ஆப்களை மறை"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఈ జోన్‌లో అమలులో లేని యాప్‌లను దాచు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ซ่อนแอปที่ไม่ได้ทำงานในโซนนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölgedeki açık olmayan uygulamaları gizle"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сховати незапущені програми в цій зоні"
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس زون کی وہ ایپس چھپائیں جو چل نہیں رہیں"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ẩn các ứng dụng không chạy trong vùng này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏此区域中未运行的应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隱藏此區域中未執行的 App"
           }
         }
       }
@@ -42690,6 +43532,286 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示所有區域中已開啟的視窗"
+          }
+        }
+      }
+    },
+    "Show the apps in this zone that are not running" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إظهار تطبيقات هذه المنطقة غير قيد التشغيل"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показване на нестартираните приложения в тази зона"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "এই জোনের চালু নেই এমন অ্যাপ দেখান"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra les aplicacions d’aquesta zona que no s’executen"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobrazit nespuštěné aplikace v této zóně"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis apps i denne zone, der ikke kører"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht geöffnete Apps in dieser Zone anzeigen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Εμφάνιση εφαρμογών αυτής της ζώνης που δεν εκτελούνται"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar las apps sin ejecutar de esta zona"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kuva selle tsooni käivitamata rakendused"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نمایش برنامه‌های این ناحیه که در حال اجرا نیستند"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näytä tämän alueen sovellukset, jotka eivät ole käynnissä"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ipakita ang mga app sa zone na ito na hindi tumatakbo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les apps non ouvertes de cette zone"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הצגת האפליקציות באזור זה שאינן פועלות"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "इस ज़ोन के नहीं चल रहे ऐप दिखाएँ"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prikaži nepokrenute aplikacije u ovoj zoni"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A zóna nem futó alkalmazásainak megjelenítése"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tampilkan aplikasi di zona ini yang tidak berjalan"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra le app non in esecuzione in questa zona"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このゾーンの起動していないアプリを表示"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 영역에서 실행 중이 아닌 앱 보기"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rodyti nepaleistas šios zonos programas"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rādīt šīs zonas nepalaistās lietotnes"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "या झोनमधील चालू नसलेले अ‍ॅप्स दाखवा"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tunjukkan apl dalam zon ini yang tidak berjalan"
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vis apper i denne sonen som ikke kjører"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toon apps in deze zone die niet actief zijn"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż nieuruchomione aplikacje w tej strefie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar as apps desta zona que não estão em execução"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar os apps desta zona que não estão em execução"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afișează aplicațiile din această zonă care nu rulează"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать незапущенные приложения в этой зоне"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zobraziť nespustené aplikácie v tejto zóne"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prikaži nezagnane aplikacije v tem območju"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Прикажи непокренуте апликације у овој зони"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa appar i den här zonen som inte körs"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "இந்த மண்டலத்தில் இயங்காத ஆப்களைக் காட்டு"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ఈ జోన్‌లో అమలులో లేని యాప్‌లను చూపు"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "แสดงแอปที่ไม่ได้ทำงานในโซนนี้"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bölgedeki açık olmayan uygulamaları göster"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показати незапущені програми в цій зоні"
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اس زون کی وہ ایپس دکھائیں جو چل نہیں رہیں"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiển thị các ứng dụng không chạy trong vùng này"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示此区域中未运行的应用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示此區域中未執行的 App"
           }
         }
       }

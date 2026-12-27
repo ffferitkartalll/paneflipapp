@@ -9,12 +9,15 @@ public struct DockZoneEntry: Equatable {
     public let bundleID: String
     /// The app has a window in an earlier zone of the display too, so its own tile stands there and this icon is a copy of it.
     public let isCopy: Bool
+    /// The zone hides its apps that are not running.
+    public let hidesClosed: Bool
 
-    public init(display: String, zone: Int, label: String, bundleID: String, isCopy: Bool) {
+    public init(display: String, zone: Int, label: String, bundleID: String, isCopy: Bool, hidesClosed: Bool = false) {
         self.display = display
         self.zone = zone
         self.label = label
         self.bundleID = bundleID
         self.isCopy = isCopy
+        self.hidesClosed = hidesClosed
     }
 }
