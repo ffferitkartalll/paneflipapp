@@ -6461,283 +6461,283 @@
         }
       }
     },
-    "At startup, hide apps that are not running" : {
+    "At startup, hide closed apps" : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "عند بدء التشغيل، إخفاء التطبيقات غير قيد التشغيل"
+            "value" : "عند بدء التشغيل، إخفاء التطبيقات المغلقة"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При стартиране скриване на нестартираните приложения"
+            "value" : "При стартиране скриване на затворените приложения"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "শুরুতে চালু নেই এমন অ্যাপ লুকান"
+            "value" : "শুরুতে বন্ধ অ্যাপ লুকান"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En iniciar, amaga les aplicacions que no s’executen"
+            "value" : "En iniciar, amaga les aplicacions tancades"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Při spuštění skrýt nespuštěné aplikace"
+            "value" : "Při spuštění skrýt zavřené aplikace"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skjul apps, der ikke kører, ved start"
+            "value" : "Skjul lukkede apps ved start"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Start nicht geöffnete Apps ausblenden"
+            "value" : "Beim Start geschlossene Apps ausblenden"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Κατά την εκκίνηση, απόκρυψη εφαρμογών που δεν εκτελούνται"
+            "value" : "Κατά την εκκίνηση, απόκρυψη κλειστών εφαρμογών"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al iniciar, ocultar las apps sin ejecutar"
+            "value" : "Al iniciar, ocultar las apps cerradas"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peida käivitamisel rakendused, mis ei tööta"
+            "value" : "Peida käivitamisel suletud rakendused"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "هنگام شروع، پنهان کردن برنامه‌هایی که در حال اجرا نیستند"
+            "value" : "هنگام شروع، پنهان کردن برنامه‌های بسته"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kätke käynnistyksessä sovellukset, jotka eivät ole käynnissä"
+            "value" : "Kätke suljetut sovellukset käynnistyksessä"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sa pagsisimula, itago ang mga app na hindi tumatakbo"
+            "value" : "Sa pagsisimula, itago ang mga saradong app"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Au démarrage, masquer les apps non ouvertes"
+            "value" : "Au démarrage, masquer les apps fermées"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בהפעלה, הסתרת אפליקציות שאינן פועלות"
+            "value" : "בהפעלה, הסתרת אפליקציות סגורות"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "शुरू होने पर नहीं चल रहे ऐप छिपाएँ"
+            "value" : "शुरू होने पर बंद ऐप छिपाएँ"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pri pokretanju sakrij nepokrenute aplikacije"
+            "value" : "Pri pokretanju sakrij zatvorene aplikacije"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Indításkor a nem futó alkalmazások elrejtése"
+            "value" : "Indításkor a bezárt alkalmazások elrejtése"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saat dimulai, sembunyikan aplikasi yang tidak berjalan"
+            "value" : "Saat dimulai, sembunyikan aplikasi yang ditutup"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "All’avvio, nascondi le app non in esecuzione"
+            "value" : "All’avvio, nascondi le app chiuse"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "起動時に、起動していないアプリを非表示"
+            "value" : "起動時に、閉じているアプリを非表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "시작 시 실행 중이 아닌 앱 가리기"
+            "value" : "시작 시 닫힌 앱 가리기"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paleidžiant slėpti neveikiančias programas"
+            "value" : "Paleidžiant slėpti uždarytas programas"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Startējot paslēpt nepalaistās lietotnes"
+            "value" : "Startējot paslēpt aizvērtās lietotnes"
           }
         },
         "mr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सुरू होताना चालू नसलेले अ‍ॅप्स लपवा"
+            "value" : "सुरू होताना बंद अ‍ॅप्स लपवा"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Semasa permulaan, sembunyikan apl yang tidak berjalan"
+            "value" : "Semasa permulaan, sembunyikan apl yang ditutup"
           }
         },
         "nb-NO" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skjul apper som ikke kjører, ved oppstart"
+            "value" : "Skjul lukkede apper ved oppstart"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verberg bij het starten apps die niet actief zijn"
+            "value" : "Verberg gesloten apps bij het starten"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Przy uruchamianiu ukryj nieuruchomione aplikacje"
+            "value" : "Przy uruchamianiu ukryj zamknięte aplikacje"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao iniciar, ocultar as apps que não estão em execução"
+            "value" : "Ao iniciar, ocultar as apps fechadas"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ao iniciar, ocultar os apps que não estão em execução"
+            "value" : "Ao iniciar, ocultar os apps fechados"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La pornire, ascunde aplicațiile care nu rulează"
+            "value" : "La pornire, ascunde aplicațiile închise"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При запуске скрывать незапущенные приложения"
+            "value" : "При запуске скрывать закрытые приложения"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pri spustení skryť nespustené aplikácie"
+            "value" : "Pri spustení skryť zatvorené aplikácie"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ob zagonu skrij nezagnane aplikacije"
+            "value" : "Ob zagonu skrij zaprte aplikacije"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "При покретању сакриј непокренуте апликације"
+            "value" : "При покретању сакриј затворене апликације"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Göm appar som inte körs vid start"
+            "value" : "Göm stängda appar vid start"
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "தொடக்கத்தில் இயங்காத ஆப்களை மறை"
+            "value" : "தொடக்கத்தில் மூடப்பட்ட ஆப்களை மறை"
           }
         },
         "te" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ప్రారంభంలో అమలులో లేని యాప్‌లను దాచు"
+            "value" : "ప్రారంభంలో మూసివేసిన యాప్‌లను దాచు"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เมื่อเริ่มต้น ให้ซ่อนแอปที่ไม่ได้ทำงาน"
+            "value" : "เมื่อเริ่มต้น ให้ซ่อนแอปที่ปิดอยู่"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başlangıçta açık olmayan uygulamaları gizle"
+            "value" : "Başlangıçta kapalı uygulamaları gizle"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Під час запуску ховати незапущені програми"
+            "value" : "Під час запуску ховати закриті програми"
           }
         },
         "ur-PK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "شروع ہونے پر وہ ایپس چھپائیں جو چل نہیں رہیں"
+            "value" : "شروع ہونے پر بند ایپس چھپائیں"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Khi khởi động, ẩn các ứng dụng không chạy"
+            "value" : "Khi khởi động, ẩn các ứng dụng đã đóng"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "启动时隐藏未运行的应用"
+            "value" : "启动时隐藏已关闭的应用"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "啟動時隱藏未執行的 App"
+            "value" : "啟動時隱藏已關閉的 App"
           }
         }
       }
@@ -18823,282 +18823,282 @@
         }
       }
     },
-    "Hide the apps in this zone that are not running" : {
+    "Hide the closed apps in this zone" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إخفاء تطبيقات هذه المنطقة غير قيد التشغيل"
+            "value" : "إخفاء التطبيقات المغلقة في هذه المنطقة"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скриване на нестартираните приложения в тази зона"
+            "value" : "Скриване на затворените приложения в тази зона"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই জোনের চালু নেই এমন অ্যাপ লুকান"
+            "value" : "এই জোনের বন্ধ অ্যাপ লুকান"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amaga les aplicacions d’aquesta zona que no s’executen"
+            "value" : "Amaga les aplicacions tancades d’aquesta zona"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrýt nespuštěné aplikace v této zóně"
+            "value" : "Skrýt zavřené aplikace v této zóně"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skjul apps i denne zone, der ikke kører"
+            "value" : "Skjul lukkede apps i denne zone"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht geöffnete Apps in dieser Zone ausblenden"
+            "value" : "Geschlossene Apps in dieser Zone ausblenden"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Απόκρυψη εφαρμογών αυτής της ζώνης που δεν εκτελούνται"
+            "value" : "Απόκρυψη κλειστών εφαρμογών αυτής της ζώνης"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar las apps sin ejecutar de esta zona"
+            "value" : "Ocultar las apps cerradas de esta zona"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peida selle tsooni käivitamata rakendused"
+            "value" : "Peida selle tsooni suletud rakendused"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "پنهان کردن برنامه‌های این ناحیه که در حال اجرا نیستند"
+            "value" : "پنهان کردن برنامه‌های بستهٔ این ناحیه"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kätke tämän alueen sovellukset, jotka eivät ole käynnissä"
+            "value" : "Kätke tämän alueen suljetut sovellukset"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Itago ang mga app sa zone na ito na hindi tumatakbo"
+            "value" : "Itago ang mga saradong app sa zone na ito"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer les apps non ouvertes de cette zone"
+            "value" : "Masquer les apps fermées de cette zone"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הסתרת האפליקציות באזור זה שאינן פועלות"
+            "value" : "הסתרת האפליקציות הסגורות באזור זה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस ज़ोन के नहीं चल रहे ऐप छिपाएँ"
+            "value" : "इस ज़ोन के बंद ऐप छिपाएँ"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sakrij nepokrenute aplikacije u ovoj zoni"
+            "value" : "Sakrij zatvorene aplikacije u ovoj zoni"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A zóna nem futó alkalmazásainak elrejtése"
+            "value" : "A zóna bezárt alkalmazásainak elrejtése"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sembunyikan aplikasi di zona ini yang tidak berjalan"
+            "value" : "Sembunyikan aplikasi yang ditutup di zona ini"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi le app non in esecuzione in questa zona"
+            "value" : "Nascondi le app chiuse in questa zona"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このゾーンの起動していないアプリを非表示"
+            "value" : "このゾーンの閉じているアプリを非表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 영역에서 실행 중이 아닌 앱 가리기"
+            "value" : "이 영역에서 닫힌 앱 가리기"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slėpti nepaleistas šios zonos programas"
+            "value" : "Slėpti uždarytas šios zonos programas"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paslēpt šīs zonas nepalaistās lietotnes"
+            "value" : "Paslēpt šīs zonas aizvērtās lietotnes"
           }
         },
         "mr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "या झोनमधील चालू नसलेले अ‍ॅप्स लपवा"
+            "value" : "या झोनमधील बंद अ‍ॅप्स लपवा"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sembunyikan apl dalam zon ini yang tidak berjalan"
+            "value" : "Sembunyikan apl yang ditutup dalam zon ini"
           }
         },
         "nb-NO" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skjul apper i denne sonen som ikke kjører"
+            "value" : "Skjul lukkede apper i denne sonen"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verberg apps in deze zone die niet actief zijn"
+            "value" : "Verberg gesloten apps in deze zone"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ukryj nieuruchomione aplikacje w tej strefie"
+            "value" : "Ukryj zamknięte aplikacje w tej strefie"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar as apps desta zona que não estão em execução"
+            "value" : "Ocultar as apps fechadas desta zona"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar os apps desta zona que não estão em execução"
+            "value" : "Ocultar os apps fechados desta zona"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ascunde aplicațiile din această zonă care nu rulează"
+            "value" : "Ascunde aplicațiile închise din această zonă"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрыть незапущенные приложения в этой зоне"
+            "value" : "Скрыть закрытые приложения в этой зоне"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skryť nespustené aplikácie v tejto zóne"
+            "value" : "Skryť zatvorené aplikácie v tejto zóne"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Skrij nezagnane aplikacije v tem območju"
+            "value" : "Skrij zaprte aplikacije v tem območju"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сакриј непокренуте апликације у овој зони"
+            "value" : "Сакриј затворене апликације у овој зони"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Göm appar i den här zonen som inte körs"
+            "value" : "Göm stängda appar i den här zonen"
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "இந்த மண்டலத்தில் இயங்காத ஆப்களை மறை"
+            "value" : "இந்த மண்டலத்தில் மூடப்பட்ட ஆப்களை மறை"
           }
         },
         "te" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ఈ జోన్‌లో అమలులో లేని యాప్‌లను దాచు"
+            "value" : "ఈ జోన్‌లో మూసివేసిన యాప్‌లను దాచు"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ซ่อนแอปที่ไม่ได้ทำงานในโซนนี้"
+            "value" : "ซ่อนแอปที่ปิดอยู่ในโซนนี้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölgedeki açık olmayan uygulamaları gizle"
+            "value" : "Bölgedeki kapalı uygulamaları gizle"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сховати незапущені програми в цій зоні"
+            "value" : "Сховати закриті програми в цій зоні"
           }
         },
         "ur-PK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اس زون کی وہ ایپس چھپائیں جو چل نہیں رہیں"
+            "value" : "اس زون کی بند ایپس چھپائیں"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ẩn các ứng dụng không chạy trong vùng này"
+            "value" : "Ẩn các ứng dụng đã đóng trong vùng này"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隐藏此区域中未运行的应用"
+            "value" : "隐藏此区域中已关闭的应用"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隱藏此區域中未執行的 App"
+            "value" : "隱藏此區域中已關閉的 App"
           }
         }
       }
@@ -43536,282 +43536,282 @@
         }
       }
     },
-    "Show the apps in this zone that are not running" : {
+    "Show the closed apps in this zone" : {
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إظهار تطبيقات هذه المنطقة غير قيد التشغيل"
+            "value" : "إظهار التطبيقات المغلقة في هذه المنطقة"
           }
         },
         "bg" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показване на нестартираните приложения в тази зона"
+            "value" : "Показване на затворените приложения в тази зона"
           }
         },
         "bn" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "এই জোনের চালু নেই এমন অ্যাপ দেখান"
+            "value" : "এই জোনের বন্ধ অ্যাপ দেখান"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra les aplicacions d’aquesta zona que no s’executen"
+            "value" : "Mostra les aplicacions tancades d’aquesta zona"
           }
         },
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobrazit nespuštěné aplikace v této zóně"
+            "value" : "Zobrazit zavřené aplikace v této zóně"
           }
         },
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vis apps i denne zone, der ikke kører"
+            "value" : "Vis lukkede apps i denne zone"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nicht geöffnete Apps in dieser Zone anzeigen"
+            "value" : "Geschlossene Apps in dieser Zone anzeigen"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Εμφάνιση εφαρμογών αυτής της ζώνης που δεν εκτελούνται"
+            "value" : "Εμφάνιση κλειστών εφαρμογών αυτής της ζώνης"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar las apps sin ejecutar de esta zona"
+            "value" : "Mostrar las apps cerradas de esta zona"
           }
         },
         "et" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kuva selle tsooni käivitamata rakendused"
+            "value" : "Kuva selle tsooni suletud rakendused"
           }
         },
         "fa" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "نمایش برنامه‌های این ناحیه که در حال اجرا نیستند"
+            "value" : "نمایش برنامه‌های بستهٔ این ناحیه"
           }
         },
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Näytä tämän alueen sovellukset, jotka eivät ole käynnissä"
+            "value" : "Näytä tämän alueen suljetut sovellukset"
           }
         },
         "fil" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ipakita ang mga app sa zone na ito na hindi tumatakbo"
+            "value" : "Ipakita ang mga saradong app sa zone na ito"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les apps non ouvertes de cette zone"
+            "value" : "Afficher les apps fermées de cette zone"
           }
         },
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הצגת האפליקציות באזור זה שאינן פועלות"
+            "value" : "הצגת האפליקציות הסגורות באזור זה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "इस ज़ोन के नहीं चल रहे ऐप दिखाएँ"
+            "value" : "इस ज़ोन के बंद ऐप दिखाएँ"
           }
         },
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prikaži nepokrenute aplikacije u ovoj zoni"
+            "value" : "Prikaži zatvorene aplikacije u ovoj zoni"
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A zóna nem futó alkalmazásainak megjelenítése"
+            "value" : "A zóna bezárt alkalmazásainak megjelenítése"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tampilkan aplikasi di zona ini yang tidak berjalan"
+            "value" : "Tampilkan aplikasi yang ditutup di zona ini"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra le app non in esecuzione in questa zona"
+            "value" : "Mostra le app chiuse in questa zona"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このゾーンの起動していないアプリを表示"
+            "value" : "このゾーンの閉じているアプリを表示"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 영역에서 실행 중이 아닌 앱 보기"
+            "value" : "이 영역에서 닫힌 앱 보기"
           }
         },
         "lt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rodyti nepaleistas šios zonos programas"
+            "value" : "Rodyti uždarytas šios zonos programas"
           }
         },
         "lv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rādīt šīs zonas nepalaistās lietotnes"
+            "value" : "Rādīt šīs zonas aizvērtās lietotnes"
           }
         },
         "mr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "या झोनमधील चालू नसलेले अ‍ॅप्स दाखवा"
+            "value" : "या झोनमधील बंद अ‍ॅप्स दाखवा"
           }
         },
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tunjukkan apl dalam zon ini yang tidak berjalan"
+            "value" : "Tunjukkan apl yang ditutup dalam zon ini"
           }
         },
         "nb-NO" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vis apper i denne sonen som ikke kjører"
+            "value" : "Vis lukkede apper i denne sonen"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Toon apps in deze zone die niet actief zijn"
+            "value" : "Toon gesloten apps in deze zone"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pokaż nieuruchomione aplikacje w tej strefie"
+            "value" : "Pokaż zamknięte aplikacje w tej strefie"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar as apps desta zona que não estão em execução"
+            "value" : "Mostrar as apps fechadas desta zona"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostrar os apps desta zona que não estão em execução"
+            "value" : "Mostrar os apps fechados desta zona"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afișează aplicațiile din această zonă care nu rulează"
+            "value" : "Afișează aplicațiile închise din această zonă"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показать незапущенные приложения в этой зоне"
+            "value" : "Показать закрытые приложения в этой зоне"
           }
         },
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zobraziť nespustené aplikácie v tejto zóne"
+            "value" : "Zobraziť zatvorené aplikácie v tejto zóne"
           }
         },
         "sl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prikaži nezagnane aplikacije v tem območju"
+            "value" : "Prikaži zaprte aplikacije v tem območju"
           }
         },
         "sr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Прикажи непокренуте апликације у овој зони"
+            "value" : "Прикажи затворене апликације у овој зони"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visa appar i den här zonen som inte körs"
+            "value" : "Visa stängda appar i den här zonen"
           }
         },
         "ta" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "இந்த மண்டலத்தில் இயங்காத ஆப்களைக் காட்டு"
+            "value" : "இந்த மண்டலத்தில் மூடப்பட்ட ஆப்களைக் காட்டு"
           }
         },
         "te" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ఈ జోన్‌లో అమలులో లేని యాప్‌లను చూపు"
+            "value" : "ఈ జోన్‌లో మూసివేసిన యాప్‌లను చూపు"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แสดงแอปที่ไม่ได้ทำงานในโซนนี้"
+            "value" : "แสดงแอปที่ปิดอยู่ในโซนนี้"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bölgedeki açık olmayan uygulamaları göster"
+            "value" : "Bölgedeki kapalı uygulamaları göster"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показати незапущені програми в цій зоні"
+            "value" : "Показати закриті програми в цій зоні"
           }
         },
         "ur-PK" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "اس زون کی وہ ایپس دکھائیں جو چل نہیں رہیں"
+            "value" : "اس زون کی بند ایپس دکھائیں"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hiển thị các ứng dụng không chạy trong vùng này"
+            "value" : "Hiển thị các ứng dụng đã đóng trong vùng này"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示此区域中未运行的应用"
+            "value" : "显示此区域中已关闭的应用"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示此區域中未執行的 App"
+            "value" : "顯示此區域中已關閉的 App"
           }
         }
       }
