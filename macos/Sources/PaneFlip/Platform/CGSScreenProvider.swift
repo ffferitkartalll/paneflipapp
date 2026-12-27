@@ -150,16 +150,17 @@ final class CGSScreenProvider: ScreenProviding {
         let dock = dockRect()
         let managed = CGSCopyManagedDisplaySpaces(conn) as? [[String: Any]] ?? []   // once for every display
         dockHome.update(displays: Set(NSScreen.screens.map(displayUUID)),
-                        dockDisplay: dock.flatMap { dock in NSScreen.screens.first { flip($0.frame).intersects(dock) }.map(displayUUID) })
-        let ownBars = secondBarDisplays()
+                        dockDisplay: dock.flatMap { dock in NSScreen.screens.first { DockArea.stands(dock, on: flip($0.frame)) }.map(displayUUID) })
+        let ownBars = secondBarDisplays(), orientation = CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String
         return NSScreen.screens.map { s in
             let uuid = displayUUID(s)
             let space = CGSManagedDisplayGetCurrentSpace(conn, uuid as CFString)
             let legacy = "\(uuid)|\(space)"
             let desktops = ordinaryDesktops(onDisplay: uuid, in: managed)
             let position = desktops.firstIndex(of: space).map { $0 + 1 }
-            let tray = uuid == dockHome.phantom || ownBars.contains(uuid) ? missedDock(on: s) : dock
-            let usable = DockArea.excluding(tray.map { reserved($0, on: s) }, from: flip(s.visibleFrame), onDisplay: flip(s.frame))
+            let tray = uuid == dockHome.phantom || ownBars.contains(uuid) ? missedDock(on: s, orientation: orientation) : dock
+            let usable = DockArea.excluding(tray.map { reserved($0, on: s, orientation: orientation) }, from: flip(s.visibleFrame), orientation: orientation, onDisplay: flip(s.frame),
+                                            slack: lastStrip == nil ? 8 : 0.5)
             return ScreenInfo(key: position.map { "\(uuid)|d\($0)" } ?? legacy, name: s.localizedName, size: s.frame.size,
                               cocoaFrame: s.frame, cocoaVisibleFrame: flip(usable), axVisible: usable,
                               axVisibleAfterQuit: ownBars.contains(uuid) && uuid != dockHome.phantom ? flip(s.visibleFrame) : nil,
@@ -186,27 +187,32 @@ final class CGSScreenProvider: ScreenProviding {
     /// A display that was unplugged with the Dock on it and has come back while the Dock stayed on the other one is laid out as if the Dock still stood
     /// there: a stand-in for the Dock, widened to the strip the system keeps free (see `reserved`). Nothing without such a strip (the Dock hides, or was
     /// never seen on a display).
-    private func missedDock(on s: NSScreen) -> CGRect? {
+    private func missedDock(on s: NSScreen, orientation: String?) -> CGRect? {
         guard lastStrip != nil, !(CFPreferencesCopyAppValue("autohide" as CFString, "com.apple.dock" as CFString) as? Bool ?? false) else { return nil }
-        return DockArea.standIn(orientation: CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String, onDisplay: flip(s.frame))
+        return DockArea.standIn(orientation: orientation, onDisplay: flip(s.frame))
     }
 
     /// How much the system keeps free along the Dock's edge, learnt while the Dock stands on a display and the system has made room for it.
     private var lastStrip: CGFloat?
+    /// The size of the icons the user had chosen when it was learnt.
+    private var lastTileSize: Double?
 
     /// The strip the system keeps free along the Dock's edge (the tray stands a few points inside it, or outside). After a display was unplugged the system
     /// does not make that room on the display the Dock lands on, so the strip learnt earlier is used.
-    private func reserved(_ dock: CGRect, on s: NSScreen) -> CGRect {
+    private func reserved(_ dock: CGRect, on s: NSScreen, orientation: String?) -> CGRect {
         let display = flip(s.frame)
-        guard dock.intersects(display) else { return dock }
-        let orientation = CFPreferencesCopyAppValue("orientation" as CFString, "com.apple.dock" as CFString) as? String
+        guard DockArea.stands(dock, on: display) else { return dock }
         let inset: CGFloat
         switch orientation {
         case "left": inset = s.visibleFrame.minX - s.frame.minX
         case "right": inset = s.frame.maxX - s.visibleFrame.maxX
         default: inset = s.visibleFrame.minY - s.frame.minY
         }
-        if inset > 0 { lastStrip = inset }
+        if inset > 0 {
+            let tileSize = CFPreferencesCopyAppValue("tilesize" as CFString, "com.apple.dock" as CFString) as? Double
+            lastStrip = DockArea.strip(inset: inset, last: tileSize == lastTileSize ? lastStrip : nil, dock: dock, orientation: orientation, onDisplay: display)
+            lastTileSize = tileSize
+        }
         guard let strip = lastStrip else { return dock }
         return DockArea.reserved(dock, strip: strip, orientation: orientation, onDisplay: display)
     }

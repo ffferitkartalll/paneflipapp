@@ -34,6 +34,14 @@ final class UserDefaultsSettingsStorageTests: XCTestCase {
         XCTAssertTrue(storage.load().scrollStopsAtZones)
     }
 
+    func testTheZonesStartShowingTheirClosedAppsUntilTurnedOnAndThenKept() {
+        XCTAssertFalse(storage.load().dockStartsHidingClosedApps)
+        var values = SettingsValues()
+        values.dockStartsHidingClosedApps = true
+        storage.save(values)
+        XCTAssertTrue(storage.load().dockStartsHidingClosedApps)
+    }
+
     func testTheDocksFocusedZoneBandIsShownUntilTurnedOffAndThenKept() {
         XCTAssertTrue(storage.load().dockFocusedZoneLight)
         var values = SettingsValues()

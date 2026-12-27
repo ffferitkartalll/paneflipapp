@@ -1455,9 +1455,9 @@ __attribute__((constructor)) static void start(void) {
                 // A Dock that began before the app is the one the app is about to restart: it only slides off the screen (and back, if no restart comes).
                 // A Dock that began after it is the one the payload arranges (the restart's, or one the system made later). The Dock's age alone
                 // could not tell: a Dock younger than the old 20 s bound (just restarted by a previous run) was arranged and shown as well.
-                // The rule is binding, macos/DECISIONS.md: the Dock's and the app's start times, never the Dock's age alone (it is only the fallback
-                // when a start time cannot be read). The app side's same decision is `DockStartOrder`.
-                double dockStart = startTimeOf(getpid()), appStart = owner ? startTimeOf(owner) : 0;
+                // The rule is binding, macos/DECISIONS.md: when the Dock began and when the app came to put its payload in (its owner file), never the Dock's age alone (it is only the fallback
+                // when a time cannot be read). Not the app's own start: one run over another waits until the earlier one's watcher has restarted the Dock, which is then the younger of the two. The app side's same decision is `DockStartOrder`.
+                double dockStart = startTimeOf(getpid()), appStart = owner ? [NSFileManager.defaultManager attributesOfItemAtPath:ownerFile() error:nil].fileModificationDate.timeIntervalSince1970 : 0;
                 BOOL replacing = appStart ? dockStart < appStart : dockAge() > 20;
                 if (replacing) {
                     DockZoneGroupsGoodbye();

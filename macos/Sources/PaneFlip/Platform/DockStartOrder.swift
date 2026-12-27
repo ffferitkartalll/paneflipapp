@@ -1,11 +1,12 @@
 import Foundation
 
-/// The order of two process start times, the Dock's and this app's, which tells a Dock the app is about to replace from the one it restarted:
+/// The order of the Dock's start and the moment this app comes to put its payload in (its owner file is written then; its own start is earlier, and a Dock that an earlier
+/// run's watcher restarts in between is still an old one), which tells a Dock the app is about to replace from the one it restarted:
 /// a Dock that began before the app is the old one (only slid away, never arranged, nothing waited for in it); one that began after it is the
 /// app's own (the preload may be loading the payload, which is waited for). The Dock's launch date was unknown once (read as 0 s old) and the
-/// old Dock was taken for the new one, so the kernel's start times are what is compared.
+/// old Dock was taken for the new one, so the kernel's start time is what is compared.
 struct DockStartOrder: Equatable {
-    /// Seconds since the epoch; nil (or 0) when the process's start is unknown.
+    /// Seconds since the epoch; nil (or 0) when unknown.
     let dock: TimeInterval?
     let app: TimeInterval?
 

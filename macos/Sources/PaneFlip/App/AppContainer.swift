@@ -126,6 +126,7 @@ final class AppContainer {
            send: { [layoutApps] bundle, from, to, zones in layoutApps.move(app: bundle, from: from, to: to, inZones: zones) },
            open: { [zoneWindows] in zoneWindows.toggleReaching(zone: $0) },
            openAll: { layoutMissionControl.toggle() },
+           startsHidingClosed: settings.values.dockStartsHidingClosedApps,
            openSettings: SettingsWindowOpener.open,
            editLayout: { [editor] in editor.toggleAtPointer() },
            quit: { NSApp.terminate(nil) },

@@ -37,7 +37,8 @@ struct DockZoneGroupsTests {
     }
 
     @Test func textHasOneLinePerIcon() {
-        #expect(DockZoneGroups.text(entries([["a"], ["a"]])) == "L 1 0 1 a\nL 2 1 2 a\n")
+        #expect(DockZoneGroups.text(entries([["a"], ["a"]])) == "L 1 0 0 1 a\nL 2 1 0 2 a\n")
+        #expect(DockZoneGroups.text(DockZoneGroups.entries(zones: [("L", "1", ["a"]), ("L", "2", ["b"])], hiding: [2])) == "L 1 0 0 1 a\nL 2 0 1 2 b\n")
         #expect(DockZoneGroups.text([]) == "")
     }
 }
