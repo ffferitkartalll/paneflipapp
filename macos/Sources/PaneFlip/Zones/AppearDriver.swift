@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Moves how far the search bar has come in (`LayoutSearchPlace.appear`, 0 out of sight above the display, 1 in its place) frame by frame, by hand: SwiftUI's own animations
+/// Moves how far the search bar has come in (`LayoutSearchPlace.appear`, 0 out of sight below its place, 1 in its place) frame by frame, by hand: SwiftUI's own animations
 /// add up with the one that runs (a slide that is cut short goes on under what comes after it and pulls the pictures past where they were held, out of their zone), and a slide's end
 /// is told when it is cut short. Here there is one value, it is always from 0 to 1, and what is drawn is what it says.
 final class AppearDriver: NSObject {
