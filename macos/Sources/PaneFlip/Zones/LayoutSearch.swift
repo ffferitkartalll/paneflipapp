@@ -51,8 +51,9 @@ final class LayoutSearch {
         refresh()
         reading = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.refresh() }
         guard let bar = layout.bar else { return }
-        barPoint = CGPoint(x: bar.screen.axVisible.midX, y: bar.screen.axVisible.minY + bar.top + LayoutGridSearch.barHeight / 2)
-        shown.show(search, on: bar.screen, top: bar.screen.axVisible.minY - screens.flip(bar.screen.cocoaFrame).minY + bar.top)
+        let area = bar.screen.axVisible, bottom = area.minY + bar.top + bar.height
+        barPoint = CGPoint(x: area.midX, y: bottom - LayoutGridSearch.barHeight / 2)
+        shown.show(search, on: bar.screen, bottom: area.maxY - bottom)
         follow()
         // shortcut: with no card low enough to go by, the bar comes in by itself and leaves once Mission Control has closed.
         if leads.isEmpty { shown.arrive() }
@@ -180,7 +181,6 @@ final class LayoutSearch {
     private func exit() {
         search.query = ""
         shown.blur()
-        search.blurToken += 1
         searchChanged()
     }
 

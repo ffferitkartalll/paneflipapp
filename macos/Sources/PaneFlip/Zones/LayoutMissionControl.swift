@@ -59,7 +59,7 @@ final class LayoutMissionControl: LayoutGridLeading {
     var onClose: (() -> Void)?
 
     private let gapOf: (ScreenInfo) -> CGFloat
-    /// The search bar's display, chosen as it opens: the zones there are made lower by `room`, from `top` (below the usable area's top) down.
+    /// The search bar's display, chosen as it opens: the zones there, `height` high from `top` (below the usable area's top), are made lower by `room`, and the bar stands under them.
     private(set) var bar: (screen: ScreenInfo, top: CGFloat, height: CGFloat, room: CGFloat)?
 
     /// The front window of each zone in sight, where it stands itself, and the zone's room in Mission Control.
@@ -74,7 +74,7 @@ final class LayoutMissionControl: LayoutGridLeading {
 
     var zoneIDs: [UUID] { zones().map(\.id) }
 
-    /// The bar is on the display the pointer is on (else the first), where its zones are high enough for it and the gap below.
+    /// The bar is on the display the pointer is on (else the first), where its zones are high enough for it and the gap above.
     private func placeBar(at offsets: [String: CGFloat]) {
         bar = nil
         let all = screens.screens()
@@ -357,7 +357,7 @@ final class LayoutMissionControl: LayoutGridLeading {
                 var rect = zone.rect
                 if let bar, bar.screen.key == screen.key {
                     let top = screen.axVisible.minY + bar.top, scale = (bar.height - bar.room) / bar.height
-                    rect = CGRect(x: rect.minX, y: top + bar.room + (rect.minY - top) * scale, width: rect.width, height: rect.height * scale)
+                    rect = CGRect(x: rect.minX, y: top + (rect.minY - top) * scale, width: rect.width, height: rect.height * scale)
                 }
                 return (zone.id, rect)
             }.sorted { ($0.rect.minX, $0.rect.minY) < ($1.rect.minX, $1.rect.minY) }

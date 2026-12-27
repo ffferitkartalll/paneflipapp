@@ -181,7 +181,7 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(viewport.offset(for: key), 0)
     }
 
-    func testTheWheelTurnsTheLayoutsMissionControlAndTheLayoutStaysThere() {
+    func testTheWheelTurnsTheLayoutsMissionControlAndTheLayoutStaysThere() throws {
         let exposer = FakeZoneExposer(), cards = FakeZoneCards(), drags = FakeCardDrags()
         let missionControl = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer)
         let layout = LayoutMissionControl(missionControl: missionControl, coordinator: coordinator, screens: screens, planner: planner, refresher: refresher,
@@ -191,6 +191,9 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertFalse(layout.turn(1), "not open")
         layout.show()
         XCTAssertEqual(exposer.layout.map(\.rect.minX), [0, 1000], "the zone beyond the edge is held too, out of sight")
+        let bar = try XCTUnwrap(layout.bar), top = bar.screen.axVisible.minY + bar.top
+        XCTAssertEqual(exposer.layout.map(\.rect.minY), [top, top], "the search bar takes its room under the zones")
+        XCTAssertEqual(exposer.layout.map(\.rect.maxY), Array(repeating: top + bar.height - bar.room, count: 2))
         exposer.isHeld = true
         exposer.onHeldChanged?()
         screens.isMissionControlActive = true

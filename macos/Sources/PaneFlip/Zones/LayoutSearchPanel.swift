@@ -10,17 +10,16 @@ final class LayoutSearchPanel: LayoutSearchShowing {
     private var leaving: Window?
     private lazy var driver = AppearDriver { [place] in place.appear = $0 }
 
-    func show(_ search: LayoutGridSearch, on screen: ScreenInfo, top: CGFloat) {
+    func show(_ search: LayoutGridSearch, on screen: ScreenInfo, bottom: CGFloat) {
         panel?.orderOut(nil)
         leaving?.orderOut(nil)
-        // Room round the bar for its shadow.
-        let display = screen.cocoaFrame, width = LayoutGridSearchBar.width + 80, height = top + LayoutGridSearch.barHeight + 40
-        let frame = CGRect(x: screen.axVisible.midX - width / 2, y: display.maxY - height, width: width, height: height)
+        // Room round the bar for its shadow. It ends at the Dock, so the bar comes out from behind it and never lies over it.
+        let width = LayoutGridSearch.barWidth + 80, height = bottom + LayoutGridSearch.barHeight + 40
+        let frame = CGRect(x: screen.axVisible.midX - width / 2, y: screen.cocoaVisibleFrame.minY, width: width, height: height)
         driver.reset()
-        place.top = top
-        place.notched = screen.notchWidth > 0
+        place.bottom = bottom
         let panel = Window(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.level = .statusBar   // the grid's own
+        panel.level = .statusBar
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle, .fullScreenAuxiliary]
         panel.backgroundColor = .clear
         panel.isOpaque = false

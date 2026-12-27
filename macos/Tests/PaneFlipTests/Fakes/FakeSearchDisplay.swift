@@ -7,7 +7,7 @@ final class FakeSearchDisplay: LayoutSearchShowing {
     var isComposing = false
     private(set) var edited: [UInt16] = []
 
-    func show(_ search: LayoutGridSearch, on screen: ScreenInfo, top: CGFloat) {
+    func show(_ search: LayoutGridSearch, on screen: ScreenInfo, bottom: CGFloat) {
         self.search = search
         isShown = true
     }

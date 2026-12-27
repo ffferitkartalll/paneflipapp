@@ -2,8 +2,8 @@ import AppKit
 
 /// The search bar over the layout's Mission Control.
 protocol LayoutSearchShowing: AnyObject {
-    /// `top`: where the bar's top is, from the top of the display.
-    func show(_ search: LayoutGridSearch, on screen: ScreenInfo, top: CGFloat)
+    /// `bottom`: the room between the bar and the bottom of the display's usable area (the Dock, or the display's edge).
+    func show(_ search: LayoutGridSearch, on screen: ScreenInfo, bottom: CGFloat)
     func hide()
     /// It comes in by itself: there is no card to go by.
     func arrive()
