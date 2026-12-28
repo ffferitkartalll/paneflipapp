@@ -13,9 +13,11 @@ final class LayoutSearchPanel: LayoutSearchShowing {
     func show(_ search: LayoutGridSearch, on screen: ScreenInfo, bottom: CGFloat) {
         panel?.orderOut(nil)
         leaving?.orderOut(nil)
-        // Room round the bar for its shadow. It ends at the Dock, so the bar comes out from behind it and never lies over it.
+        // It reaches down to the display's edge, under the Dock's windows: the bar comes up from there behind the Dock.
+        let bottom = bottom + screen.cocoaVisibleFrame.minY - screen.cocoaFrame.minY
+        // Room round the bar for its shadow.
         let width = LayoutGridSearch.barWidth + 80, height = bottom + LayoutGridSearch.barHeight + 40
-        let frame = CGRect(x: screen.axVisible.midX - width / 2, y: screen.cocoaVisibleFrame.minY, width: width, height: height)
+        let frame = CGRect(x: screen.axVisible.midX - width / 2, y: screen.cocoaFrame.minY, width: width, height: height)
         driver.reset()
         place.bottom = bottom
         let panel = Window(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -28,7 +30,7 @@ final class LayoutSearchPanel: LayoutSearchShowing {
         panel.contentView = NSHostingView(rootView: LayoutSearchView(search: search, place: place))
         panel.setFrame(frame, display: true)
         panel.orderFrontRegardless()
-        if let dock = Self.lowestDockWindow() { panel.order(.below, relativeTo: dock) }   // the names of the Dock's icons stay in front of the bar
+        if let dock = Self.lowestDockWindow() { panel.order(.below, relativeTo: dock) }   // the Dock and the names of its icons stay in front of the bar
         panel.makeKey()
         panel.makeFirstResponder(nil)   // no caret until a key or a click
         self.panel = panel
