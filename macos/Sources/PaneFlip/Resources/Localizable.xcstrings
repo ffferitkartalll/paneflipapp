@@ -32303,6 +32303,566 @@
         }
       }
     },
+    "macOS Version" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إصدار macOS"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия на macOS"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS সংস্করণ"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versió del macOS"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verze macOS"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-version"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-Version"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Έκδοση macOS"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versión de macOS"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-i versioon"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "نسخهٔ macOS"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-versio"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bersyon ng macOS"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version de macOS"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גרסת macOS"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS संस्करण"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzija macOS-a"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-verzió"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi macOS"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versione di macOS"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSのバージョン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 버전"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„macOS“ versija"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS versija"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS आवृत्ती"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versi macOS"
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-versjon"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-versie"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wersja macOS"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versão do macOS"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versão do macOS"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versiunea macOS"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версия macOS"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verzia macOS"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Različica macOS"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Верзија macOS-а"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS-version"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS பதிப்பு"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS వెర్షన్"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เวอร์ชั่น macOS"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS Sürümü"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Версія macOS"
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ورژن"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phiên bản macOS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 版本"
+          }
+        }
+      }
+    },
+    "PaneFlip runs only on the macOS versions it was made for. If yours is not one of them, install the latest PaneFlip or wait for its next version." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يعمل PaneFlip إلا على إصدارات macOS التي صُمم لها. إذا لم يكن إصدارك منها، فثبّت أحدث إصدار من PaneFlip أو انتظر إصداره التالي."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip работи само на версиите на macOS, за които е създаден. Ако вашата не е сред тях, инсталирайте най-новия PaneFlip или изчакайте следващата му версия."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip শুধু সেই macOS সংস্করণগুলোতে চলে যেগুলোর জন্য এটি তৈরি। আপনারটি সেগুলোর মধ্যে না থাকলে সর্বশেষ PaneFlip ইনস্টল করুন বা এর পরবর্তী সংস্করণের জন্য অপেক্ষা করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip només funciona amb les versions del macOS per a les quals s'ha fet. Si la teva no n'és una, instal·la el PaneFlip més recent o espera la versió següent."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip běží jen na verzích macOS, pro které byl vytvořen. Pokud vaše mezi ně nepatří, nainstalujte nejnovější PaneFlip nebo počkejte na jeho další verzi."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kører kun på de macOS-versioner, den er lavet til. Hvis din ikke er en af dem, skal du installere den nyeste PaneFlip eller vente på den næste version."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip läuft nur auf den macOS-Versionen, für die es gemacht wurde. Gehört deine nicht dazu, installiere das neueste PaneFlip oder warte auf die nächste Version."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το PaneFlip εκτελείται μόνο στις εκδόσεις macOS για τις οποίες φτιάχτηκε. Αν η δική σας δεν είναι μία από αυτές, εγκαταστήστε το πιο πρόσφατο PaneFlip ή περιμένετε την επόμενη έκδοσή του."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip solo funciona en las versiones de macOS para las que se ha hecho. Si la tuya no es una de ellas, instala el PaneFlip más reciente o espera a su próxima versión."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip töötab ainult neis macOS-i versioonides, mille jaoks see on tehtud. Kui sinu oma nende seas pole, paigalda uusim PaneFlip või oota selle järgmist versiooni."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip فقط روی نسخه‌هایی از macOS اجرا می‌شود که برای آن‌ها ساخته شده است. اگر نسخهٔ شما یکی از آن‌ها نیست، جدیدترین PaneFlip را نصب کنید یا منتظر نسخهٔ بعدی آن بمانید."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip toimii vain niissä macOS-versioissa, joita varten se on tehty. Jos omasi ei ole niiden joukossa, asenna uusin PaneFlip tai odota sen seuraavaa versiota."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tumatakbo lang ang PaneFlip sa mga bersyon ng macOS kung saan ito ginawa. Kung hindi kasama ang sa iyo, i-install ang pinakabagong PaneFlip o hintayin ang susunod nitong bersyon."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ne fonctionne que sur les versions de macOS pour lesquelles il a été conçu. Si la vôtre n'en fait pas partie, installez le dernier PaneFlip ou attendez sa prochaine version."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip פועל רק בגרסאות macOS שעבורן נוצר. אם הגרסה שלך אינה אחת מהן, יש להתקין את PaneFlip העדכני ביותר או להמתין לגרסה הבאה שלו."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip केवल उन्हीं macOS संस्करणों पर चलता है जिनके लिए इसे बनाया गया है। अगर आपका संस्करण उनमें नहीं है, तो नवीनतम PaneFlip इंस्टॉल करें या इसके अगले संस्करण की प्रतीक्षा करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip radi samo na verzijama macOS-a za koje je napravljen. Ako vaša nije među njima, instalirajte najnoviji PaneFlip ili pričekajte njegovu sljedeću verziju."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A PaneFlip csak azokon a macOS-verziókon fut, amelyekhez készült. Ha az Öné nincs köztük, telepítse a legújabb PaneFlipet, vagy várja meg a következő verzióját."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip hanya berjalan di versi macOS yang menjadi sasaran pembuatannya. Jika versi Anda tidak termasuk, instal PaneFlip terbaru atau tunggu versi berikutnya."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip funziona solo sulle versioni di macOS per cui è stato creato. Se la tua non è tra queste, installa il PaneFlip più recente o attendi la prossima versione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlipは、対応しているmacOSのバージョンでのみ動作します。お使いのバージョンが対応していない場合は、最新のPaneFlipをインストールするか、次のバージョンをお待ちください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip은 지원하도록 만들어진 macOS 버전에서만 실행됩니다. 사용 중인 버전이 여기에 포함되지 않으면 최신 PaneFlip을 설치하거나 다음 버전을 기다리십시오."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip veikia tik tose „macOS“ versijose, kurioms buvo sukurta. Jei jūsų versijos tarp jų nėra, įdiekite naujausią PaneFlip arba palaukite kitos jos versijos."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip darbojas tikai tajās macOS versijās, kurām tā ir veidota. Ja jūsu versija nav starp tām, instalējiet jaunāko PaneFlip vai gaidiet tās nākamo versiju."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip फक्त ज्या macOS आवृत्त्यांसाठी बनवले आहे त्यांवरच चालते. तुमची आवृत्ती त्यांत नसल्यास, नवीनतम PaneFlip इंस्टॉल करा किंवा त्याच्या पुढील आवृत्तीची वाट पाहा."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip hanya berjalan pada versi macOS yang disasarkan untuknya. Jika versi anda bukan salah satu daripadanya, pasang PaneFlip terkini atau tunggu versi seterusnya."
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kjører bare på macOS-versjonene den er laget for. Hvis din ikke er en av dem, installer den nyeste PaneFlip eller vent på neste versjon."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip draait alleen op de macOS-versies waarvoor het is gemaakt. Hoort die van jou daar niet bij, installeer dan de nieuwste PaneFlip of wacht op de volgende versie."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip działa tylko w wersjach macOS, dla których został stworzony. Jeśli Twojej nie ma wśród nich, zainstaluj najnowszy PaneFlip lub poczekaj na jego następną wersję."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PaneFlip só funciona nas versões do macOS para as quais foi feito. Se a sua não for uma delas, instale o PaneFlip mais recente ou aguarde pela próxima versão."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PaneFlip só funciona nas versões do macOS para as quais foi feito. Se a sua não for uma delas, instale o PaneFlip mais recente ou aguarde a próxima versão."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip rulează doar pe versiunile de macOS pentru care a fost făcut. Dacă a ta nu este printre ele, instalează cel mai recent PaneFlip sau așteaptă următoarea versiune."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip работает только на тех версиях macOS, для которых он создан. Если вашей среди них нет, установите последнюю версию PaneFlip или дождитесь следующей."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip beží len na verziách macOS, pre ktoré bol vytvorený. Ak vaša medzi ne nepatrí, nainštalujte najnovší PaneFlip alebo počkajte na jeho ďalšiu verziu."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip deluje samo v različicah macOS, za katere je narejen. Če vaše ni med njimi, namestite najnovejši PaneFlip ali počakajte na njegovo naslednjo različico."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ради само на верзијама macOS-а за које је направљен. Ако ваша није међу њима, инсталирајте најновији PaneFlip или сачекајте његову следећу верзију."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip körs bara på de macOS-versioner som det är gjort för. Om din inte är en av dem installerar du senaste PaneFlip eller väntar på nästa version."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip எந்த macOS பதிப்புகளுக்காக உருவாக்கப்பட்டதோ அவற்றில் மட்டுமே இயங்கும். உங்களுடையது அவற்றில் இல்லையெனில், சமீபத்திய PaneFlip-ஐ நிறுவவும் அல்லது அதன் அடுத்த பதிப்பிற்காகக் காத்திருக்கவும்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ఏ macOS వెర్షన్‌ల కోసం తయారైందో వాటిలో మాత్రమే పనిచేస్తుంది. మీది వాటిలో లేకపోతే, తాజా PaneFlipను ఇన్‌స్టాల్ చేయండి లేదా దాని తదుపరి వెర్షన్ కోసం వేచి ఉండండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ทำงานเฉพาะบน macOS เวอร์ชั่นที่สร้างมาให้รองรับเท่านั้น หากเวอร์ชั่นของคุณไม่ใช่หนึ่งในนั้น ให้ติดตั้ง PaneFlip ล่าสุดหรือรอเวอร์ชั่นถัดไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip yalnızca desteklediği macOS sürümlerinde çalışır. Sizinki bunlardan biri değilse en son PaneFlip'i yükleyin ya da bir sonraki sürümünü bekleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip працює лише на тих версіях macOS, для яких його створено. Якщо вашої серед них немає, встановіть найновіший PaneFlip або дочекайтеся наступної версії."
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip صرف macOS کے انہی ورژنز پر چلتا ہے جن کے لیے اسے بنایا گیا ہے۔ اگر آپ کا ورژن ان میں شامل نہیں تو تازہ ترین PaneFlip انسٹال کریں یا اس کے اگلے ورژن کا انتظار کریں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip chỉ chạy trên các phiên bản macOS mà nó được tạo ra để hỗ trợ. Nếu phiên bản của bạn không nằm trong số đó, hãy cài đặt PaneFlip mới nhất hoặc chờ phiên bản tiếp theo."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip 仅在其支持的 macOS 版本上运行。如果您的版本不在其中，请安装最新的 PaneFlip 或等待其下一个版本。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip 僅在其支援的 macOS 版本上執行。如果您的版本不在其中，請安裝最新的 PaneFlip 或等待其下一個版本。"
+          }
+        }
+      }
+    },
     "PaneFlip downloads the new version, replaces itself with it and starts again." : {
       "extractionState" : "manual",
       "localizations" : {

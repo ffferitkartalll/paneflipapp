@@ -123,7 +123,9 @@ and four for the screens beyond the edges and the whole layout.
 
 ## Requirements
 
-- macOS 27 on a Mac with Apple silicon.
+- macOS 27.3 or 27.3.1 on a Mac with Apple silicon. PaneFlip changes the Dock and WindowManager of the macOS versions it
+  was made for, and does not start on any other. macOS runs another build of the two on the newest chips: PaneFlip does not
+  start there yet either.
 - **System Integrity Protection off.** PaneFlip does not start while it is on. It loads code of its own into the Dock and
   WindowManager, which macOS allows only then. Turning it off lowers the protection of your whole Mac, so do it only if you
   accept that:
