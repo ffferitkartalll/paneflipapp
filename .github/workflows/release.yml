@@ -173,7 +173,7 @@ jobs:
             echo
             echo "## Requirements"
             echo
-            echo "PaneFlip runs only on macOS 27 with System Integrity Protection off: https://github.com/$repo#requirements"
+            echo "PaneFlip runs only on macOS 26 and 27 with System Integrity Protection off: https://github.com/$repo#requirements"
             echo
             echo "**Full Changelog**: https://github.com/$repo/compare/$previous...v$version"
           } > "$RUNNER_TEMP/notes.md"

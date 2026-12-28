@@ -6,7 +6,7 @@ import PackageDescription
 // module and its unit tests, so `swift build` and `swift test` stay fast and AppKit-free.
 let package = Package(
     name: "PaneFlip",
-    platforms: [.macOS("27.0")],
+    platforms: [.macOS("26.0")],
     products: [
         .library(name: "PaneFlipCore", targets: ["PaneFlipCore"]),
     ],

@@ -140,6 +140,40 @@ final class StripScrollingTests: XCTestCase {
         XCTAssertEqual(layout.zoneIDs, before)
     }
 
+    /// Scrolled to its area, the screen's zone reaches over the display on the left, with its card.
+    func testACardIsTakenAndDroppedOnTheDisplayThePointerIsOn() {
+        let left = screen("left", x: -1000), leftZone = UUID()
+        let layout = repository.addLayout(for: "left")
+        var strip = layout.strip
+        strip.root = .leaf(leftZone)
+        repository.setStrip(strip, ofLayout: layout.id, key: "left")
+        screens.infos.append(left)
+        refresher.onRefresh()
+        coordinator.snap(.fake(9), into: leftZone)
+        let exposer = FakeZoneExposer(), cards = FakeZoneCards(), drags = FakeCardDrags()
+        let grid = LayoutMissionControl(missionControl: ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: exposer), coordinator: coordinator,
+                                        screens: screens, planner: planner, refresher: refresher, windows: windows, cards: cards, drags: drags)
+        func point(_ x: CGFloat) { (screens.pointerAX, screens.pointerCocoa) = (CGPoint(x: x, y: 150), CGPoint(x: x, y: 350)) }
+        point(500)
+        grid.show()
+        exposer.isHeld = true
+        exposer.onHeldChanged?()
+        screens.isMissionControlActive = true
+        _ = grid.turn(1)
+        cards.shown = [2: CGRect(x: 800, y: 100, width: 100, height: 100)]
+        point(850)
+        drags.down?()
+        point(-100)
+        drags.up?()
+        XCTAssertEqual(coordinator.stack(containing: 2)?.id, leftZone)
+
+        cards.shown = [3: CGRect(x: -150, y: 100, width: 100, height: 100)]   // beyond its display's edge
+        drags.down?()
+        point(850)
+        drags.up?()
+        XCTAssertEqual(coordinator.stack(containing: 3)?.id, screenZone, "a card out of sight is not taken")
+    }
+
     /// Without a window that leaves and comes back on the display that scrolled, WindowManager keeps its cards laid out where they were.
     func testEveryDisplayHasMarksBeyondAllDisplaysThatMoveWithItsScroll() {
         let exposer = FakeZoneExposer(), marks = FakeDisplayMarks()

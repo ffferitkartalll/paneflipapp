@@ -8,6 +8,7 @@
 #import <dlfcn.h>
 #import <libproc.h>
 #import <os/log.h>
+#import "DockExpose.h"
 #import "DockZoneGroups.h"
 #include <unistd.h>
 #include <sys/stat.h>
@@ -619,6 +620,8 @@ static int heldToken;
 /// The app's word on whose the system's gesture is (`dev.paneflip.zoneOnlyGesture`, its state 1 while only a zone's Mission Control may open with it).
 static int zoneOnlyToken;
 static dispatch_source_t zoneWatch;
+/// macOS 26: this Dock draws Mission Control itself (`DockExpose`), so there is no WindowManager to share pages with, to tell of windows or to cover wallpapers for.
+static BOOL dockDraws;
 /// The pictures of the other displays' wallpapers for a zone on one display (`prepareCovers`), what they were made from, and whether they are in.
 static NSMutableArray<NSNumber *> *wallpaperCovers;
 static NSString *coversKey;
@@ -701,6 +704,7 @@ static NSArray<NSNumber *> *windowsInOrder(NSSet<NSNumber *> *asked) {
 }
 
 static BOOL missionControlShows(void) {
+    if (dockDraws) return DockExposeShows();
     NSArray *list = CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionOnScreenOnly, kCGNullWindowID));
     for (NSDictionary *window in list) {
         if ([window[(id)kCGWindowOwnerName] isEqual:@"WindowManager"] && [window[(id)kCGWindowName] isEqual:@"ExposeShieldWindow"]) return YES;
@@ -1063,12 +1067,70 @@ static void askForMissedLayouts(void) {
     os_log_info(payloadLog(), "asked again for the layout of %lu displays", (unsigned long)missed.count / 2);
 }
 
+/// What a zone held brings along, however it is held.
+static void beginHold(NSString *content, BOOL awake) {
+    heldZone = content;
+    zoneSeen = NO;
+    zoneAwake = awake;
+    zoneAskedAt = layoutAskedAt = now();
+    layoutAsks = 0;
+    if (awake) dispatch_async(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
+    if (!zoneWatch) {
+        zoneWatch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
+        dispatch_source_set_timer(zoneWatch, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 30), NSEC_PER_SEC / 30, NSEC_PER_SEC / 300);
+        dispatch_source_set_event_handler(zoneWatch, ^{ lookAtZone(); });
+        dispatch_resume(zoneWatch);
+    }
+    setHeld(YES);
+}
+
+/// The zone of each window of a request: a layout's from its fourth line, in the order of the second; all of them in the only one of a single zone's.
+static NSDictionary<NSNumber *, NSNumber *> *zonesOfWindows(NSArray<NSString *> *lines, BOOL layout) {
+    NSArray<NSString *> *windows = [lines[1] componentsSeparatedByString:@" "], *zones = layout && lines.count > 3 ? [lines[3] componentsSeparatedByString:@" "] : @[];
+    NSMutableDictionary<NSNumber *, NSNumber *> *zoneOfWindow = [NSMutableDictionary dictionary];
+    for (NSUInteger i = 0; i < windows.count; i++) {
+        if (windows[i].longLongValue && (!layout || i < zones.count)) zoneOfWindow[@(windows[i].longLongValue)] = layout ? @(zones[i].intValue) : @0;
+    }
+    return zoneOfWindow;
+}
+
+/// A layout's fifth line: where windows that moved stand now (window, x, y, width, height each).
+static NSDictionary<NSNumber *, NSDictionary *> *movedWindows(NSArray<NSString *> *lines) {
+    NSMutableDictionary<NSNumber *, NSDictionary *> *frames = [NSMutableDictionary dictionary];
+    NSArray<NSString *> *moved = lines.count > 4 ? [lines[4] componentsSeparatedByString:@" "] : @[];
+    for (NSUInteger i = 0; i + 4 < moved.count; i += 5)
+        frames[@(moved[i].longLongValue)] = CFBridgingRelease(CGRectCreateDictionaryRepresentation(
+            CGRectMake(moved[i + 1].doubleValue, moved[i + 2].doubleValue, moved[i + 3].doubleValue, moved[i + 4].doubleValue)));
+    return frames;
+}
+
+/// `holdZone` where the Dock draws Mission Control: its own layout code is run in the zones, and nothing is ordered or listed.
+static BOOL holdZoneInDock(NSString *content, BOOL awake) {
+    NSArray<NSString *> *lines = [content componentsSeparatedByString:@"\n"], *layout = layoutZones(content), *frame = layout.count ? layout : zoneFrame(content);
+    if (!owner || frame.count < 4 || lines.count < 2) return NO;
+    DockExposeZones *zones = [DockExposeZones new];
+    NSMutableArray<NSValue *> *frames = [NSMutableArray array];
+    for (NSUInteger i = 0; i + 3 < frame.count; i += 4)
+        [frames addObject:@(CGRectMake(frame[i].doubleValue, frame[i + 1].doubleValue, frame[i + 2].doubleValue, frame[i + 3].doubleValue))];
+    zones.frames = frames;
+    zones.zoneOfWindow = zonesOfWindows(lines, layout.count > 0);
+    if (layout.count) zones.moved = movedWindows(lines);
+    zones.displaysLeftOut = [NSSet setWithArray:displaysLeftOut(layout.count > 0, layout.count ? 0 : displayAt(zoneCentre(frame)))];
+    NSArray<NSString *> *accent = lines.count > 2 ? [lines[2] componentsSeparatedByString:@" "] : @[];
+    if (accent.count == 4) zones.color = CFBridgingRelease(CGColorCreateSRGB(accent[0].doubleValue, accent[1].doubleValue, accent[2].doubleValue, accent[3].doubleValue));
+    DockExposeHold(zones);
+    beginHold(content, awake);
+    os_log_info(payloadLog(), "%lu zones held in the Dock, %lu windows", (unsigned long)frames.count, (unsigned long)zones.zoneOfWindow.count);
+    return YES;
+}
+
 /// Holds the zone `content` describes (the lines the app wrote: its frame, the windows it shows, the app's colour): every other window of its display
 /// is kept out of Mission Control where it stands, those of the other displays are left as they are (only put back into the screens' list), and the
 /// area is turned on once WindowManager has heard it all; `awake` opens Mission Control. A zone held already makes way for it in the same step, the
 /// area on: only the windows that change sides are ordered again. Gives whether the zone is held. A layout's request holds every zone of it at once,
 /// on every display but those showing a full screen app.
 static BOOL holdZone(NSString *content, BOOL awake) {
+    if (dockDraws) return holdZoneInDock(content, awake);
     volatile ZoneArea *area = areaPage;
     volatile KeptWindows *page = keptPage;
     NSArray<NSString *> *lines = [content componentsSeparatedByString:@"\n"];
@@ -1088,11 +1150,7 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     NSMutableSet<NSNumber *> *out = [NSMutableSet setWithArray:order];
     [out minusSet:shown];
     [out minusSet:elsewhere];
-    // A layout's fourth line: the zone of each window of the second, in its order.
-    NSArray<NSString *> *members = layout.count && lines.count > 3 ? [lines[3] componentsSeparatedByString:@" "] : @[];
-    NSArray<NSString *> *listedIds = [lines[1] componentsSeparatedByString:@" "];
-    NSMutableDictionary<NSNumber *, NSNumber *> *zoneOfWindow = [NSMutableDictionary dictionary];
-    for (NSUInteger i = 0; i < members.count && i < listedIds.count; i++) zoneOfWindow[@(listedIds[i].longLongValue)] = @(members[i].intValue);
+    NSDictionary<NSNumber *, NSNumber *> *zoneOfWindow = layout.count ? zonesOfWindows(lines, YES) : @{};
     // One of the two marks of a display is always out. WindowManager lays a display out again when the windows it shows there change, so the two change
     // places on each display that scrolled, or on all when none did. (Out and back again may both be heard between two of its frames: no change to it.)
     if (!heldZone) restingMarks = nil;
@@ -1119,15 +1177,11 @@ static BOOL holdZone(NSString *content, BOOL awake) {
         area->x = frame[0].doubleValue; area->y = frame[1].doubleValue; area->width = frame[2].doubleValue; area->height = frame[3].doubleValue;
     }
     if (!standing || !missionControlShows()) standing = [NSMutableDictionary dictionary];
-    // A layout's fifth line: where windows that moved stand now (window, x, y, width, height each).
-    NSArray<NSString *> *moved = layout.count && lines.count > 4 ? [lines[4] componentsSeparatedByString:@" "] : @[];
-    for (NSUInteger i = 0; i + 4 < moved.count; i += 5)
-        standing[@(moved[i].longLongValue)] = CFBridgingRelease(CGRectCreateDictionaryRepresentation(
-            CGRectMake(moved[i + 1].doubleValue, moved[i + 2].doubleValue, moved[i + 3].doubleValue, moved[i + 4].doubleValue)));
+    if (layout.count) [standing addEntriesFromDictionary:movedWindows(lines)];
     uint32_t windows = 0, tags = 0;
     volatile TaggedWindows *tagged = (volatile TaggedWindows *)((volatile char *)area + taggedAt);
     // All windows, not those on screen only: one out of sight for a moment (two scrolls in quick turn) would lose its zone.
-    NSArray *infos = !members.count ? @[] : CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID));
+    NSArray *infos = !zoneOfWindow.count ? @[] : CFBridgingRelease(CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID));
     for (NSDictionary *info in infos) {
         NSNumber *wid = info[(id)kCGWindowNumber] ?: @0, *zone = zoneOfWindow[wid];
         if (zone && !standing[wid]) standing[wid] = info[(id)kCGWindowBounds];
@@ -1208,20 +1262,8 @@ static BOOL holdZone(NSString *content, BOOL awake) {
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     area->on = 1;
     BOOL replaced = heldZone != nil;
-    heldZone = content;
     heldOut = out;
-    zoneSeen = NO;
-    zoneAwake = awake;
-    zoneAskedAt = layoutAskedAt = now();
-    layoutAsks = 0;
-    if (awake) dispatch_async(dispatch_get_main_queue(), ^{ dockNotification(CFSTR("com.apple.expose.awake"), NULL); });
-    if (!zoneWatch) {
-        zoneWatch = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, queue);
-        dispatch_source_set_timer(zoneWatch, dispatch_time(DISPATCH_TIME_NOW, NSEC_PER_SEC / 30), NSEC_PER_SEC / 30, NSEC_PER_SEC / 300);
-        dispatch_source_set_event_handler(zoneWatch, ^{ lookAtZone(); });
-        dispatch_resume(zoneWatch);
-    }
-    setHeld(YES);
+    beginHold(content, awake);
     os_log_info(payloadLog(), "zone held%s in %llu us: %lu windows out, %lu ordered again, heard in %llu us", replaced ? " in place of another" : "",
                 (now() - began) / (millisecond / 1000), (unsigned long)out.count, (unsigned long)changed.count, heard);
     return YES;
@@ -1239,6 +1281,7 @@ static void releaseZone(const char *why) {
     if (zoneWatch) { dispatch_source_cancel(zoneWatch); zoneWatch = nil; }
     uint64_t sinceCall = area ? (now() - area->gestureAt) / millisecond : 0, sinceLift = (now() - liftedAt) / millisecond;
     dimWindows([NSSet set]);
+    if (dockDraws) DockExposeHold(nil);
     giveBack(heldOut);
     heldZone = nil;
     heldOut = nil;
@@ -1251,20 +1294,20 @@ static void releaseZone(const char *why) {
 /// (or did not come), with no gesture that may still get calls, the zone is let go.
 static void lookAtZone(void) {
     volatile ZoneArea *area = areaPage;
-    if (!heldZone || !area) { releaseZone("no zone"); return; }
+    if (!heldZone || (!area && !dockDraws)) { releaseZone("no zone"); return; }
     BOOL shows = missionControlShows();
-    hideDesktopsRow();   // also before the shield shows: the row is there already while the fingers still move it
+    if (!dockDraws) hideDesktopsRow();   // also before the shield shows: the row is there already while the fingers still move it
     if (shows) {
         if (!zoneSeen) os_log_info(payloadLog(), "the zone's Mission Control shows, %llu ms after the zone was held", (now() - zoneAskedAt) / millisecond);
-        if (!zoneSeen && area->zoneCount) os_log_info(payloadLog(), "layout: %u zones, %u windows listed, %u told by their frames", area->zoneCount, area->windowCount, area->matched);
+        if (!zoneSeen && area && area->zoneCount) os_log_info(payloadLog(), "layout: %u zones, %u windows listed, %u told by their frames", area->zoneCount, area->windowCount, area->matched);
         zoneSeen = YES;
         zoneAwake = NO;
-        askForMissedLayouts();
+        if (area) askForMissedLayouts();
         return;
     }
-    if (gestureMayGoOn(area)) return;
+    if (area ? gestureMayGoOn(area) : fingersDown()) return;
     // Asked for, or begun by the fingers (and still the zone the app readies): it is on its way for a moment, seen once it stands still.
-    uint64_t since = MAX(zoneAskedAt, MAX(area->gestureAt, liftedAt));
+    uint64_t since = MAX(zoneAskedAt, MAX(area ? area->gestureAt : 0, liftedAt));
     if (!zoneSeen && now() - since < showTime && (zoneAwake || [heldZone isEqualToString:preparedZone])) return;
     releaseZone(zoneSeen ? "closed" : "did not show");
 }
@@ -1306,25 +1349,37 @@ static void prepareZone(void) {
     NSArray<NSString *> *frame = zoneFrame(preparedZone);
     BOOL layout = layoutZones(preparedZone).count > 0;   // a layout's: every display, no covers
     if ((frame.count != 4 && !layout) || !owner || missionControlShows()) return;   // (a Mission Control takes the wallpapers away)
-    if (!heldZone) { if (!layout) prepareCovers(displayAt(zoneCentre(frame))); }
+    if (!heldZone) { if (!layout && !dockDraws) prepareCovers(displayAt(zoneCentre(frame))); }
     else if (!zoneAwake && ![heldZone isEqualToString:preparedZone]) holdZone(preparedZone, NO);
 }
 
-/// The gate heard a gesture begin with the area off (it drops the calls until the area is on): the zone the app readied is held, if the pointer is on
-/// it (a layout's needs no pointer) and no Mission Control is open (F3 or a hot corner opened the system's own: the gesture stays dropped).
-static void gestureBegan(void) {
-    volatile ZoneArea *area = areaPage;
-    if (!area || heldZone) return;
-    uint64_t heardAfter = (now() - area->gestureAt) / (millisecond / 1000);
+/// A gesture begins and no zone is held: the zone the app readied is, if the pointer is on it (a layout's needs no pointer) and no Mission Control is
+/// open (F3 or a hot corner opened the system's own: the gesture stays dropped).
+static void holdForGesture(void) {
     NSArray<NSString *> *frame = zoneFrame(preparedZone);
     CGEventRef event = CGEventCreate(NULL);
     CGPoint pointer = event ? CGEventGetLocation(event) : CGPointZero;
     if (event) CFRelease(event);
     BOOL pointed = layoutZones(preparedZone).count || (frame.count == 4 && CGRectContainsPoint(CGRectMake(frame[0].doubleValue, frame[1].doubleValue, frame[2].doubleValue, frame[3].doubleValue), pointer));
     const char *why = !owner ? "no app" : !pointed ? "the pointer is on no zone readied" : missionControlShows() ? "a Mission Control is open" : NULL;
-    if (why) { os_log_info(payloadLog(), "gesture heard %llu us after the gate's call, no zone: %{public}s", heardAfter, why); return; }
-    os_log_info(payloadLog(), "gesture heard %llu us after the gate's call", heardAfter);
+    if (why) { os_log_info(payloadLog(), "no zone for the gesture: %{public}s", why); return; }
     holdZone(preparedZone, NO);
+}
+
+/// The gate heard a gesture begin with the area off (it drops the calls until the area is on).
+static void gestureBegan(void) {
+    volatile ZoneArea *area = areaPage;
+    if (!area || heldZone) return;
+    os_log_info(payloadLog(), "gesture heard %llu us after the gate's call", (now() - area->gestureAt) / (millisecond / 1000));
+    holdForGesture();
+}
+
+/// The same where the Dock draws Mission Control, asked as its gesture begins: while the system's gesture is the zones' only, it goes on with a zone held or not at all.
+static BOOL gestureMayStart(void) {
+    uint64_t state = 0;
+    if (!owner || notify_get_state(zoneOnlyToken, &state) != NOTIFY_STATUS_OK || !state) return YES;
+    if (!heldZone) holdForGesture();
+    return heldZone != nil;
 }
 
 /// The app asked for the zone's Mission Control (the zone file): the zone is held and Mission Control opened; the zone held already is only opened,
@@ -1390,6 +1445,10 @@ __attribute__((constructor)) static void start(void) {
         if (!mainConnectionID || !setWindowWarp) return;
         queue = dispatch_queue_create("PaneFlip.dockPayload", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_USER_INTERACTIVE, 0));
         writeLoaded();
+        dockDraws = DockExposeDraws();
+        // Asked on the main queue, which the payload's own never waits for where the Dock draws.
+        DockExposeGestureMayStart = ^BOOL { __block BOOL may; dispatch_sync(queue, ^{ may = gestureMayStart(); }); return may; };
+        if (dockDraws) dispatch_async(dispatch_get_main_queue(), ^{ if (!DockExposeStart()) notify_post("dev.paneflip.dockPayload.failed"); });
         dispatch_async(queue, ^{
             warped = [NSMutableSet set];
             held = [NSMutableSet set];

@@ -206,16 +206,19 @@ static void (*oldMakeDirty)(id, SEL);
 static void makeDirty(id self, SEL _cmd) { if (saves(self)) oldMakeDirty(self, _cmd); }
 static void (*oldTerminate)(id, SEL);
 static void terminate(id self, SEL _cmd) {
-    if (!saves(self)) *gate |= 0x1f;
+    if (!saves(self)) {
+        if (!gate) return;   // macOS 26: a bar's end is its last saving and nothing else
+        *gate |= 0x1f;
+    }
     oldTerminate(self, _cmd);
 }
 
 // A tile's menu is another process's, and the Dock works out its end (the tile stops being dimmed) off any event: the global is the menu's bar until then.
-static void (*oldMenuOpen)(id, SEL, id);
+static void (*oldMenuOpen)(id, SEL, void *);
 static void (*oldMenuClose)(id, SEL);
 static id menuOf;
 static int menus; // a menu opened before the last one's end was worked out keeps the global
-static void menuOpen(id self, SEL _cmd, id contexts) {
+static void menuOpen(id self, SEL _cmd, void *contexts) {
     dispatch_block_t hold = ^{
         menus++;
         if (!menuOf && last) borrow(menuOf = last);
@@ -248,12 +251,15 @@ static id make(id mainBar, CGDirectDisplayID display) {
     id env = ivar(mainBar, "environment"), spaces = ivar(mainBar, "spaces"), modes = ivar(mainBar, "processUIModeManager"), minimized = ivar(mainBar, "minimizedWindowList");
     id displays = [env valueForKey:@"displays"];
     Method main = class_getInstanceMethod(object_getClass(displays), sel_registerName("main"));
-    if (!env || !spaces || !modes || !minimized || !main) return nil;
-    target = ((id (*)(id, SEL, uint32_t, BOOL))objc_msgSend)(displays, sel_registerName("descriptorForDisplay:spacesSpansDisplays:"), display, NO);
+    // macOS 26's bar takes no list of the minimized windows, and a display's descriptor is asked for without the word on spaces.
+    SEL withList = sel_registerName("initWithEnvironment:spaces:processUIModeManager:minimizedWindowList:"), withSpan = sel_registerName("descriptorForDisplay:spacesSpansDisplays:");
+    BOOL takesList = [mainBar respondsToSelector:withList];
+    if (!env || !spaces || !modes || (takesList && !minimized) || !main) return nil;
+    target = ((id (*)(id, SEL, uint32_t, BOOL))objc_msgSend)(displays, [displays respondsToSelector:withSpan] ? withSpan : sel_registerName("descriptorForDisplay:"), display, NO);
     if (!target) return nil;
     // A bar takes its display from `main` while it is made.
     IMP old = method_setImplementation(main, (IMP)mainDisplay);
-    id bar = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)([object_getClass(mainBar) alloc], sel_registerName("initWithEnvironment:spaces:processUIModeManager:minimizedWindowList:"), env, spaces, modes, minimized);
+    id bar = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)([object_getClass(mainBar) alloc], takesList ? withList : sel_registerName("initWithEnvironment:spaces:processUIModeManager:"), env, spaces, modes, minimized);
     method_setImplementation(main, old);
     if (!bar) return nil;
     [bars addObject:bar];
@@ -275,7 +281,7 @@ BOOL DockBarsStopSaving(uintptr_t barAt, uintptr_t gateAt) {
     if (oldTerminate) return YES;
     intptr_t slide = DockSlide();
     global = (void **)(barAt + slide);
-    gate = (uint8_t *)(gateAt + slide);
+    gate = gateAt ? (uint8_t *)(gateAt + slide) : NULL;
     id mainBar = (__bridge id)(home = *global);
     if (!mainBar) return NO;
     Class barClass = object_getClass(mainBar);
@@ -312,7 +318,8 @@ NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
     swap(barClass, "handleDockEventMouseEnter:", (IMP)enter, (void **)&oldEnter);
     swap(objc_getClass("BackgroundEventsController"), "setMask:shape:", (IMP)shape, (void **)&oldShape);
     Class menuClient = objc_getClass("DockCore.MenuHelperClient");
-    swap(menuClient, "menuDidPresentWithContextIDs:", (IMP)menuOpen, (void **)&oldMenuOpen);
+    if (!swap(menuClient, "menuDidPresentWithContextIDs:", (IMP)menuOpen, (void **)&oldMenuOpen))
+        swap(menuClient, "menuWillPopUp", (IMP)menuOpen, (void **)&oldMenuOpen);   // macOS 26: the only word of a menu that opens, without the contexts
     swap(menuClient, "menuDidClose", (IMP)menuClose, (void **)&oldMenuClose);
     if (oldEnter && oldRectChange && oldMouse && oldShape && oldMenuOpen && oldMenuClose) {
         CGDirectDisplayID own = displayOf(mainBar);

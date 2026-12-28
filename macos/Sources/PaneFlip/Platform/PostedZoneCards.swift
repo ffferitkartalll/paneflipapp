@@ -3,7 +3,7 @@ import Foundation
 
 /// Posts mouse events to WindowManager itself, so the pointer does not move. A hover is marked: the loader's code in WindowManager hands a marked
 /// event to the handler that lights a card (`cardRouteCode`); a click needs none.
-final class PostedZoneCards: ZoneCardPointing {
+final class PostedZoneCards: ZoneCardPointing, CardChoosing {
     /// The loader's `cardMark`.
     private static let mark: Int64 = 0x5046_4B59
     private var handlers: [Int64: Int64] = [:]
@@ -17,33 +17,11 @@ final class PostedZoneCards: ZoneCardPointing {
     /// How far the cards are drawn from where they were taken (set by `move(by:)`).
     var movedBy: CGFloat = 0
 
-    /// Only the cards in sight: the layout's Mission Control lays those of the screens beyond the edges out of it.
-    func frames(of windows: [CGWindowID]) -> [CGWindowID: CGRect] {
-        WarpScrollStage.frames(of: windows).filter { frame in
-            var count: UInt32 = 0
-            return CGGetDisplaysWithPoint(CGPoint(x: frame.value.midX, y: frame.value.midY), 0, nil, &count) == .success && count > 0
-        }
-    }
-
-    func rects(of windows: [CGWindowID]) -> [CGWindowID: CGRect] { WarpScrollStage.frames(of: windows) }
-
-    func sizes(of windows: [CGWindowID]) -> [CGWindowID: CGSize] { WarpScrollStage.frames(of: windows).mapValues(\.size) }
-
     /// WindowManager draws each icon and name in a window of its own, at layer 17.
-    func labels() -> [CGWindowID: CGRect] { managerWindows(layer: 17) }
+    func labels() -> [CGWindowID: CGRect] { systemWindows(of: "WindowManager", layer: 17) }
 
     /// Its frame round the card under the pointer is one at layer 0.
-    func outlines() -> [CGWindowID: CGRect] { managerWindows(layer: 0) }
-
-    private func managerWindows(layer: Int) -> [CGWindowID: CGRect] {
-        let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as? [[String: Any]] ?? []
-        return list.reduce(into: [:]) { windows, info in
-            guard info[kCGWindowOwnerName as String] as? String == "WindowManager", info[kCGWindowLayer as String] as? Int == layer,
-                  let bounds = info[kCGWindowBounds as String] as? NSDictionary, let rect = CGRect(dictionaryRepresentation: bounds),
-                  let window = info[kCGWindowNumber as String] as? CGWindowID else { return }
-            windows[window] = rect
-        }
-    }
+    func outlines() -> [CGWindowID: CGRect] { systemWindows(of: "WindowManager", layer: 0) }
 
     /// WindowManager has one such handler for each display it lays cards out on, the newest ones told apart by the mark; one told a point of another
     /// display takes the frame away. So they are tried one after the other until the frame shows round the point, and the one that did it is tried
@@ -100,7 +78,6 @@ final class PostedZoneCards: ZoneCardPointing {
         }
     }
 
-    /// Told before a click is posted: true when a window is being moved for the card there, and the click is posted once that is done (`CardChoice`).
     var choosing: ((CGPoint, @escaping () -> Void) -> Bool)?
 
     func click(at point: CGPoint) {

@@ -1,7 +1,7 @@
 import Foundation
 import MachO
 
-/// Compares the Dock, WindowManager and SkyLight of this Mac with the tables the Dock payload and the WindowManager loader work from, and looks for every
+/// Compares the Dock (and, from macOS 27 on, WindowManager and SkyLight) of this Mac with the tables the Dock payload and the WindowManager loader work from, and looks for every
 /// private function the app and the payload call (the same system libraries are in every process).
 struct MachOSystemBuild: SystemBuildReading {
     var dock = "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock"
@@ -15,7 +15,7 @@ struct MachOSystemBuild: SystemBuildReading {
         "SLSMainConnectionID", "SLSManagedDisplayGetCurrentSpace", "SLSMoveWindow", "SLSNewWindow", "SLSOrderWindow", "SLSProcessAssignToSpace", "SLSReenableUpdate",
         "SLSRegisterNotifyProc", "SLSReleaseWindow", "SLSRequestNotificationsForWindows", "SLSSetWindowAlpha", "SLSSetWindowLevel", "SLSSetWindowTags",
         "SLSSetWindowWarp", "SLSSpaceGetType", "SLSTransactionCommit", "SLSTransactionCreate", "SLSTransactionSetGlobalVisibleWindowList",
-        "SLSTransactionSetMenuBarSystemOverrideAlpha", "SLSTransactionSetWindowWarp", "SLSWindowIsOrderedIn", "SLWindowContextCreate", "_SLPSSetFrontProcessWithOptions",
+        "SLSTransactionSetMenuBarSystemOverrideAlpha", "SLSTransactionSetWindowLockedBounds", "SLSTransactionSetWindowSystemAlpha", "SLSTransactionSetWindowWarp", "SLSWindowIsOrderedIn", "SLWindowContextCreate", "_SLPSSetFrontProcessWithOptions",
     ]
 
     func isKnown() -> Bool {
@@ -24,8 +24,7 @@ struct MachOSystemBuild: SystemBuildReading {
         if UserDefaults.standard.bool(forKey: "debugPretendUnknownMacOS") { return false }
         #endif
         return Self.uuid(of: dock).map { DockUUIDIsKnown($0) } == true
-            && Self.uuid(of: windowManager).map { WindowManagerBuildWith($0) != nil } == true
-            && isSkyLightKnown() && hasFunctions()
+            && (MissionControlShield.isDocks || isWindowManagerKnown()) && hasFunctions()
     }
 
     /// The LC_UUID of the slice this Mac runs (a newer chip runs another slice of the same file, with other addresses); nil when it cannot be read.
@@ -50,8 +49,10 @@ struct MachOSystemBuild: SystemBuildReading {
         return !libraries.contains(nil) && functions.allSatisfy { dlsym(UnsafeMutableRawPointer(bitPattern: -2), $0) != nil }   // RTLD_DEFAULT
     }
 
-    private func isSkyLightKnown() -> Bool {
-        guard let library = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
+    /// What the loader changes; macOS 26 has none of it, as its Dock draws Mission Control.
+    private func isWindowManagerKnown() -> Bool {
+        guard Self.uuid(of: windowManager).map({ WindowManagerBuildWith($0) != nil }) == true,
+              let library = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
               let list = dlsym(library, "SLSTransactionSetGlobalVisibleWindowList"),
               let menuBar = dlsym(library, "SLSTransactionSetMenuBarSystemOverrideAlpha") else { return false }
         return SkyLightStartsAreKnown(list, menuBar)

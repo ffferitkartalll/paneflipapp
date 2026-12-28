@@ -3,7 +3,7 @@ name: PaneFlip
 
 options:
   deploymentTarget:
-    macOS: "27.0"
+    macOS: "26.0"
   createIntermediateGroups: true
 
 packages:
@@ -19,7 +19,7 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MACOSX_DEPLOYMENT_TARGET: "27.0"
+    MACOSX_DEPLOYMENT_TARGET: "26.0"
     # No target has App Intents: the metadata step says so as a warning on every build.
     LM_FILTER_WARNINGS: YES
 

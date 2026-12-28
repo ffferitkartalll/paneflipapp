@@ -85,21 +85,23 @@ final class AppContainer {
                                    reduceMotion: { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion })
         self.notices = notices
         // A Mission Control of any kind takes the notice out of sight the moment it opens, and gives it back the moment it is gone.
-        let missionControlWatcher: MissionControlWatching = SkyLightMissionControlWatcher()
+        let missionControlWatcher: MissionControlWatching = MissionControlShield.isDocks ? DockMissionControlWatcher() : SkyLightMissionControlWatcher()
         missionControlWatcher.onChange = { [weak notices] in notices?.setCovered($0) }
         notices.setCovered(missionControlWatcher.isOpen)
         self.missionControlWatcher = missionControlWatcher
         let zoneExposer = DockZoneExposer(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent())
         let zoneWindows = ZoneMissionControl(coordinator: coordinator, screens: screens, exposer: zoneExposer)
-        let zoneCards = PostedZoneCards()   // one: a newer hover of any of its users ends the one before
-        let cardChoice = CardChoice(cards: zoneCards, drags: GlobalCardDragWatcher(), screens: screens, isOpen: { zoneWindows.isOpen }, windows: { zoneWindows.windows },
+        // One: a newer hover of any of its users ends the one before.
+        let zoneCards: ZoneCardPointing & CardSliding & CardChoosing = MissionControlShield.isDocks ? DockZoneCards() : PostedZoneCards()
+        let cardDrags: () -> CardDragWatching = { MissionControlShield.isDocks ? EventTapCardDragWatcher() : GlobalCardDragWatcher() }
+        let cardChoice = CardChoice(cards: zoneCards, drags: cardDrags(), screens: screens, isOpen: { zoneWindows.isOpen }, windows: { zoneWindows.windows },
                                     fetch: { [coordinator] in coordinator.fetchToZone($0, then: $1) })
         zoneCards.choosing = { cardChoice.choose(at: $0, then: $1) }
         let layoutMissionControl = LayoutMissionControl(missionControl: zoneWindows, coordinator: coordinator, screens: screens, planner: planner, refresher: engine,
-                                                       windows: windows, cards: zoneCards, drags: GlobalCardDragWatcher(),
+                                                       windows: windows, cards: zoneCards, drags: cardDrags(),
                                                        gapOf: { [repository, settings] screen in CGFloat(repository.activeLayout(for: screen.key)?.gap(in: settings.values) ?? settings.values.gap) },
                                                        scroll: LayoutCardScroll(cards: zoneCards, slider: zoneCards, metronome: { DisplayLinkMetronome.start(on: $0, $1) }),
-                                                       marks: ClearDisplayMarks())
+                                                       marks: MissionControlShield.isDocks ? nil : ClearDisplayMarks())
         let zoneWindowCards = ZoneWindowCards(coordinator: coordinator, memory: memory, apps: apps)
         let launchers = ZoneLaunchers(coordinator: coordinator, screens: screens,
                                       launcherZones: { [repository, screens] in screens.screens().reduce(into: Set<UUID>()) { $0.formUnion(repository.activeLayout(for: $1.key)?.launcherZones ?? []) } },
