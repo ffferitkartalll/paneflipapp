@@ -19,4 +19,11 @@
     XCTAssertEqualObjects(DockOwnKeptWithoutSpacers(tiles), (@[folder, folder]));
 }
 
+- (void)testAKeptAppIsNotARecentOneToo {
+    NSDictionary *mail = @{@"tile-type": @"file-tile", @"tile-data": @{@"bundle-identifier": @"a.mail"}};
+    NSDictionary *notes = @{@"tile-type": @"file-tile", @"tile-data": @{@"bundle-identifier": @"a.notes"}};
+    NSDictionary *unnamed = @{@"tile-type": @"file-tile", @"tile-data": @{}};
+    XCTAssertEqualObjects(DockOwnKeptRecents(@[mail, unnamed, notes], @[@"a.mail"]), (@[unnamed, notes]));
+}
+
 @end
