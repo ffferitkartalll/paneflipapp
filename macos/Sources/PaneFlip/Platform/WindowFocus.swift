@@ -11,7 +11,7 @@ enum WindowFocus {
     private typealias SetFront = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UInt32, UInt32) -> CGError
     private typealias PostEvent = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UnsafeMutablePointer<UInt8>) -> CGError
 
-    /// The two calls of the system's window server, found when first needed: nothing is linked, and where they are missing `focus` says so.
+    /// The two calls of the system's window server, found when first needed: nothing is linked, and the app does not start where they are missing (`MachOSystemBuild`).
     private static let calls: (setFront: SetFront, postEvent: PostEvent)? = {
         guard let handle = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY),
               let setFront = dlsym(handle, "_SLPSSetFrontProcessWithOptions"), let postEvent = dlsym(handle, "SLPSPostEventRecordTo") else { return nil }

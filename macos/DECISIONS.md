@@ -3,7 +3,12 @@
 - Targets the latest macOS (27); use Liquid Glass components.
 - The app works in full on a macOS build, or does not run on it at all: there is no build with some features off. Before anything of the system is touched, the launch gate (`Permission.macOSVersion`) compares the Dock, WindowManager (the slice
   this Mac's chip runs) and SkyLight with the tables of the payload and the loader (`DockKnown.h`, `WindowManagerKnown.h`); on another build it warns and stays closed. A build goes into the tables only when every part that depends on it is
-  known and was seen working on it. Why: the owner's order; a feature that is off without a word looks like a defect.
+  known and was seen working on it. The gate also looks for every private function the app and the payload call by name (`MachOSystemBuild.functions`: a new one goes there). Why: the owner's order; a feature that is off without a word
+  looks like a defect.
+- The same holds while the app runs: when its changes to the Dock or WindowManager cannot be made, it says so and quits, and the watcher puts the system back as after any quit. This covers the payload or the loader failing ten times in a row,
+  three seconds apart; files that cannot be written in the Dock's folder (at once, before anything else starts); and what the payload finds in the Dock (`dev.paneflip.dockPayload.failed`: its bar or its list of apps is not as expected, or a
+  Dock ended within five seconds of making its second bars, in the last two minutes). A Dock or WindowManager that is restarting is no failure: a new one starts the count again, and one that is not there is waited for. The app never opens
+  itself again. The system shows the notice (`QuitNotice`), so the app is gone at once and does not run in part behind it. A single error in an arrangement of the Dock's icons does not quit the app: the next change arranges them again.
 - The app runs only with System Integrity Protection off (the restrictions on the file system, `task_for_pid` and nvram: `SystemIntegrity`) and the boot argument `-arm64e_preview_abi`. Each is a case of `Permission`: until the gate
   opens, nothing of the system is changed or listened to (no watcher, payload, taps, Caps Lock mapping) and the Settings window is empty. There is no mode for a Mac with the protection on.
 - Eleven global keyboard shortcuts, all changeable in the Shortcuts tab (each is a `KeyChord`: modifier keys and

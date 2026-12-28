@@ -32,6 +32,10 @@ final class RunningDockProcess: DockProcessWatching {
         }
     }
 
+    var isRunning: Bool {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleIdentifier).first?.isTerminated == false
+    }
+
     func stop() {
         queue.async { [weak self] in
             guard let self else { return }

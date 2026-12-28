@@ -7,6 +7,7 @@
 #import <objc/runtime.h>
 #import <mach-o/dyld.h>
 #import <os/log.h>
+#import <notify.h>
 
 static NSMutableArray *bars;
 static void **global;
@@ -292,7 +293,7 @@ NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
     uint32_t count = 0;
     CGGetActiveDisplayList(8, ids, &count);
     if (!mainBar || count < 2) return @[];
-    // A Dock that ended while bars were being made gets none for two minutes, so that a fault here is not a Dock that crashes again and again.
+    // A Dock that ended while bars were being made gets none for two minutes, so that a fault here is not a Dock that crashes again and again: the app quits instead.
     NSString *marker = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/second-bar-starting"];
     NSDate *left = [[NSFileManager defaultManager] attributesOfItemAtPath:marker error:nil].fileModificationDate;
     bars = [NSMutableArray array];
@@ -300,6 +301,7 @@ NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
     entered = [NSHashTable hashTableWithOptions:NSPointerFunctionsObjectPointerPersonality];
     if (left && -left.timeIntervalSinceNow < 120) {
         os_log_error(OS_LOG_DEFAULT, "PaneFlip: second bars not made, the last try did not finish");
+        notify_post("dev.paneflip.dockPayload.failed");
         return bars;
     }
     [NSData.data writeToFile:marker atomically:YES];
@@ -316,7 +318,7 @@ NSArray *DockSecondBars(uintptr_t barAt, uintptr_t gateAt) {
         CGDirectDisplayID own = displayOf(mainBar);
         for (uint32_t i = 0; i < count; i++)
             if (ids[i] != own && !CGDisplayMirrorsDisplay(ids[i])) make(mainBar, ids[i]);
-    }
+    } else notify_post("dev.paneflip.dockPayload.failed");
     if (bars.count && (aim = CGEventTapCreate(kCGSessionEventTap, kCGTailAppendEventTap, kCGEventTapOptionListenOnly, CGEventMaskBit(kCGEventMouseMoved) | CGEventMaskBit(kCGEventLeftMouseDragged), aimMoved, NULL))) {
         CFRunLoopSourceRef source = CFMachPortCreateRunLoopSource(NULL, aim, 0);
         CFRunLoopAddSource(CFRunLoopGetMain(), source, kCFRunLoopCommonModes);

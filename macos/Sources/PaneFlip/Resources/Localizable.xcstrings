@@ -32023,6 +32023,286 @@
         }
       }
     },
+    "PaneFlip could not make all its changes to the Dock and Mission Control, so it quit. Open it again. If this happens again, install the latest PaneFlip." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لم يتمكن PaneFlip من إجراء كل تغييراته على Dock وMission Control، لذلك تم إنهاؤه. افتحه مرة أخرى. إذا تكرر ذلك، فثبّت أحدث إصدار من PaneFlip."
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip не успя да направи всичките си промени в Dock и Mission Control и затова се затвори. Отворете го отново. Ако това се повтори, инсталирайте най-новия PaneFlip."
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip Dock ও Mission Control-এ তার সব পরিবর্তন করতে পারেনি, তাই এটি বন্ধ হয়ে গেছে। এটি আবার খুলুন। আবার এমন হলে সর্বশেষ PaneFlip ইনস্টল করুন।"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PaneFlip no ha pogut fer tots els seus canvis al Dock i a Mission Control i per això s'ha tancat. Torna'l a obrir. Si torna a passar, instal·la el PaneFlip més recent."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip nemohl provést všechny své změny v Docku a Mission Control, proto se ukončil. Otevřete ho znovu. Pokud se to stane znovu, nainstalujte nejnovější PaneFlip."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kunne ikke foretage alle sine ændringer i Dock og Mission Control og blev derfor afsluttet. Åbn den igen. Hvis det sker igen, skal du installere den nyeste PaneFlip."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip konnte nicht alle Änderungen an Dock und Mission Control vornehmen und wurde deshalb beendet. Öffne es erneut. Wenn das wieder passiert, installiere das neueste PaneFlip."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το PaneFlip δεν μπόρεσε να κάνει όλες τις αλλαγές του στο Dock και στο Mission Control, γι' αυτό τερματίστηκε. Ανοίξτε το ξανά. Αν συμβεί πάλι, εγκαταστήστε το πιο πρόσφατο PaneFlip."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip no ha podido hacer todos sus cambios en el Dock y Mission Control, así que se ha cerrado. Vuelve a abrirlo. Si ocurre de nuevo, instala el PaneFlip más reciente."
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ei saanud teha kõiki oma muudatusi Dockis ja Mission Controlis ning sulgus seetõttu. Ava see uuesti. Kui see kordub, paigalda uusim PaneFlip."
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip نتوانست همهٔ تغییرات خود را در Dock و Mission Control انجام دهد و به همین دلیل بسته شد. دوباره آن را باز کنید. اگر باز هم این اتفاق افتاد، جدیدترین PaneFlip را نصب کنید."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ei voinut tehdä kaikkia muutoksiaan Dockiin ja Mission Controliin, joten se lopetettiin. Avaa se uudelleen. Jos näin käy uudelleen, asenna uusin PaneFlip."
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hindi nagawa ng PaneFlip ang lahat ng pagbabago nito sa Dock at Mission Control, kaya nagsara ito. Buksan itong muli. Kung mangyari ulit ito, i-install ang pinakabagong PaneFlip."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip n'a pas pu apporter toutes ses modifications au Dock et à Mission Control et a donc quitté. Ouvrez-le à nouveau. Si cela se reproduit, installez le dernier PaneFlip."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip לא הצליח לבצע את כל השינויים שלו ב-Dock וב-Mission Control ולכן נסגר. יש לפתוח אותו שוב. אם זה קורה שוב, יש להתקין את PaneFlip העדכני ביותר."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip, Dock और Mission Control में अपने सभी बदलाव नहीं कर सका, इसलिए यह बंद हो गया। इसे फिर से खोलें। अगर ऐसा दोबारा हो, तो नवीनतम PaneFlip इंस्टॉल करें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip nije mogao napraviti sve svoje promjene u Docku i Mission Controlu pa se zatvorio. Otvorite ga ponovno. Ako se to ponovi, instalirajte najnoviji PaneFlip."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A PaneFlip nem tudta elvégezni az összes módosítását a Dockon és a Mission Controlon, ezért kilépett. Nyissa meg újra. Ha ez ismét előfordul, telepítse a legújabb PaneFlipet."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip tidak dapat membuat semua perubahannya pada Dock dan Mission Control, sehingga keluar. Buka lagi. Jika ini terjadi lagi, instal PaneFlip terbaru."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip non è riuscito ad apportare tutte le sue modifiche al Dock e a Mission Control, quindi si è chiuso. Aprilo di nuovo. Se succede ancora, installa il PaneFlip più recente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DockとMission Controlに必要な変更をすべて加えることができなかったため、PaneFlipは終了しました。もう一度開いてください。再び発生する場合は、最新のPaneFlipをインストールしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip이 Dock과 Mission Control에 필요한 변경을 모두 적용할 수 없어 종료되었습니다. 다시 여십시오. 이 문제가 다시 발생하면 최신 PaneFlip을 설치하십시오."
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip negalėjo atlikti visų savo „Dock“ ir „Mission Control“ pakeitimų, todėl užsidarė. Atidarykite ją dar kartą. Jei tai pasikartos, įdiekite naujausią PaneFlip."
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip nevarēja veikt visas savas izmaiņas Dock un Mission Control, tāpēc tika aizvērta. Atveriet to vēlreiz. Ja tas atkārtojas, instalējiet jaunāko PaneFlip."
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ला Dock आणि Mission Control मध्ये त्याचे सर्व बदल करता आले नाहीत, म्हणून ते बंद झाले. ते पुन्हा उघडा. असे पुन्हा झाल्यास, नवीनतम PaneFlip इंस्टॉल करा."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip tidak dapat membuat semua perubahannya pada Dock dan Mission Control, jadi ia ditutup. Buka semula. Jika ini berlaku lagi, pasang PaneFlip terkini."
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kunne ikke gjøre alle endringene sine i Dock og Mission Control, og ble derfor avsluttet. Åpne den igjen. Hvis det skjer igjen, installer den nyeste PaneFlip."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kon niet al zijn wijzigingen in het Dock en Mission Control aanbrengen en is daarom gestopt. Open het opnieuw. Gebeurt dit weer, installeer dan de nieuwste PaneFlip."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip nie mógł wprowadzić wszystkich swoich zmian w Docku i Mission Control, dlatego zakończył działanie. Otwórz go ponownie. Jeśli to się powtórzy, zainstaluj najnowszy PaneFlip."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PaneFlip não conseguiu fazer todas as suas alterações na Dock e no Mission Control, por isso foi encerrado. Abra-o novamente. Se voltar a acontecer, instale o PaneFlip mais recente."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PaneFlip não conseguiu fazer todas as suas alterações no Dock e no Mission Control e, por isso, foi encerrado. Abra-o novamente. Se isso acontecer de novo, instale o PaneFlip mais recente."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip nu a putut face toate modificările în Dock și Mission Control, așa că s-a închis. Deschide-l din nou. Dacă se întâmplă iar, instalează cel mai recent PaneFlip."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip не смог внести все свои изменения в Dock и Mission Control, поэтому завершил работу. Откройте его снова. Если это повторится, установите последнюю версию PaneFlip."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip nemohol urobiť všetky svoje zmeny v Docku a Mission Control, preto sa ukončil. Otvorte ho znova. Ak sa to zopakuje, nainštalujte najnovší PaneFlip."
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ni mogel narediti vseh svojih sprememb v Docku in Mission Controlu, zato se je zaprl. Odprite ga znova. Če se to ponovi, namestite najnovejši PaneFlip."
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip није могао да направи све своје измене у Dock-у и Mission Control-у, па се затворио. Отворите га поново. Ако се то понови, инсталирајте најновији PaneFlip."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kunde inte göra alla sina ändringar i Dock och Mission Control och avslutades därför. Öppna det igen. Om det händer igen installerar du senaste PaneFlip."
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock மற்றும் Mission Control-இல் தன் எல்லா மாற்றங்களையும் PaneFlip-ஆல் செய்ய முடியவில்லை, எனவே அது மூடப்பட்டது. அதை மீண்டும் திறக்கவும். இது மீண்டும் நடந்தால், சமீபத்திய PaneFlip-ஐ நிறுவவும்."
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock మరియు Mission Controlలో తన అన్ని మార్పులను PaneFlip చేయలేకపోయింది, కాబట్టి అది మూసివేయబడింది. దాన్ని మళ్లీ తెరవండి. ఇది మళ్లీ జరిగితే, తాజా PaneFlipను ఇన్‌స్టాల్ చేయండి."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ไม่สามารถทำการเปลี่ยนแปลงทั้งหมดกับ Dock และ Mission Control ได้ จึงปิดตัวลง ให้เปิดอีกครั้ง หากเกิดขึ้นอีก ให้ติดตั้ง PaneFlip ล่าสุด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip, Dock ve Mission Control'de gereken değişikliklerin tümünü yapamadığı için kapandı. Yeniden açın. Bu yine olursa en son PaneFlip'i yükleyin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip не зміг внести всі свої зміни в Dock і Mission Control, тому завершив роботу. Відкрийте його знову. Якщо це повториться, встановіть найновіший PaneFlip."
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip، Dock اور Mission Control میں اپنی تمام تبدیلیاں نہیں کر سکا، اس لیے یہ بند ہو گیا۔ اسے دوبارہ کھولیں۔ اگر ایسا پھر ہو تو تازہ ترین PaneFlip انسٹال کریں۔"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip không thể thực hiện mọi thay đổi của mình đối với Dock và Mission Control nên đã thoát. Hãy mở lại. Nếu điều này lại xảy ra, hãy cài đặt PaneFlip mới nhất."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip 无法完成对程序坞和 Mission Control 的全部更改，因此已退出。请重新打开。如果再次发生，请安装最新的 PaneFlip。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip 無法完成對 Dock 和 Mission Control 的全部更改，因此已結束。請重新打開。如果再次發生，請安裝最新的 PaneFlip。"
+          }
+        }
+      }
+    },
     "PaneFlip does not run while System Integrity Protection is on. Restart in macOS Recovery, run “csrutil disable” in Terminal and restart." : {
       "localizations" : {
         "ar" : {
@@ -32579,6 +32859,286 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 版本"
+          }
+        }
+      }
+    },
+    "PaneFlip has quit" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تم إنهاء PaneFlip"
+          }
+        },
+        "bg" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip се затвори"
+          }
+        },
+        "bn" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip বন্ধ হয়ে গেছে"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El PaneFlip s'ha tancat"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip se ukončil"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip er afsluttet"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip wurde beendet"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το PaneFlip τερματίστηκε"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip se ha cerrado"
+          }
+        },
+        "et" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip sulgus"
+          }
+        },
+        "fa" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip بسته شد"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip lopetettiin"
+          }
+        },
+        "fil" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nagsara ang PaneFlip"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip a quitté"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip נסגר"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip बंद हो गया"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip se zatvorio"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A PaneFlip kilépett"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip telah keluar"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip si è chiuso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlipは終了しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip이 종료되었습니다"
+          }
+        },
+        "lt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„PaneFlip“ užsidarė"
+          }
+        },
+        "lv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip tika aizvērta"
+          }
+        },
+        "mr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip बंद झाले"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip telah ditutup"
+          }
+        },
+        "nb-NO" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ble avsluttet"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip is gestopt"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip zakończył działanie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PaneFlip foi encerrado"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O PaneFlip foi encerrado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip s-a închis"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip завершил работу"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip sa ukončil"
+          }
+        },
+        "sl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip se je zaprl"
+          }
+        },
+        "sr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip се затворио"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip har avslutats"
+          }
+        },
+        "ta" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip மூடப்பட்டது"
+          }
+        },
+        "te" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip మూసివేయబడింది"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip ปิดแล้ว"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip kapandı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip завершив роботу"
+          }
+        },
+        "ur-PK" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip بند ہو گیا"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip đã thoát"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip 已退出"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PaneFlip 已結束"
           }
         }
       }

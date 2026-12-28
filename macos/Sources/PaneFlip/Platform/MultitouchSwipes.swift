@@ -3,7 +3,7 @@ import PaneFlipCore
 
 /// Hears three and four fingers on the trackpad through the system's private multitouch framework, which reports every finger on it
 /// (scroll events know only of two). Three fingers up and down are a zone's grid; four lead the layout of the screen. The framework is loaded
-/// when the app starts: if the system does not have it, nothing is heard and the rest of the app works as before.
+/// when the app starts: a system without it does not get the app started (`MachOSystemBuild`).
 /// shortcut: the devices are listed once at start (and again after waking), so a trackpad connected later is heard after the next wake.
 final class MultitouchSwipes: ScrollSwitchListening {
     private typealias Report = @convention(c) (UnsafeMutableRawPointer?, UnsafeMutableRawPointer?, Int32, Double, Int32, UnsafeMutableRawPointer?) -> Int32

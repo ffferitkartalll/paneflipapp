@@ -1781,9 +1781,10 @@ static void arrangeNow(void) {
     }
     @try {
         id bar = findDockBar();
-        if (!bar) return;
+        // Not there yet is looked for again; not as expected is final, and the app does not run in part.
+        if (!bar) { if (checked) notify_post("dev.paneflip.dockPayload.failed"); return; }
         // Always: the PaneFlip button stands in every bar, with zones or without.
-        if (!(DockBarsStopSaving(barAt, writeGateAt) && DockOwnKeptRedirect())) return;
+        if (!(DockBarsStopSaving(barAt, writeGateAt) && DockOwnKeptRedirect())) { notify_post("dev.paneflip.dockPayload.failed"); return; }
         addState(bar);
         for (id second in DockSecondBars(barAt, writeGateAt)) addState(second);
     } @catch (id exception) { os_log_error(groupsLog(), "groups: bars threw %{public}@", exception); }
