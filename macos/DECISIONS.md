@@ -2,7 +2,7 @@
 
 - Targets the latest macOS (27); use Liquid Glass components.
 - The app works in full on a macOS build, or does not run on it at all: there is no build with some features off. Before anything of the system is touched, the launch gate (`Permission.macOSVersion`) compares the Dock, WindowManager (the slice
-  this Mac's chip runs) and SkyLight with the tables of the payload and the loader (`DockKnown.h`, `WindowManagerKnown.h`); on another build it warns and stays closed. A build goes into the tables only when every part that depends on it is
+  this Mac's chip runs) and SkyLight with the tables of the payload and the loader (`DockKnown.h`, `WindowManagerBuild.h`: one row for each build); on another build it warns and stays closed. A build goes into the tables only when every part that depends on it is
   known and was seen working on it. The gate also looks for every private function the app and the payload call by name (`MachOSystemBuild.functions`: a new one goes there). Why: the owner's order; a feature that is off without a word
   looks like a defect.
 - The same holds while the app runs: when its changes to the Dock or WindowManager cannot be made, it says so and quits, and the watcher puts the system back as after any quit. This covers the payload or the loader failing ten times in a row,

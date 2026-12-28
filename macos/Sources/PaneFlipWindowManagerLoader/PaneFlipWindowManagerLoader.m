@@ -26,9 +26,9 @@
 
 enum { PAGE = 0x4000 };
 
-// The function (WindowManager of macOS 26C62, arm64e) is pure: the frame of a display and the Dock's inset in, the frame to lay out in out. It is
+// Every address in WindowManager comes from the row of its build (`WindowManagerBuild.h`); addresses and registers in the comments here are those of
+// macOS 27.3. The function is pure: the frame of a display and the Dock's inset in, the frame to lay out in out. It is
 // found by its offset from the image's start and its first instructions.
-static const mach_vm_address_t frameFunction = 0x229448;
 static const uint32_t frameFunctionStart[8] = {
     0xd503237f, 0x6dbe23e9, 0xa9017bfd, 0x910043fd, 0x4ea61cc8, 0x364001a0, 0x12003c08, 0x72001d08,
 };
@@ -76,8 +76,6 @@ static const size_t resumeOffset = 0x78;
 // in the byte its state keeps for that row (the pointer at the top edge sets it). The code stands 0x180 after the area code and reads the area page's
 // "on"; the function's first instructions call a helper, which is called here by its address. After an update the byte's offset is measured in the
 // running function: x27 - x19 where it reads the struct (0x239960 here), and byte 0 there is 1 with the pointer at the top edge.
-static const mach_vm_address_t revealFunction = 0x2394f4, revealHelper = 0x3b2b4;
-static const uint32_t revealFunctionStart[4] = {0xd503237f, 0xaa1e03e1, 0x97f8076e, 0xaa0103fe};
 static uint32_t revealCode[] = {
     0x1001f410, // adr x16, #0x3e80 (the area page)
     0xb9400211, // ldr w17, [x16]
@@ -95,13 +93,33 @@ static uint32_t revealCode[] = {
     0x00000000, 0x00000000, // (the address to go on at, written by the loader)
 };
 static const size_t revealOffset = 0x180, revealHelperAt = 0x30, revealResume = 0x38;
+// The same for a build whose function calls no helper: the byte's place is read from the type of the state (+0x2c), which stands in a global once the
+// system has made it.
+static uint32_t revealTypeCode[] = {
+    0x1001f410, // adr x16, #0x3e80 (the area page)
+    0xb9400211, // ldr w17, [x16]
+    0x340000d1, // cbz w17, 0x20
+    0x58000171, // ldr x17, #0x2c
+    0xf9400231, // ldr x17, [x17] (the type)
+    0xb4000071, // cbz x17, 0x20
+    0xb9802e31, // ldrsw x17, [x17, #0x2c]
+    0x3831681f, // strb wzr, [x0, x17]
+    0xd503237f, // pacibsp
+    0xa9ba6ffc, // stp x28, x27, [sp, #-0x60]!
+    0xa90167fa, // stp x26, x25, [sp, #0x10]
+    0xa9025ff8, // stp x24, x23, [sp, #0x20]
+    0x58000090, // ldr x16, #0x10
+    0xd61f0200, // br x16
+    0x00000000, 0x00000000, // (the global, written by the loader)
+    0x00000000, 0x00000000, // (the address to go on at, written by the loader)
+};
+static const size_t revealTypeAt = 0x38, revealTypeResume = 0x40;
 
 // Leaves displays' desktops out of Mission Control: WindowManager builds it for each desktop on the screens, one at a time; while the area is on, a
 // desktop the page lists (+0x1180: u64 each, 0 ends: those of the displays left out) is passed over as one it does not know, so nothing is made or
 // sent for it (a full screen app's would be drawn as Mission Control otherwise). The test it passes them with (`tbz w1`) jumps to a short jump in
 // the zero padding at the end of WindowManager's code, which reaches the code 0x400 after the area code. Only x16 and x17 are used.
-static const mach_vm_address_t spaceTest = 0x3a7e5c, spacePadding = 0x59ff00, spaceMatched = 0x3a7e6c, spaceSkipped = 0x3a8aa4;
-static const uint32_t spaceTestWords[4] = {0xf87b7ad7, 0xaa1703e0, 0x97f2df6e, 0x360061e1};   // ldr x23 (the desktop); mov; bl (look it up); tbz w1
+// The site: ldr x23 (the desktop); mov; bl (look it up); tbz w1, and right after it where a known desktop goes on.
 static uint32_t spaceCode[] = {
     0x360001a1, // tbz w1, #0, 0x34 (not known: passed over)
     0x1001dff0, // adr x16, #0x3bfc (the area page)
@@ -127,7 +145,6 @@ static const size_t spaceOffset = 0x400, spaceMatchedAt = 0x40, spaceSkippedAt =
 // its list goes through `zoneLeaveOutDisplays` (`ZoneLayoutCode.c`), which takes out the displays the area page names (every display but the zone's;
 // for a layout those showing a full screen app), so WindowManager neither switches, hides nor moves anything of those. It stands 0x240 after the
 // area code.
-static const mach_vm_address_t displaysFunction = 0x396b58, displaysValues = 0x103994, displaysSort = 0x2724f4, displaysRelease = 0x4a168c;
 static const uint32_t displaysFunctionStart[4] = {0xd503237f, 0xf81e0ff3, 0xa9017bfd, 0x910043fd};
 // shortcut: a display left out of the list is not released (a few bytes each time the zone's Mission Control opens); release it if that grows.
 static uint32_t displaysCode[] = {
@@ -150,9 +167,7 @@ static const size_t displaysOffset = 0x240, displaysValuesAt = 0x68;
 // Leaves the windows of the other displays as they are: Mission Control makes the windows it does not lay out clear (their system alpha), a
 // display it does not know of whole (its wallpaper too). While the area is on, a window the page lists (+0x100 count, u32; +0x104 the windows,
 // u32 each: the payload's windows of the other displays) gets no alpha. The test before the call (has an alpha, `cmp w9, #1`) jumps to a short jump
-// 0x10 into the padding, which reaches the code 0x380 after the area code; the window is in x24.
-static const mach_vm_address_t alphaTest = 0x1b12d0, alphaSkipped = 0x1b1300;
-static const uint32_t alphaTestWords[4] = {0xb9805b48, 0x8b080328, 0x39402109, 0x7100053f};   // ldrsw; add; ldrb w9 (has an alpha); cmp w9, #1
+// 0x10 into the padding, which reaches the code 0x380 after the area code; the window is in x24. The site: ldrsw; add; ldrb w9 (has an alpha); cmp.
 static uint32_t alphaCode[] = {
     0x1001e410, // adr x16, #0x3c80 (the area page)
     0xb9400211, // ldr w17, [x16] (on)
@@ -179,8 +194,7 @@ static const size_t alphaOffset = 0x380, alphaBackAt = 0x40, alphaSkippedAt = 0x
 // while the window's stands where it is on the screens, so their union reaches from the display's corner and a zone far from it gets its windows
 // small (over the whole display the union fits anyway). While the area is on the window's rect is kept alone: the call of `CGRectUnion` jumps to a
 // short jump 0x20 into the padding, which reaches the code 0x600 after the area code.
-static const mach_vm_address_t labelsCall = 0x175d0, labelsUnion = 0x49f43c, labelsPadding = 0x20;
-static const uint32_t labelsWords[4] = {0x6d401704, 0x6d411f06, 0x94121f9b, 0xad4307e4};   // ldp; ldp; bl CGRectUnion; ldp (from 0x175c8, 0x175cc, the call, after it)
+static const mach_vm_address_t labelsPadding = 0x20;
 static uint32_t labelsCode[] = {
     0x1001d010, // adr x16, #0x3a00 (the area page)
     0xb9400211, // ldr w17, [x16] (on)
@@ -196,8 +210,7 @@ static const size_t labelsOffset = 0x600, labelsUnionAt = 0x18;
 // own (blue) when it is made: the load of that colour (`ldr x2`) calls `colorCode` instead, which gives a colour made once from the area page (+0x38:
 // red, green, blue, alpha, doubles, sRGB; +0x30: the colour made, kept by WindowManager, cleared by the payload when the colour changes).
 // It is reached by a call to a short jump 0x30 into the padding; the code stands 0x640 after the area code.
-static const mach_vm_address_t colorLoad = 0xfd724, colorCreate = 0x49ed6c, colorPadding = 0x30;
-static const uint32_t colorWords[3] = {0xf0002928, 0xf9442502, 0xaa1803e0};     // adrp x8; ldr x2, [x8, #0x848] (the colour); mov x0, x24
+static const mach_vm_address_t colorPadding = 0x30;
 static uint32_t colorCode[] = {
     0x1001ce10, // adr x16, #0x39c0 (the area page)
     0xb9400211, // ldr w17, [x16] (on)
@@ -215,11 +228,11 @@ static uint32_t colorCode[] = {
     0xaa0003e2, // mov x2, x0
     0xa8c17bfd, // ldp x29, x30, [sp], #16
     0xd65f03c0, // done: ret
-    0xf9442502, // plain: ldr x2, [x8, #0x848] (as before)
+    0x00000000, // plain: ldr x2, [x8, #…] (as before: the site's own word, written by the loader)
     0xd65f03c0, // ret
     0x00000000, 0x00000000, // create: (CGColorCreateSRGB, written by the loader)
 };
-static const size_t colorOffset = 0x640, colorCreateAt = 0x48;
+static const size_t colorOffset = 0x640, colorPlainAt = 0x40, colorCreateAt = 0x48;
 
 // Lets the system's Mission Control gesture (turned on by the app at the HID level, while System Settings keeps it off) open only the zone's
 // Mission Control. Every call of the gesture's update handler keeps its time at +0x60 of the area page. A call more than 100 ms after the one before
@@ -231,8 +244,7 @@ static const size_t colorOffset = 0x640, colorCreateAt = 0x48;
 // which reaches the code 0x6a0 after the area code. All of that only while +0x70 says zone only (the payload's word, for the three and four fingers
 // method): else, as on a new page, every gesture goes through from its start. +0x70 is read at a gesture's start only, so a change of method never
 // cuts a gesture short.
-static const mach_vm_address_t gestureHandler = 0x3dba24, gesturePage = 0x1dd000, gesturePadding = 0x40;
-static const uint32_t gestureWords[3] = {0xd0fff010, 0x912ef210, 0xd28d5611};   // adrp x16; add x16, x16, #0xbbc; mov x17, #0x6ab0
+static const mach_vm_address_t gesturePadding = 0x40;
 static uint32_t gestureCode[] = {
     0x1001cb10, // adr x16, #0x3960 (the area page)
     0xd53be051, // mrs x17, cntvct_el0
@@ -278,12 +290,8 @@ static const size_t gestureOffset = 0x6a0, gesturePageAt = 0x80, gestureResumeAt
 //   with the lowest number free, so the cards' one has no number of its own (3, 4, 5…): it is known by the code that makes it (`cardMaker`, three
 //   frames up: that code starts the monitor, whose handler is the cards' hover). The one kept before the four is released;
 // - `cardRouteCode` hands an event the app marked (its source user data: `cardMark` for the newest, one to three more for the ones before) to that monitor's handler instead of the one it came by. Only while the area is on.
-// Both replace one instruction with a call and run it themselves; the codes stand 0x840 and 0x7c0 after the area code.
-static const mach_vm_address_t cardCapture = 0x1773a0, cardCapturePadding = 0x50, cardRoute = 0x1763ec, cardRoutePadding = 0x60, cardHandler = 0x179ad0;
-static const mach_vm_address_t cardMaker = 0xb3a18;   // where the cards' monitor is started from
-static const uint32_t cardCaptureWords[3] = {0xaa1303fa, 0xa9015819, 0x39008015};   // mov x26, x19; stp x25, x22, [x0, #0x10] (the context); strb w21, [x0, #0x20]
-static const uint32_t cardRouteWords[3] = {0xb4000396, 0xf9401eb7, 0xd2800000};     // cbz x22; ldr x23, [x21, #0x38] (the context); mov x0, #0
-static const uint32_t cardMakerWords[2] = {0xd73f0931, 0xf9406a60};   // blraa x9, x17 (starts the monitor); ldr x0, [x19, #0xd0]
+// Both replace one instruction (`stp x25, x22, [x0, #0x10]`, the context, and `ldr x23, [x21, #0x38]`) with a call and run it themselves; the codes stand 0x840 and 0x7c0 after the area code.
+static const mach_vm_address_t cardCapturePadding = 0x50, cardRoutePadding = 0x60;
 static uint32_t cardCaptureCode[] = {
     0xa9015819, // stp x25, x22, [x0, #0x10]
     0xf94003b1, // ldr x17, [x29]
@@ -355,7 +363,6 @@ static const size_t cardCaptureOffset = 0x840, cardMakerAt = 0x68, cardRetainAt 
 // The page: +0 skip (u32), +4 keep (u32), +8 count (u32), +16 the windows front to back (window id, kept: u32 each); +0x1000 the shared-cache
 // addresses the code calls (objc_msgSend, NSNumber, selectors); +0x1080 the marker, +0x1084 the marker heard (u32 each). The code is assembled from
 // the stubs and a C function that merges the list. It stands at `keepSlot` in its page, which the page's first two words jump to.
-static const mach_vm_address_t orderFunction = 0x18658;
 static const uint32_t orderFunctionStart[4] = {0xd503237f, 0xa9bc5ff8, 0xa90157f6, 0xa9024ff4};
 static uint32_t keepCode[] = {
     0x14000020, // b _stubB (not run: the list function reaches the stub through the page's first word, written by the loader)
@@ -525,31 +532,12 @@ static const size_t keepOrderEntry = 0x4, keepOrderResume = 0x70, keepListEntry 
 static const size_t keepSlot = 0x400;   // where the keeping code stands in its page
 
 // The layout's Mission Control: the calls of the layout of grouped windows, of its packer and of the packer of single windows go through the code
-// of `ZoneLayoutCode.c`, copied 0x1000 into the code page, each by way of a short jump into the padding.
-static const mach_vm_address_t packCall = 0x229798, packFunction = 0x16054, packPadding = 0x70;
-static const uint32_t packWords[3] = {0x4eab1d67, 0x97f7b22f, 0xaa1403e0};   // mov v7, v11; bl (the packer); mov x0, x20
-static const mach_vm_address_t groupCall = 0x22d6b8, groupFunction = 0x22b178, groupPadding = 0x80;
-static const uint32_t groupCallWords[3] = {0xaa1403e0, 0x97fff6b0, 0xaa0003f3};   // mov x0, x20; bl (the layout); mov x19, x0
-static const mach_vm_address_t groupPackCall = 0x22bb74, groupPackFunction = 0x168d8, groupPackPadding = 0x90;
-static const uint32_t groupPackWords[3] = {0x4ea31c67, 0x97f7ab59, 0xaa1703e0};   // mov v7, v3; bl (the packer); mov x0, x23
-// The icon and name of an application's second zone (see `ZoneLayoutCode.c`): three reads of a window's serial number and two lookups by it.
-static const mach_vm_address_t appKeyLoad = 0x1d8ad4, viewKeyLoad = 0x3aed14, windowKeyCall = 0x2318f4, iconFindCall = 0x13840c, nameFindCall = 0x2323f4,
-                               windowKeyFunction = 0x6349c, appFindFunction = 0x451f8;
-// The read of the serial number that becomes a grouped item's key (`str d0; ldr d0, [x8, #0x10]; str d0`), the window's record in x24.
-static const mach_vm_address_t itemKeyLoad = 0x22d05c;
-static const uint32_t itemKeyWords[3] = {0xfd005be0, 0xfd400900, 0xfd003fe0};
-// The same for a single window's item (grouping off), after `bl`: `ldr d0, [sp, #0xc0]` and `stp d15, d0, [x10, #8]`.
-static const mach_vm_address_t itemNumberLoad = 0x22d670;
-static const uint32_t itemNumberWords[3] = {0x9400010d, 0xfd4063e0, 0x6d00814f};
-static const uint32_t appKeyWords[3] = {0xb40001c8, 0x29426116, 0xf9400aa8}, viewKeyWords[3] = {0xfd400908, 0xf9400915, 0xf90033e0},
-                      windowKeyWords[3] = {0xf94093e1, 0x97f8c6ea, 0xaa178297}, iconFindWords[3] = {0xaa1503e0, 0x97fc337b, 0x360002e1},
-                      nameFindWords[3] = {0xaa1b03e0, 0x97f84b81, 0x360001e1};
-// The call that draws a card of Mission Control (`SLSTransactionSetWindowTransform3D`): `mov x1, x19; bl; ldp`.
-static const mach_vm_address_t cardDraw = 0x174dd4;
-static const uint32_t cardDrawWords[3] = {0xaa1303e1, 0x940cad92, 0xa9497bfd};
-// The animator's time since its last frame: `retab; fsub d8, d0, d1; adrp`.
-static const mach_vm_address_t animatorStep = 0x15a7e4;
-static const uint32_t animatorStepWords[3] = {0xd65f0fff, 0x1e613808, 0x90002588};
+// of `ZoneLayoutCode.c`, copied 0x1000 into the code page, each by way of a short jump into the padding. So do the reads of a window's serial number
+// and the lookups by it (the icon and name of an application's second zone), the call that draws a card and the animator's time since its last frame.
+static const mach_vm_address_t packPadding = 0x70, groupPadding = 0x80, groupPackPadding = 0x90;
+
+/// The build this WindowManager is (`main`).
+static const WindowManagerBuild *build;
 
 static pid_t processNamed(const char *name) {
     pid_t pids[4096];
@@ -578,23 +566,23 @@ static mach_vm_address_t mainImage(task_t task, const struct dyld_all_image_info
     return (mach_vm_address_t)first.imageLoadAddress;
 }
 
-/// Whether the image is the binary the offsets are of.
-static BOOL isKnownBinary(task_t task, mach_vm_address_t image) {
+/// The row of the binary the image is; NULL for an unknown one.
+static const WindowManagerBuild *buildOf(task_t task, mach_vm_address_t image) {
     struct mach_header_64 header;
     uint8_t commands[0x8000];
     mach_vm_size_t read;
     if (mach_vm_read_overwrite(task, image, sizeof(header), (mach_vm_address_t)&header, &read) != KERN_SUCCESS ||
         header.magic != MH_MAGIC_64 || header.sizeofcmds > sizeof(commands) ||
         mach_vm_read_overwrite(task, image + sizeof(header), header.sizeofcmds, (mach_vm_address_t)commands, &read) != KERN_SUCCESS) {
-        return NO;
+        return NULL;
     }
     for (uint32_t at = 0, i = 0; i < header.ncmds && at + sizeof(struct uuid_command) <= header.sizeofcmds; i++) {
         const struct load_command *command = (const void *)(commands + at);
-        if (command->cmd == LC_UUID) return WindowManagerUUIDIsKnown(((const struct uuid_command *)command)->uuid);
+        if (command->cmd == LC_UUID) return WindowManagerBuildWith(((const struct uuid_command *)command)->uuid);
         if (!command->cmdsize) break;
         at += command->cmdsize;
     }
-    return NO;
+    return NULL;
 }
 
 /// Writes into code and makes it executable again, whether the write went through or not.
@@ -651,7 +639,7 @@ static int writeKeeping(task_t task, mach_vm_address_t place, uint64_t resumeOrd
 /// Puts the keeping code in once and gives where it stands (its page); a WindowManager that has it already gives the same page again. The list
 /// function's jump (adrp, br) reaches 4 GB only, so the code is put near SkyLight, on a page boundary.
 static int installKeeping(task_t task, mach_vm_address_t image, mach_vm_address_t *code_address) {
-    mach_vm_address_t order = image + orderFunction, list = STRIPPED(dlsym(RTLD_DEFAULT, "SLSTransactionSetGlobalVisibleWindowList"));
+    mach_vm_address_t order = image + build->orderFunction, list = STRIPPED(dlsym(RTLD_DEFAULT, "SLSTransactionSetGlobalVisibleWindowList"));
     uint32_t a[4], b[2];
     mach_vm_size_t read;
     if (!list || mach_vm_read_overwrite(task, order, sizeof(a), (mach_vm_address_t)a, &read) != KERN_SUCCESS ||
@@ -698,28 +686,32 @@ static int installReveal(task_t task, mach_vm_address_t function, mach_vm_addres
     mach_vm_size_t read;
     if (mach_vm_read_overwrite(task, function, sizeof(start), (mach_vm_address_t)start, &read) != KERN_SUCCESS) return 1;
     if (start[0] == 0x58000050 && start[1] == 0xd61f0200) return 0;   // ours
-    if (memcmp(start, revealFunctionStart, sizeof(start)) != 0) return 3;
-    uint64_t helper = function - revealFunction + revealHelper, resume = function + 16, entry = area_code + revealOffset;
+    if (memcmp(start, build->revealFunction.words, sizeof(start)) != 0) return 3;
+    mach_vm_address_t image = function - build->revealFunction.at, entry = area_code + revealOffset;
+    uint64_t helper = image + build->revealHelper, type = image + build->revealType, resume = function + 16;
     memcpy((uint8_t *)revealCode + revealHelperAt, &helper, sizeof(helper));
     memcpy((uint8_t *)revealCode + revealResume, &resume, sizeof(resume));
+    memcpy((uint8_t *)revealTypeCode + revealTypeAt, &type, sizeof(type));
+    memcpy((uint8_t *)revealTypeCode + revealTypeResume, &resume, sizeof(resume));
     uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
     memcpy(&jump[2], &entry, sizeof(entry));
-    return patch(task, entry, revealCode, sizeof(revealCode)) || patch(task, function, jump, sizeof(jump));
+    return (build->revealHelper ? patch(task, entry, revealCode, sizeof(revealCode)) : patch(task, entry, revealTypeCode, sizeof(revealTypeCode))) ||
+           patch(task, function, jump, sizeof(jump));
 }
 
 /// Puts the desktop test next to the area code once; a WindowManager that has it already is left as it is.
 static int installSpaces(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
     uint32_t words[4], padding[4];
     mach_vm_size_t read;
-    mach_vm_address_t test = image + spaceTest, near = image + spacePadding, entry = area_code + spaceOffset;
+    mach_vm_address_t test = image + build->spaceTest.at, near = image + build->padding, entry = area_code + spaceOffset;
     if (mach_vm_read_overwrite(task, test, sizeof(words), (mach_vm_address_t)words, &read) != KERN_SUCCESS ||
         mach_vm_read_overwrite(task, near, sizeof(padding), (mach_vm_address_t)padding, &read) != KERN_SUCCESS) {
         return 1;
     }
-    if (memcmp(words, spaceTestWords, 12) != 0) return 3;
+    if (memcmp(words, build->spaceTest.words, 12) != 0) return 3;
     if ((words[3] & 0xfc000000) == 0x14000000 && padding[0] == 0x58000050) return 0;   // b: ours
-    if (words[3] != spaceTestWords[3] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
-    uint64_t matched = image + spaceMatched, skipped = image + spaceSkipped;
+    if (words[3] != build->spaceTest.words[3] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
+    uint64_t matched = test + 16, skipped = image + build->spaceSkipped;
     memcpy((uint8_t *)spaceCode + spaceMatchedAt, &matched, sizeof(matched));
     memcpy((uint8_t *)spaceCode + spaceSkippedAt, &skipped, sizeof(skipped));
     uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
@@ -733,12 +725,12 @@ static int installSpaces(task_t task, mach_vm_address_t image, mach_vm_address_t
 static int installDisplays(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
     uint32_t start[4];
     mach_vm_size_t read;
-    mach_vm_address_t function = image + displaysFunction, entry = area_code + displaysOffset;
+    mach_vm_address_t function = image + build->displaysFunction, entry = area_code + displaysOffset;
     if (mach_vm_read_overwrite(task, function, sizeof(start), (mach_vm_address_t)start, &read) != KERN_SUCCESS) return 1;
     if (start[0] == 0x58000050 && start[1] == 0xd61f0200) return 0;   // ours
     if (memcmp(start, displaysFunctionStart, sizeof(start)) != 0) return 3;
     size_t filter = (size_t)(STRIPPED(zoneLeaveOutDisplays) - (uint64_t)zonesStart);
-    uint64_t calls[4] = {image + displaysValues, image + displaysSort, image + displaysRelease, area_code + zonesOffset + filter};
+    uint64_t calls[4] = {image + build->displaysValues, image + build->displaysSort, image + build->displaysRelease, area_code + zonesOffset + filter};
     memcpy((uint8_t *)displaysCode + displaysValuesAt, calls, sizeof(calls));
     uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
     memcpy(&jump[2], &entry, sizeof(entry));
@@ -751,15 +743,15 @@ static int installDisplays(task_t task, mach_vm_address_t image, mach_vm_address
 static int installAlpha(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
     uint32_t words[4], padding[4];
     mach_vm_size_t read;
-    mach_vm_address_t test = image + alphaTest, near = image + spacePadding + alphaPadding, entry = area_code + alphaOffset;
+    mach_vm_address_t test = image + build->alphaTest.at, near = image + build->padding + alphaPadding, entry = area_code + alphaOffset;
     if (mach_vm_read_overwrite(task, test, sizeof(words), (mach_vm_address_t)words, &read) != KERN_SUCCESS ||
         mach_vm_read_overwrite(task, near, sizeof(padding), (mach_vm_address_t)padding, &read) != KERN_SUCCESS) {
         return 1;
     }
-    if (memcmp(words, alphaTestWords, 12) != 0) return 3;
+    if (memcmp(words, build->alphaTest.words, 12) != 0) return 3;
     if ((words[3] & 0xfc000000) == 0x14000000 && padding[0] == 0x58000050) return 0;   // b: ours
-    if (words[3] != alphaTestWords[3] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
-    uint64_t back = test + 16, skipped = image + alphaSkipped;
+    if (words[3] != build->alphaTest.words[3] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
+    uint64_t back = test + 16, skipped = image + build->alphaSkipped;
     memcpy((uint8_t *)alphaCode + alphaBackAt, &back, sizeof(back));
     memcpy((uint8_t *)alphaCode + alphaSkippedAt, &skipped, sizeof(skipped));
     uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
@@ -769,31 +761,11 @@ static int installAlpha(task_t task, mach_vm_address_t image, mach_vm_address_t 
            patch(task, test + 12, &branch, sizeof(branch));
 }
 
-/// Puts the labels' test next to the area code once; a WindowManager that has it already is left as it is.
-static int installLabels(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
-    uint32_t words[4], padding[4];
-    mach_vm_size_t read;
-    mach_vm_address_t call = image + labelsCall, near = image + spacePadding + labelsPadding, entry = area_code + labelsOffset;
-    if (mach_vm_read_overwrite(task, call - 8, sizeof(words), (mach_vm_address_t)words, &read) != KERN_SUCCESS ||
-        mach_vm_read_overwrite(task, near, sizeof(padding), (mach_vm_address_t)padding, &read) != KERN_SUCCESS) {
-        return 1;
-    }
-    if (words[0] != labelsWords[0] || words[1] != labelsWords[1] || words[3] != labelsWords[3]) return 3;
-    uint32_t branch = 0x94000000 | (uint32_t)(((int64_t)(near - call) >> 2) & 0x3ffffff);   // bl near
-    if (words[2] == branch && padding[0] == 0x58000050) return 0;   // ours
-    if (words[2] != labelsWords[2] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
-    uint64_t unionAddress = image + labelsUnion;
-    memcpy((uint8_t *)labelsCode + labelsUnionAt, &unionAddress, sizeof(unionAddress));
-    uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
-    memcpy(&jump[2], &entry, sizeof(entry));
-    return patch(task, entry, labelsCode, sizeof(labelsCode)) || patch(task, near, jump, sizeof(jump)) ||
-           patch(task, call, &branch, sizeof(branch));
-}
-
 /// Puts a call to a short jump in the padding in place of one instruction, the code it reaches next to the area code, once; a WindowManager that has
-/// it already is left as it is. `words` are the instruction and the ones before and after it.
-static int installCall(task_t task, mach_vm_address_t image, mach_vm_address_t site, const uint32_t words[3], mach_vm_address_t near,
-                       mach_vm_address_t entry, const void *code, size_t size) {
+/// it already is left as it is. `slot` is the jump's place from `padding`.
+static int installCall(task_t task, mach_vm_address_t image, const WindowManagerSite *at, int64_t slot, mach_vm_address_t entry, const void *code, size_t size) {
+    const uint32_t *words = at->words;
+    mach_vm_address_t site = at->at, near = image + build->padding + (mach_vm_address_t)slot;
     uint32_t found[3], padding[4];
     mach_vm_size_t read;
     if (mach_vm_read_overwrite(task, image + site - 4, sizeof(found), (mach_vm_address_t)found, &read) != KERN_SUCCESS ||
@@ -809,33 +781,45 @@ static int installCall(task_t task, mach_vm_address_t image, mach_vm_address_t s
     return patch(task, entry, code, size) || patch(task, near, jump, sizeof(jump)) || patch(task, image + site, &call, sizeof(call));
 }
 
+/// The windows' rects without their labels'.
+static int installLabels(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
+    uint64_t unionAddress = image + build->labelsUnion;
+    memcpy((uint8_t *)labelsCode + labelsUnionAt, &unionAddress, sizeof(unionAddress));
+    return installCall(task, image, &build->labelsCall, labelsPadding, area_code + labelsOffset, labelsCode, sizeof(labelsCode));
+}
+
 /// The colour of the frame of the card under the pointer.
 static int installHighlight(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
-    uint64_t create = image + colorCreate;
+    uint64_t create = image + build->colorCreate;
     memcpy((uint8_t *)colorCode + colorCreateAt, &create, sizeof(create));
-    return installCall(task, image, colorLoad, colorWords, image + spacePadding + colorPadding, area_code + colorOffset, colorCode, sizeof(colorCode));
+    colorCode[colorPlainAt / 4] = build->colorLoad.words[1];
+    return installCall(task, image, &build->colorLoad, colorPadding, area_code + colorOffset, colorCode, sizeof(colorCode));
+}
+
+/// The same with the code from `function` on in `ZoneLayoutCode.c`.
+static int installZoneCall(task_t task, mach_vm_address_t image, const WindowManagerSite *site, int64_t slot, mach_vm_address_t area_code, uint64_t function) {
+    size_t at = (size_t)(function - (uint64_t)zonesStart);
+    return installCall(task, image, site, slot, area_code + zonesOffset + at, zonesStart + at, (size_t)(zonesEnd - zonesStart) - at);
 }
 
 /// The arrow keys' frame: the cards' monitor's context kept and marked events handed to it.
 static int installCards(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
     uint64_t retain = STRIPPED(dlsym(RTLD_DEFAULT, "swift_retain")), release = STRIPPED(dlsym(RTLD_DEFAULT, "swift_release")),
-             field = STRIPPED(dlsym(RTLD_DEFAULT, "CGEventGetIntegerValueField")), handler = image + cardHandler, maker = image + cardMaker;
+             field = STRIPPED(dlsym(RTLD_DEFAULT, "CGEventGetIntegerValueField")), handler = image + build->cardHandler, maker = image + build->cardMaker.at;
     if (!retain || !release || !field) return 1;
     uint32_t found[2];
     mach_vm_size_t read;
     if (mach_vm_read_overwrite(task, maker - 4, sizeof(found), (mach_vm_address_t)found, &read) != KERN_SUCCESS) return 1;
-    if (memcmp(found, cardMakerWords, sizeof(found)) != 0) return 3;
+    if (memcmp(found, build->cardMaker.words, sizeof(found)) != 0) return 3;
     memcpy((uint8_t *)cardCaptureCode + cardMakerAt, &maker, sizeof(maker));
     memcpy((uint8_t *)cardCaptureCode + cardRetainAt, &retain, sizeof(retain));
     memcpy((uint8_t *)cardCaptureCode + cardReleaseAt, &release, sizeof(release));
     memcpy((uint8_t *)cardRouteCode + cardFieldAt, &field, sizeof(field));
     memcpy((uint8_t *)cardRouteCode + cardHandlerAt, &handler, sizeof(handler));
-    int result = installCall(task, image, cardCapture, cardCaptureWords, image + spacePadding + cardCapturePadding, area_code + cardCaptureOffset,
+    int result = installCall(task, image, &build->cardCapture, cardCapturePadding, area_code + cardCaptureOffset,
                              cardCaptureCode, sizeof(cardCaptureCode));
-    size_t at = (size_t)(STRIPPED(zoneRouteEntry) - (uint64_t)zonesStart);
     return result ?: patch(task, area_code + cardRouteOffset, cardRouteCode, sizeof(cardRouteCode))
-                 ?: installCall(task, image, cardRoute, cardRouteWords, image + spacePadding + cardRoutePadding, area_code + zonesOffset + at,
-                                zonesStart + at, (size_t)(zonesEnd - zonesStart) - at);
+                 ?: installZoneCall(task, image, &build->cardRoute, cardRoutePadding, area_code, STRIPPED(zoneRouteEntry));
 }
 
 /// The cards' scroll: the system's functions told to the card page, then the call that draws a card pointed at ours.
@@ -845,44 +829,36 @@ static int installScroll(task_t task, mach_vm_address_t image, mach_vm_address_t
     uint64_t functions[6];
     for (int i = 0; i < 6; i++) if (!(functions[i] = STRIPPED(dlsym(RTLD_DEFAULT, names[i])))) return 1;
     if (mach_vm_write(task, area_code + 2 * PAGE, (vm_offset_t)functions, sizeof(functions)) != KERN_SUCCESS) return 1;
-    size_t at = (size_t)(STRIPPED(zoneCardTransform) - (uint64_t)zonesStart);
-    int result = installCall(task, image, cardDraw, cardDrawWords, image + spacePadding + 0xf0, area_code + zonesOffset + at, zonesStart + at,
-                             (size_t)(zonesEnd - zonesStart) - at);
-    size_t step = (size_t)(STRIPPED(zoneAnimatorStep) - (uint64_t)zonesStart);
-    return result ?: installCall(task, image, animatorStep, animatorStepWords, image + spacePadding - 0x10, area_code + zonesOffset + step,
-                                 zonesStart + step, (size_t)(zonesEnd - zonesStart) - step);
+    return installZoneCall(task, image, &build->cardDraw, 0xf0, area_code, STRIPPED(zoneCardTransform))
+        ?: installZoneCall(task, image, &build->animatorStep, -0x10, area_code, STRIPPED(zoneAnimatorStep));
 }
 
 /// The zones' layout: the system's functions told to the area page, then its three calls pointed at ours.
 static int installZones(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
-    uint64_t functions[3] = {image + packFunction, image + groupPackFunction, image + groupFunction};
+    uint64_t functions[3] = {image + build->packFunction, image + build->groupPackFunction, image + build->groupFunction};
     if (mach_vm_write(task, area_code + PAGE + __builtin_offsetof(ZoneLayoutPage, packWindows), (vm_offset_t)functions, sizeof(functions)) != KERN_SUCCESS) return 1;
-    uint64_t tagged[2] = {image + windowKeyFunction, image + appFindFunction};
+    uint64_t tagged[2] = {image + build->windowKeyFunction, image + build->appFindFunction};
     if (mach_vm_write(task, area_code + PAGE + __builtin_offsetof(ZoneLayoutPage, windowKey), (vm_offset_t)tagged, sizeof(tagged)) != KERN_SUCCESS) return 1;
-    const struct { mach_vm_address_t site, padding; const uint32_t *words; uint64_t entry; } calls[] = {
-        {groupPackCall, groupPackPadding, groupPackWords, STRIPPED(zoneGroupsEntry)},
-        {groupCall, groupPadding, groupCallWords, STRIPPED(zoneGroupLayout)},
-        {packCall, packPadding, packWords, STRIPPED(zoneWindowsEntry)},
+    // The instruction after the place of a single window's number is a call where `zoneNumberItem27_0` stands in front of it: gone on to from there.
+    uint32_t call = build->itemNumberLoad.words[1];
+    uint64_t next = image + build->itemNumberLoad.at + (uint64_t)((int64_t)((int32_t)(call << 6) >> 6) * 4);
+    if (mach_vm_write(task, area_code + PAGE + __builtin_offsetof(ZoneLayoutPage, numberNext), (vm_offset_t)&next, sizeof(next)) != KERN_SUCCESS) return 1;
+    BOOL old = build->codes == codes27_0;
+    const struct { const WindowManagerSite *site; int64_t slot; uint64_t entry; } calls[] = {
+        {&build->itemKeyLoad, -0x20, old ? STRIPPED(zoneTagItemKey27_0) : STRIPPED(zoneTagItemKey)},
+        {&build->itemNumberLoad, -0x30, old ? STRIPPED(zoneNumberItem27_0) : STRIPPED(zoneNumberItem)},
+        {&build->groupPackCall, groupPackPadding, build->codes == codes27_3 ? STRIPPED(zoneGroupsEntry) : STRIPPED(zoneGroupsEntry27_2)},
+        {&build->groupCall, groupPadding, STRIPPED(zoneGroupLayout)},
+        {&build->packCall, packPadding, STRIPPED(zoneWindowsEntry)},
         // The lookups first: with only some of these in, a second zone's card lacks its icon or name, never more.
-        {iconFindCall, 0xa0, iconFindWords, STRIPPED(zoneUntagIcon)},
-        {nameFindCall, 0xb0, nameFindWords, STRIPPED(zoneUntagName)},
-        {appKeyLoad, 0xc0, appKeyWords, STRIPPED(zoneTagAppKey)},
-        {viewKeyLoad, 0xd0, viewKeyWords, STRIPPED(zoneTagViewKey)},
-        {windowKeyCall, 0xe0, windowKeyWords, STRIPPED(zoneTagWindowKey)},
+        {&build->iconFindCall, 0xa0, STRIPPED(zoneUntagIcon)},
+        {&build->nameFindCall, 0xb0, STRIPPED(zoneUntagName)},
+        {&build->appKeyLoad, 0xc0, old ? STRIPPED(zoneTagAppKey27_0) : STRIPPED(zoneTagAppKey)},
+        {&build->viewKeyLoad, 0xd0, old ? STRIPPED(zoneTagViewKey27_0) : STRIPPED(zoneTagViewKey)},
+        {&build->windowKeyCall, 0xe0, old ? STRIPPED(zoneTagWindowKey27_0) : STRIPPED(zoneTagWindowKey)},
     };
-    // The 17th slot, below the others: the first sixteen are taken.
-    size_t item = (size_t)(STRIPPED(zoneTagItemKey) - (uint64_t)zonesStart);
-    int tagging = installCall(task, image, itemKeyLoad, itemKeyWords, image + spacePadding - 0x20, area_code + zonesOffset + item, zonesStart + item,
-                              (size_t)(zonesEnd - zonesStart) - item);
-    if (tagging) return tagging;
-    size_t number = (size_t)(STRIPPED(zoneNumberItem) - (uint64_t)zonesStart);
-    tagging = installCall(task, image, itemNumberLoad, itemNumberWords, image + spacePadding - 0x30, area_code + zonesOffset + number, zonesStart + number,
-                          (size_t)(zonesEnd - zonesStart) - number);
-    if (tagging) return tagging;
     for (size_t i = 0; i < sizeof(calls) / sizeof(calls[0]); i++) {
-        size_t at = (size_t)(calls[i].entry - (uint64_t)zonesStart);
-        int result = installCall(task, image, calls[i].site, calls[i].words, image + spacePadding + calls[i].padding, area_code + zonesOffset + at,
-                                 zonesStart + at, (size_t)(zonesEnd - zonesStart) - at);
+        int result = installZoneCall(task, image, calls[i].site, calls[i].slot, area_code, calls[i].entry);
         if (result) return result;
     }
     return 0;
@@ -892,15 +868,15 @@ static int installZones(task_t task, mach_vm_address_t image, mach_vm_address_t 
 static int installGesture(task_t task, mach_vm_address_t image, mach_vm_address_t area_code) {
     uint32_t words[3], padding[4];
     mach_vm_size_t read;
-    mach_vm_address_t handler = image + gestureHandler, near = image + spacePadding + gesturePadding, entry = area_code + gestureOffset;
+    mach_vm_address_t handler = image + build->gestureHandler.at, near = image + build->padding + gesturePadding, entry = area_code + gestureOffset;
     if (mach_vm_read_overwrite(task, handler, sizeof(words), (mach_vm_address_t)words, &read) != KERN_SUCCESS ||
         mach_vm_read_overwrite(task, near, sizeof(padding), (mach_vm_address_t)padding, &read) != KERN_SUCCESS) {
         return 1;
     }
-    if (words[1] != gestureWords[1] || words[2] != gestureWords[2]) return 3;
+    if (words[1] != build->gestureHandler.words[1] || words[2] != build->gestureHandler.words[2]) return 3;
     uint32_t branch = 0x14000000 | (uint32_t)(((int64_t)(near - handler) >> 2) & 0x3ffffff);   // b near
     if (words[0] == branch && padding[0] == 0x58000050) return 0;   // ours
-    if (words[0] != gestureWords[0] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
+    if (words[0] != build->gestureHandler.words[0] || padding[0] || padding[1] || padding[2] || padding[3]) return 3;
     // What the gate calls to ask the payload for the zone (the same shared cache in every process), the name before its address: the gate calls
     // only once there is an address.
     static const char name[] = "dev.paneflip.dockPayload.gesture";
@@ -909,7 +885,7 @@ static int installGesture(task_t task, mach_vm_address_t image, mach_vm_address_
         mach_vm_write(task, area_code + PAGE + gesturePostAt, (vm_offset_t)&post, sizeof(post)) != KERN_SUCCESS) {
         return 1;
     }
-    uint64_t page = image + gesturePage, resume = handler + 4;
+    uint64_t page = image + build->gesturePage, resume = handler + 4;
     memcpy((uint8_t *)gestureCode + gesturePageAt, &page, sizeof(page));
     memcpy((uint8_t *)gestureCode + gestureResumeAt, &resume, sizeof(resume));
     uint32_t jump[4] = {0x58000050, 0xd61f0200, 0, 0};   // ldr x16, #8; br x16; .quad entry
@@ -980,8 +956,8 @@ static BOOL threadInside(task_t task, const Overwritten *ranges, size_t count) {
 }
 
 static int installAll(task_t task, mach_vm_address_t image, mach_vm_address_t *codeAddress, mach_vm_address_t *keepAddress) {
-    int result = install(task, image + frameFunction, codeAddress);
-    if (result == 0) result = installReveal(task, image + revealFunction, *codeAddress);
+    int result = install(task, image + build->frameFunction, codeAddress);
+    if (result == 0) result = installReveal(task, image + build->revealFunction.at, *codeAddress);
     if (result == 0) result = installSpaces(task, image, *codeAddress);
     if (result == 0) result = installDisplays(task, image, *codeAddress);
     if (result == 0) result = installAlpha(task, image, *codeAddress);
@@ -1015,13 +991,13 @@ int main(void) {
         if (imageInfos(mach_task_self(), &own) || imageInfos(windowManagerTask, &theirs)) return 1;
         mach_vm_address_t image = mainImage(windowManagerTask, &theirs), codeAddress = 0, keepAddress = 0;
         if (!image) return 1;
-        if (!isKnownBinary(windowManagerTask, image) || own.sharedCacheBaseAddress != theirs.sharedCacheBaseAddress ||
+        if (!(build = buildOf(windowManagerTask, image)) || own.sharedCacheBaseAddress != theirs.sharedCacheBaseAddress ||
             memcmp(own.sharedCacheUUID, theirs.sharedCacheUUID, 16) != 0 || !isKnownSkyLight(windowManagerTask, list, menuBar)) {
             fprintf(stderr, "unknown WindowManager\n");
             return 3;
         }
         const Overwritten ranges[] = {
-            {image + frameFunction, 16}, {image + revealFunction, 16}, {image + displaysFunction, 16}, {image + orderFunction, 16},
+            {image + build->frameFunction, 16}, {image + build->revealFunction.at, 16}, {image + build->displaysFunction, 16}, {image + build->orderFunction, 16},
             {list, 8}, {menuBar, 12},
         };
         // Nothing but the writes while WindowManager is stopped (no output, no files). The token goes with this process, which lets it run again,

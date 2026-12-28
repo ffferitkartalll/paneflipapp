@@ -22,10 +22,12 @@ typedef struct {
     uint32_t taggedCount, unused5;                  // +0x3a48
     struct { uint32_t window, tag; } tagged[taggedLimit];   // +0x3a50: the listed windows, each with its zone's number plus one (the payload)
     int32_t laidAt[markLimit];                      // +0x3e50: where the mark of each display was at its last layout, in sixteenths of a point
+    uint64_t numberNext;                            // +0x3e90: where `zoneNumberItem27_0` goes on (the loader)
 } ZoneLayoutPage;
 _Static_assert(__builtin_offsetof(ZoneLayoutPage, windows) == 0x2810 && __builtin_offsetof(ZoneLayoutPage, packWindows) == 0x3218, "the payload's ZoneArea");
 _Static_assert(__builtin_offsetof(ZoneLayoutPage, windowKey) == 0x3a38 && __builtin_offsetof(ZoneLayoutPage, taggedCount) == 0x3a48, "the code's assembly");
 _Static_assert(__builtin_offsetof(ZoneLayoutPage, laidAt) == 0x3e50, "the payload's laidAt");
+_Static_assert(__builtin_offsetof(ZoneLayoutPage, numberNext) == 0x3e90, "the code's assembly");
 _Static_assert(sizeof(ZoneLayoutPage) <= 0x4000, "one page");
 
 // The page after the area page: the cards of the layout's Mission Control as WindowManager last drew them, and the ones the app scrolls.
@@ -63,3 +65,5 @@ Layout zoneGroupLayout(char *, double, double, double, double, double, double);
 void zoneGroupsEntry(void), zoneWindowsEntry(void);
 // And the five that give a second zone's windows the application's icon and name (their registers are the calling instructions').
 void zoneTagItemKey(void), zoneTagAppKey(void), zoneTagViewKey(void), zoneTagWindowKey(void), zoneUntagIcon(void), zoneUntagName(void);
+// The same for builds where the registers and the stack at those instructions are others (27.2: the groups only, as in 27.0).
+void zoneGroupsEntry27_2(void), zoneNumberItem27_0(void), zoneTagItemKey27_0(void), zoneTagAppKey27_0(void), zoneTagViewKey27_0(void), zoneTagWindowKey27_0(void);
