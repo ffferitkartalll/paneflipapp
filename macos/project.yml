@@ -236,6 +236,7 @@ targets:
       - path: Sources/PaneFlip/Zones/ZonePresenting.swift
       - path: Sources/PaneFlip/Zones/DockZoneGroupsService.swift
       - path: Sources/PaneFlip/Platform/DockZoneGrouping.swift
+      - path: Sources/PaneFlip/Platform/DockZoneGrouper.swift
       - path: Sources/PaneFlip/Platform/UserDefaultsSettingsStorage.swift
       - path: Sources/PaneFlip/Settings/SnapTrigger+Title.swift
       - path: Sources/PaneFlip/Settings/NamedLayout+Title.swift
@@ -271,6 +272,8 @@ targets:
       - path: Sources/PaneFlip/Zones/ZoneWindowsLeading.swift
       - path: Sources/PaneFlip/Platform/ZoneExposing.swift
       - path: Sources/PaneFlip/Platform/HIDMissionControlGesture.swift
+      - path: Sources/PaneFlip/Platform/OptionTilingControlling.swift
+      - path: Sources/PaneFlip/Platform/WindowManagerOptionTiling.swift
       - path: Sources/PaneFlip/Platform/MissionControlGestureControlling.swift
       - path: Sources/PaneFlip/Zones/ZoneCardKeys.swift
       - path: Sources/PaneFlip/Platform/ZoneCardPointing.swift

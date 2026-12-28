@@ -99,10 +99,11 @@ final class StripScrollingTests: XCTestCase {
     func testAZoneBeyondTheEdgeWaitsWithOnePixelOnTheScreen() {
         let plan = planner.plan(on: screens.infos)
         XCTAssertEqual(plan[screenZone], PlannedZone(rect: CGRect(x: 0, y: 0, width: 1000, height: 500), waitingLeft: CGRect(x: 999, y: 0, width: 1000, height: 500),
-                                                     waitingRight: CGRect(x: 999, y: 0, width: 1000, height: 500), number: 1))
+                                                     waitingRight: CGRect(x: 999, y: 0, width: 1000, height: 500), waitingSide: .right, number: 1))
         XCTAssertEqual(plan[areaZone]?.rect, CGRect(x: 1000, y: 0, width: 250, height: 500))
         XCTAssertEqual(plan[areaZone]?.frame, CGRect(x: 999, y: 4, width: 250, height: 500), "each zone waits a little lower than the one before it")
         XCTAssertEqual(plan[areaZone]?.isParked, true)
+        XCTAssertEqual(plan[areaZone]?.waitingSide, .right)
         XCTAssertEqual(plan[areaZone]?.number, 1, "numbered from the screen outwards, as the zone is shown")
     }
 

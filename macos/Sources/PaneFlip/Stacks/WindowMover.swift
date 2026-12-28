@@ -8,7 +8,7 @@ final class WindowMover {
     private let windows: WindowSystem
     private let background: (@escaping () -> Void) -> Void
     private let lock = NSLock()
-    private var wanted: [pid_t: [CGWindowID: (ref: WindowRef, point: CGPoint)]] = [:]
+    private var wanted: [pid_t: [CGWindowID: (ref: WindowRef, point: CGPoint, rightEdge: CGFloat?)]] = [:]
     private var writing: Set<pid_t> = []
     /// The place each window was last asked to go to (a window asked for the same place again is not written again).
     private var last: [CGWindowID: CGPoint] = [:]
@@ -19,12 +19,13 @@ final class WindowMover {
         self.background = background
     }
 
-    func move(_ ref: WindowRef, to target: CGPoint) {
+    /// `rightEdge` is given for a waiting place at the display's left: the window's right edge goes there, whatever width the app keeps.
+    func move(_ ref: WindowRef, to target: CGPoint, rightEdge: CGFloat? = nil) {
         let point = CGPoint(x: target.x.rounded(), y: target.y.rounded())
         lock.lock()
         guard last[ref.id] != point else { lock.unlock(); return }
         last[ref.id] = point
-        wanted[ref.pid, default: [:]][ref.id] = (ref, point)
+        wanted[ref.pid, default: [:]][ref.id] = (ref, point, rightEdge)
         let start = writing.insert(ref.pid).inserted
         lock.unlock()
         guard start else { return }
@@ -63,7 +64,11 @@ final class WindowMover {
             }
             wanted[pid] = [:]
             lock.unlock()
-            for item in batch.values { windows.setPosition(item.point, of: item.ref) }
+            for item in batch.values {
+                var point = item.point
+                if let edge = item.rightEdge, let width = windows.frame(of: item.ref)?.width { point.x = edge - width }
+                windows.setPosition(point, of: item.ref)
+            }
         }
         idle.leave()
     }

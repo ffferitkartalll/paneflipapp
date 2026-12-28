@@ -3,7 +3,8 @@
 enum Main {
     static func main() {
         if CommandLine.arguments.contains(RestoreWatcherLink.argument) {
-            RestoreWatcher(windows: AXWindowSystem(screens: CGSScreenProvider()), capsLock: HIDCapsLockControl(), gesture: HIDMissionControlGesture(), dock: RunningDockProcess())
+            RestoreWatcher(windows: AXWindowSystem(screens: CGSScreenProvider()), capsLock: HIDCapsLockControl(), gesture: HIDMissionControlGesture(),
+                           optionTiling: WindowManagerOptionTiling(), dock: RunningDockProcess())
                 .run()
             return
         }

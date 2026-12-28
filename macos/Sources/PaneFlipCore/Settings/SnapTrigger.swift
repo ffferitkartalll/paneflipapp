@@ -7,6 +7,9 @@ public struct SnapTrigger: Codable, Equatable {
 
     public init(keys: [Key]) { self.keys = keys }
 
+    /// Whether an Option key, left or right, is one of the keys.
+    public var hasOption: Bool { keys.contains { $0.code == 58 || $0.code == 61 } }
+
     public static let leftCommand = SnapTrigger(keys: [Key(code: 55, name: "Left Command")])
     /// What the snap trigger was at first: a stored one that still equals it was never changed, and takes the new default.
     public static let formerSnapTrigger = leftCommand

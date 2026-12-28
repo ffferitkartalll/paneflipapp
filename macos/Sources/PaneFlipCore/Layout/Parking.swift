@@ -23,6 +23,12 @@ public enum Parking {
         return CGRect(x: x, y: zone.minY, width: zone.width, height: zone.height)
     }
 
+    /// Where a window `width` wide stands at the waiting place `place`: an app may keep a width of its own, and the window still has to have one pixel on the
+    /// display (at the left its right edge stays where the place's is).
+    public static func origin(at place: CGRect, side: Side, width: CGFloat) -> CGPoint {
+        CGPoint(x: side == .left ? place.maxX - width : place.minX, y: place.minY)
+    }
+
     /// Where the front window of `zone` stands while the layout is `shift` points to the right of where `zone` lies: where the zone is while any of it is in view, else
     /// at its waiting place on the side it went out at (`side(of:on:sides:)`), so that a window never stands out of view on a side that has another display.
     public static func frame(for zone: CGRect, shiftedBy shift: CGFloat, on display: CGRect, sides: Sides) -> CGRect {

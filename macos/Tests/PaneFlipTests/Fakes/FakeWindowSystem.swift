@@ -21,7 +21,9 @@ final class FakeWindowSystem: WindowSystem {
     var showingPIDs: Set<pid_t> = []
     func isShowingWindow(ofApp pid: pid_t) -> Bool { showingPIDs.contains(pid) }
     func frame(of ref: WindowRef) -> CGRect? { frames[ref.id] }
-    func setFrame(_ rect: CGRect, of ref: WindowRef) { frames[ref.id] = rect; setCalls += 1 }
+    /// Windows whose app keeps a size of its own.
+    var ownSizes: [CGWindowID: CGSize] = [:]
+    func setFrame(_ rect: CGRect, of ref: WindowRef) { frames[ref.id] = CGRect(origin: rect.origin, size: ownSizes[ref.id] ?? rect.size); setCalls += 1 }
     /// A window changed by something else than the code under test.
     func setFrameDirectly(_ rect: CGRect, of id: CGWindowID) { frames[id] = rect }
 

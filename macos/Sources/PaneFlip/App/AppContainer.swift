@@ -382,6 +382,7 @@ final class AppContainer {
             // The Dock that runs has read the user's lists: another one, which reads PaneFlip's from the start (the one that runs slides off the screen first).
             payload.restartDockSlidingAway()
             Self.followTrackpadMethod(settings: settings, payload: payload, gesture: gesture, zoneWindows: zoneWindows)
+            Self.followSnapTrigger(settings: settings, optionTiling: WindowManagerOptionTiling())
             navigation.isUnlocked = true
             layouts.migrateKeys()
             layouts.prune()   // drop remembered apps whose zone no longer exists in any layout
@@ -440,6 +441,15 @@ final class AppContainer {
         }
         // `&&` stops at the first false, so what it did not read is not watched yet: it is read again when what stopped it changes.
         zoneWindows?.canArm = gesture.set(on: on)
+    }
+
+    /// macOS's own tiling with Option held gives way only while the snap trigger has Option in it.
+    private static func followSnapTrigger(settings: AppSettings, optionTiling: OptionTilingControlling) {
+        nonisolated(unsafe) let settings = settings, optionTiling = optionTiling
+        let blocked = withObservationTracking { settings.values.snapTrigger.hasOption } onChange: {
+            DispatchQueue.main.async { followSnapTrigger(settings: settings, optionTiling: optionTiling) }
+        }
+        optionTiling.set(blocked: blocked)
     }
 
     /// Checks the gate, then starts the services (immediately, or once everything is granted).

@@ -164,6 +164,10 @@ Besides the [requirements](#requirements), PaneFlip asks for one permission on t
 
 - **Accessibility**, to see the windows of other apps and move them into zones.
 
+macOS also asks for your password after you log in and PaneFlip starts, in a window titled "Developer Tools Access". It asks
+because PaneFlip loads its code into the Dock and WindowManager. Without the password PaneFlip cannot work and quits.
+Turning on developer mode (`DevToolsSecurity -enable`) does not stop the question.
+
 ## macOS (build it yourself)
 
 Requires macOS 27, Xcode 27 (Swift 6.4) and [XcodeGen](https://github.com/yonaskolb/XcodeGen)

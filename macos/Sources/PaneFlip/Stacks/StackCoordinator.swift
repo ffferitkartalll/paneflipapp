@@ -144,13 +144,14 @@ final class StackCoordinator {
     /// call) must not hold the main thread, which every zone change and every focus move would do.
     private func placeLater(_ ref: WindowRef, at frame: CGRect, then: (() -> Void)? = nil) {
         guard ref.id != enlarged?.window.id else { return }   // an enlarged window is not put in its zone until its time is up
+        let side = stacks.values.first { $0.waitingSide != nil && frame == ($0.isParked ? $0.frame : $0.waitingLeft) }?.waitingSide
         guard let placeQueue else {
-            place(ref, at: frame)
+            place(ref, at: frame, waitingAt: side)
             then?()
             return
         }
         placeQueue(ref.pid) { [weak self] in
-            self?.place(ref, at: frame)
+            self?.place(ref, at: frame, waitingAt: side)
             if let then { DispatchQueue.main.async(execute: then) }
         }
     }
@@ -168,6 +169,7 @@ final class StackCoordinator {
             stack.frame = zone.frame
             stack.waitingLeft = zone.waitingLeft
             stack.waitingRight = zone.waitingRight
+            stack.waitingSide = zone.waitingSide
             guard !placementOnly(), !isScrolling else { continue }   // a scroll is moving the windows
             for tab in stack.tabs {
                 guard let ref = stack.refs[tab.id], ref.id != enlarged?.window.id, slide?.isSliding(ref.id) != true else { continue }
@@ -261,12 +263,20 @@ final class StackCoordinator {
 
     /// Puts a window at a frame, writing only what differs: a window already there is left alone (an app redraws, and
     /// flashes, when it is written to), one of the right size is only moved.
-    private func place(_ ref: WindowRef, at frame: CGRect) {
+    /// `side` is given for a waiting place: a window that keeps a width of its own still has one pixel on the display there. Asked to stand beyond the edge
+    /// altogether, macOS brings a strip of it back into view.
+    private func place(_ ref: WindowRef, at frame: CGRect, waitingAt side: Parking.Side? = nil) {
         guard let now = windows.frame(of: ref) else { return windows.setFrame(frame, of: ref) }
         func near(_ a: CGFloat, _ b: CGFloat) -> Bool { abs(a - b) < 1.5 }
         let sameSize = near(now.width, frame.width) && near(now.height, frame.height)
         if sameSize && near(now.minX, frame.minX) && near(now.minY, frame.minY) { return }
-        if sameSize { windows.setPosition(frame.origin, of: ref) } else { windows.setFrame(frame, of: ref) }
+        if sameSize { return windows.setPosition(frame.origin, of: ref) }
+        guard let side else { return windows.setFrame(frame, of: ref) }
+        // With the width it has now: a window that does not take the size is not seen moving, one that does is set right after.
+        windows.setFrame(CGRect(origin: Parking.origin(at: frame, side: side, width: now.width), size: frame.size), of: ref)
+        guard let real = windows.frame(of: ref) else { return }
+        let origin = Parking.origin(at: frame, side: side, width: real.width)
+        if !near(real.minX, origin.x) { windows.setPosition(origin, of: ref) }
     }
 
     /// The zones in view (not the ones scrolled away).
@@ -524,7 +534,7 @@ final class StackCoordinator {
         let frame = frame(of: id, in: stack), raise = !stack.isParked
         let slid = raise && !isScrolling ? slideToFront(of: stack) : []
         let bring = { [self] in
-            if !slid.contains(id) { place(ref, at: frame) }
+            if !slid.contains(id) { place(ref, at: frame, waitingAt: raise ? nil : stack.waitingSide) }
             if raise { windows.raise(ref) }
         }
         if let placeQueue {

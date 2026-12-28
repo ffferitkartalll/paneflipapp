@@ -82,6 +82,31 @@ final class StackCoordinatorTests: XCTestCase {
         XCTAssertEqual(windows.frames[2], right, "and the one it replaces, now right of it, goes to the right edge")
     }
 
+    func testAWindowThatKeepsItsOwnSizeWaitsWithOnePixelOnTheDisplay() {
+        let zone = UUID(), rect = CGRect(x: 0, y: 0, width: 400, height: 100), edge = CGRect(x: -399, y: 0, width: 400, height: 100)
+        for width in [100, 600] as [CGFloat] {
+            windows.ownSizes = [1: CGSize(width: width, height: 80)]
+            coordinator.apply(plan: [zone: PlannedZone(rect: rect, waitingLeft: edge, waitingRight: edge, waitingSide: .left)])
+            windows.setFrame(rect, of: .fake(1))
+            coordinator.snap(.fake(1), into: zone)
+            coordinator.snap(.fake(2), into: zone)   // in front
+            XCTAssertEqual(windows.frames[1]?.maxX, 1)
+            XCTAssertEqual(windows.frames[2], rect)
+
+            coordinator.apply(plan: [zone: PlannedZone(rect: rect.offsetBy(dx: -1000, dy: 0), frame: edge, isParked: true, waitingSide: .left)])
+            XCTAssertEqual(windows.frames[1]?.maxX, 1, "in a zone out of view too")
+        }
+    }
+
+    func testAWindowThatTakesItsZonesSizeWaitsAtTheWaitingPlace() {
+        let zone = UUID(), rect = CGRect(x: 0, y: 0, width: 400, height: 100), edge = CGRect(x: -399, y: 0, width: 400, height: 100)
+        coordinator.apply(plan: [zone: PlannedZone(rect: rect.offsetBy(dx: -1000, dy: 0), frame: edge, isParked: true, waitingSide: .left)])
+        windows.setFrame(CGRect(x: 50, y: 50, width: 90, height: 90), of: .fake(1))
+        coordinator.attach(.fake(1), toSlot: memory.remember(zoneID: zone, bundleID: "", title: ""), raise: false)
+        coordinator.apply(plan: [zone: PlannedZone(rect: rect.offsetBy(dx: -1000, dy: 0), frame: edge, isParked: true, waitingSide: .left)])
+        XCTAssertEqual(windows.frames[1], edge)
+    }
+
     func testTheFocusGoesToTheFrontWindowOfTheZoneBesideTheFocusedOne() {
         let left = UUID(), topRight = UUID(), bottomRight = UUID()
         coordinator.apply(zones: [left: CGRect(x: 0, y: 0, width: 500, height: 800), topRight: CGRect(x: 504, y: 0, width: 496, height: 400),
