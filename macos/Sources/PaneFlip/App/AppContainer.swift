@@ -300,7 +300,11 @@ final class AppContainer {
                                          windowManager: RunningDockProcess(bundleIdentifier: "com.apple.WindowManager"),
                                          owner: DockPayloadOwner(processIdentifier: ProcessInfo.processInfo.processIdentifier,
                                                                  executable: Bundle.main.executableURL?.resolvingSymlinksInPath().path ?? ""),
-                                         ownerFile: DockPayloadService.defaultOwnerFile, waitForSlide: { slideWaiter.wait() })
+                                         ownerFile: DockPayloadService.defaultOwnerFile, waitForSlide: { slideWaiter.wait() },
+                                         onFailure: {
+                                             QuitNotice.show()
+                                             NSApp.terminate(nil)   // the watcher puts the system back, as after any quit
+                                         })
         let warps = DockPayloadWarps()
         // With the payload in the Dock the windows are drawn moved together, in one update of the screen; until it is there (a Dock just restarted) each app moves its own.
         let plainStage = WindowScrollStage(windows: windows)
@@ -372,7 +376,9 @@ final class AppContainer {
         let launcher = AppLauncher(permissions: SystemPermissions(integrity: CSRSystemIntegrity(), build: MachOSystemBuild()), screen: PermissionsWindowController()) { [homes, gesture] in
             let watcher: RestoreWatching = RestoreWatcherLink()   // before anything of the system is changed
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in watcher.send(homes()) }
-            payload.start()
+            DarwinDockFailure.listen { payload.fail() }
+            // The app runs in full or not at all: without its files in the Dock's folder nothing else starts.
+            guard warps != nil, payload.start() else { return payload.fail() }
             // The Dock that runs has read the user's lists: another one, which reads PaneFlip's from the start (the one that runs slides off the screen first).
             payload.restartDockSlidingAway()
             Self.followTrackpadMethod(settings: settings, payload: payload, gesture: gesture, zoneWindows: zoneWindows)

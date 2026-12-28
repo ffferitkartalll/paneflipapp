@@ -1,10 +1,22 @@
 import Foundation
 import MachO
 
-/// Compares the Dock, WindowManager and SkyLight of this Mac with the tables the Dock payload and the WindowManager loader work from.
+/// Compares the Dock, WindowManager and SkyLight of this Mac with the tables the Dock payload and the WindowManager loader work from, and looks for every
+/// private function the app and the payload call (the same system libraries are in every process).
 struct MachOSystemBuild: SystemBuildReading {
     var dock = "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock"
     var windowManager = "/System/Library/CoreServices/WindowManager.app/Contents/MacOS/WindowManager"
+
+    /// The private functions found by name, in the app and in the payload: without one of them a part of the app would be off.
+    var functions = [
+        "CGSNewRegionWithRect", "CoreDockSendNotification", "MTDeviceCreateList", "MTDeviceStart", "MTDeviceStop", "MTRegisterContactFrameCallbackWithRefcon",
+        "MTUnregisterContactFrameCallback", "NXCloseEventStatus", "NXOpenEventStatus", "SLPSPostEventRecordTo", "SLSConnectionGetPID", "SLSCopyManagedDisplaySpaces",
+        "SLSCopySpacesForWindows", "SLSDisableUpdate", "SLSGetWindowAlpha", "SLSGetWindowBounds", "SLSGetWindowLevel", "SLSGetWindowOwner", "SLSHWCaptureWindowList",
+        "SLSMainConnectionID", "SLSManagedDisplayGetCurrentSpace", "SLSMoveWindow", "SLSNewWindow", "SLSOrderWindow", "SLSProcessAssignToSpace", "SLSReenableUpdate",
+        "SLSRegisterNotifyProc", "SLSReleaseWindow", "SLSRequestNotificationsForWindows", "SLSSetWindowAlpha", "SLSSetWindowLevel", "SLSSetWindowTags",
+        "SLSSetWindowWarp", "SLSSpaceGetType", "SLSTransactionCommit", "SLSTransactionCreate", "SLSTransactionSetGlobalVisibleWindowList",
+        "SLSTransactionSetMenuBarSystemOverrideAlpha", "SLSTransactionSetWindowWarp", "SLSWindowIsOrderedIn", "SLWindowContextCreate", "_SLPSSetFrontProcessWithOptions",
+    ]
 
     func isKnown() -> Bool {
         #if DEBUG
@@ -13,7 +25,7 @@ struct MachOSystemBuild: SystemBuildReading {
         #endif
         return Self.uuid(of: dock).map { DockUUIDIsKnown($0) } == true
             && Self.uuid(of: windowManager).map { WindowManagerUUIDIsKnown($0) } == true
-            && isSkyLightKnown()
+            && isSkyLightKnown() && hasFunctions()
     }
 
     /// The LC_UUID of the slice this Mac runs (a newer chip runs another slice of the same file, with other addresses); nil when it cannot be read.
@@ -31,6 +43,11 @@ struct MachOSystemBuild: SystemBuildReading {
             }
         }
         return found
+    }
+
+    private func hasFunctions() -> Bool {
+        let libraries = ["SkyLight", "MultitouchSupport"].map { dlopen("/System/Library/PrivateFrameworks/\($0).framework/\($0)", RTLD_NOW) }
+        return !libraries.contains(nil) && functions.allSatisfy { dlsym(UnsafeMutableRawPointer(bitPattern: -2), $0) != nil }   // RTLD_DEFAULT
     }
 
     private func isSkyLightKnown() -> Bool {

@@ -4,6 +4,8 @@ protocol DockProcessWatching {
     /// one that starts later, after the Dock quit or while there was none, is.
     func watch(_ restarted: @escaping () -> Void)
     func stop()
+    /// Whether there is one now (none for a moment while it restarts).
+    var isRunning: Bool { get }
     /// Quits the Dock; the system starts a new one, which is then reported to `watch`.
     func restartDock()
 }

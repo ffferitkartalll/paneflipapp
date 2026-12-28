@@ -27,11 +27,22 @@ final class DockPayloadService {
     /// The first payload went into the Dock that runs (the one the app restarts): it slides that Dock off the screen.
     @ObservationIgnored private var slidesDock = false
     @ObservationIgnored private var installedOnce = false
+    /// Tries that failed one after another since the last new Dock or WindowManager, and whether the next one waits; both only on the installs' queue.
+    @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var retryWaits = false
+    @ObservationIgnored private var hasFailed = false
+    @ObservationIgnored private let later: (@escaping () -> Void) -> Void
+    /// Told once, on the main thread: a part of the app cannot work, so none of it may go on.
+    @ObservationIgnored private let onFailure: () -> Void
+    /// With three seconds between them, longer than a Dock or a WindowManager takes to restart.
+    static let tries = 10
 
     init(installer: DockPayloadInstalling, dock: DockProcessWatching, windowManager: DockProcessWatching, owner: DockPayloadOwner, ownerFile: URL,
          fileManager: FileManager = .default, waitForSlide: @escaping () -> Void,
          background: @escaping (@escaping () -> Void) -> Void = DockPayloadService.serialQueue(),
-         main: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }) {
+         main: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) },
+         later: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.global().asyncAfter(deadline: .now() + 3, execute: $0) },
+         onFailure: @escaping () -> Void) {
         self.installer = installer
         self.dock = dock
         self.windowManager = windowManager
@@ -41,6 +52,8 @@ final class DockPayloadService {
         self.background = background
         self.main = main
         self.waitForSlide = waitForSlide
+        self.later = later
+        self.onFailure = onFailure
     }
 
     /// One queue for every install, so two loaders never write into WindowManager at once.
@@ -56,12 +69,13 @@ final class DockPayloadService {
     }
 
     /// Writes who asked for the payload, puts it in the Dock and watches for a new Dock, and for a new WindowManager: it has none of the loader's
-    /// changes, without which the system's gesture would open the whole Mission Control. Nothing is put in when the owner file cannot be written:
-    /// the payload would work for whoever the old file names.
-    func start() {
-        guard !started else { return }
+    /// changes, without which the system's gesture would open the whole Mission Control. Nothing is put in when the owner file cannot be written
+    /// (the payload would work for whoever the old file names): false then, and the app must not go on.
+    @discardableResult
+    func start() -> Bool {
+        guard !started else { return true }
         started = true
-        guard writeOwnerFile() else { return }
+        guard writeOwnerFile() else { return false }
         dock.watch { [weak self] in
             // shortcut: heard only once the next Dock runs (0.5 s or more); give `DockProcessWatching` an exit callback if a scroll in between shows.
             self?.main { self?.isPayloadReady = false }   // a new Dock has no payload yet
@@ -72,6 +86,14 @@ final class DockPayloadService {
             self?.install()
         }
         install()
+        return true
+    }
+
+    /// A part of the app cannot work: the app is told, once. On the main thread.
+    func fail() {
+        guard !hasFailed else { return }
+        hasFailed = true
+        onFailure()
     }
 
     /// Restarts the Dock the payload was put in (queued after that install): the payload slides that Dock off the screen first, and the new Dock comes with its own.
@@ -83,18 +105,40 @@ final class DockPayloadService {
     }
 
     private func install() {
-        background { [self, installer, log] in
-            let payload = installer.install()
-            if !installedOnce { installedOnce = true; slidesDock = payload }
-            let zoneArea = payload && installer.installZoneArea()
-            main { self.isZoneAreaReady = zoneArea }
-            if payload {
-                log.info("the Dock payload is in")
-                let current = self.ensureCurrent()
-                main { self.isPayloadReady = current }
-            } else {
-                log.error("could not put the payload in the Dock")
-                main { self.isPayloadReady = false }
+        background { [self] in
+            failures = 0
+            tryInstall()
+        }
+    }
+
+    /// On the installs' queue.
+    private func tryInstall() {
+        let payload = installer.install()
+        if !installedOnce { installedOnce = true; slidesDock = payload }
+        let zoneArea = payload && installer.installZoneArea()
+        main { self.isZoneAreaReady = zoneArea }
+        if payload { log.info("the Dock payload is in") } else { log.error("could not put the payload in the Dock") }
+        let current = payload && ensureCurrent()
+        main { self.isPayloadReady = current }
+        if zoneArea && current { failures = 0 } else { tryAgain() }
+    }
+
+    /// A try can fail only because the Dock or WindowManager is just restarting, so it is made again before the app gives up.
+    private func tryAgain() {
+        // One that is not there is no failure: the watcher tells when it is back.
+        guard dock.isRunning, windowManager.isRunning else { return }
+        failures += 1
+        guard failures < Self.tries else {
+            log.error("gave up after \(Self.tries) tries")
+            main { self.fail() }
+            return
+        }
+        guard !retryWaits else { return }
+        retryWaits = true
+        later { [self] in
+            background { [self] in
+                retryWaits = false
+                if failures > 0 { tryInstall() }
             }
         }
     }
