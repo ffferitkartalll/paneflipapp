@@ -26,9 +26,10 @@ static void seed(void) {
     CFPreferencesAppSynchronize(own);
 }
 
-/// A list as it is saved and read, without PaneFlip's own spacers.
+/// A list as it is saved and read, without PaneFlip's own spacers and with no app both kept and recent.
 static NSArray *cleaned(CFStringRef key, NSArray *list) {
     if (CFEqual(key, CFSTR("persistent-apps"))) return DockOwnKeptEntries(list);
+    if (CFEqual(key, CFSTR("recent-apps"))) return DockOwnKeptRecents(list, DockOwnKeptApps());
     return CFEqual(key, CFSTR("persistent-others")) ? DockOwnKeptWithoutSpacers(list) : list;
 }
 

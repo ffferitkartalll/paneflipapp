@@ -5,3 +5,5 @@
 NSArray *DockOwnKeptEntries(NSArray *tiles);
 /// The kept folders and files: no spacers either (the end button's tile stands after the Dock's separator, so the Dock saves it among them); nothing else is left out.
 NSArray *DockOwnKeptWithoutSpacers(NSArray *tiles);
+/// The recent apps without the kept ones: at its start the Dock makes a tile for every entry of both lists, and an app opened before it got a zone is in both.
+NSArray *DockOwnKeptRecents(NSArray *tiles, NSArray<NSString *> *kept);

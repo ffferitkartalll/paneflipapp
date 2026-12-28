@@ -144,6 +144,34 @@ static int64_t eventField(void *event, uint32_t field) { return (int64_t)posted;
     XCTAssertEqual(rects[4].h, 830);
 }
 
+/// WindowManager's own registers and stack as they are at the call: the list and the room under the display less 40 are not where they were in the build before.
+- (void)testTheRoomUnderAZoneIsReadWhereEachBuildHoldsIt {
+    static char list[0x20 + 0x30];
+    *(uint64_t *)(list + 0x20) = 7;
+    page->keys[0].used = 7;
+    page->keyCount = 1;
+    for (int build = 0; build < 2; build++) {   // 27.3, then 27.2 and 27.0
+        uint32_t sizes[1] = {2};
+        Box rects[2] = {{0, 0, 128, 40}, {0, 0, 500, 900}};
+        register void *entry __asm__("x11") = [self copied:build ? zoneGroupsEntry27_2 : zoneGroupsEntry];
+        register void *listAt __asm__("x12") = list;
+        register Box *rectsAt __asm__("x0") = rects;
+        register uint32_t *sizesAt __asm__("x1") = sizes;
+        register long groups __asm__("x2") = 1;
+        register double room __asm__("d16") = 60 - 40, other __asm__("d17") = 500;
+        register uint64_t old __asm__("x13") = build;
+        __asm__ volatile("sub sp, sp, #0x60\n stp x22, x23, [sp, #0x50]\n fmov d18, #20.0\n str d18, [sp]\n"
+                         " cbnz x13, 1f\n mov x22, x12\n mov x23, #0\n str d16, [sp, #0x10]\n str d17, [sp, #0x40]\n b 2f\n"
+                         "1: mov x23, x12\n mov x22, #0\n str d17, [sp, #0x10]\n str d16, [sp, #0x40]\n"
+                         "2: blr x11\n ldp x22, x23, [sp, #0x50]\n add sp, sp, #0x60"
+                         : "+r"(rectsAt), "+r"(sizesAt), "+r"(groups), "+r"(entry), "+r"(listAt), "+r"(old), "+w"(room), "+w"(other)
+                         : : "x3", "x4", "x5", "x6", "x7", "x8", "x9", "x10", "x14", "x15", "x16", "x17", "x30", "d0", "d1", "d2", "d3", "d4", "d5", "d6", "d7",
+                             "d18", "d19", "d20", "d21", "d22", "d23", "d24", "d25", "d26", "d27", "d28", "d29", "d30", "d31", "cc", "memory");
+        XCTAssertEqual(rects[1].y, 10);
+        XCTAssertEqual(rects[1].h, 830, @"10 above and 60 under it");
+    }
+}
+
 - (void)testATaggedWindowIsReadWithItsZonesTagAndLookedUpWithout {
     page->taggedCount = 1;
     page->tagged[0].window = 42;
