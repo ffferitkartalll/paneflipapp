@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The search bar in its panel, brought up from the panel's bottom edge (the Dock's, or the display's) as the layout opens.
+/// The search bar in its panel, brought up from the panel's bottom edge (the display's) as the layout opens.
 struct LayoutSearchView: View {
     let search: LayoutGridSearch
     let place: LayoutSearchPlace

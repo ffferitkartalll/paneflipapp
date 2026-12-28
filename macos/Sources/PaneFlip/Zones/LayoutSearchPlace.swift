@@ -10,6 +10,6 @@ final class LayoutSearchPlace {
         get { access(keyPath: \.appear); return kept }
         set { kept = newValue; withMutation(keyPath: \.appear) {} }
     }
-    /// The room under the bar in the panel, which ends where the Dock begins.
+    /// The room under the bar in the panel, which ends at the display's edge.
     var bottom: CGFloat = 0
 }
