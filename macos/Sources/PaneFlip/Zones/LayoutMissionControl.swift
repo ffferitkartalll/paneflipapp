@@ -216,10 +216,13 @@ final class LayoutMissionControl: LayoutGridLeading {
         }
     }
 
+    /// The display under the pointer. What another display's layout holds beyond its edge lies there too, out of sight: no card or zone for the pointer.
+    private var pointed: ScreenInfo? { screens.screens().first { $0.cocoaFrame.contains(screens.pointerCocoa) } }
+
     private func pressed() {
-        guard isOpen else { return }
+        guard isOpen, let screen = pointed else { return }
         let pointer = screens.pointerAX
-        carried = cards.frames(of: missionControl.windows).first { $0.value.contains(pointer) }.map { ($0.key, pointer) }
+        carried = cards.frames(of: windows(of: screen)).first { $0.value.contains(pointer) }.map { ($0.key, pointer) }
     }
 
     /// A card held at the left or right edge of a display: that display shows its next screen that way, one a second.
@@ -237,8 +240,8 @@ final class LayoutMissionControl: LayoutGridLeading {
         guard let carried, isOpen else { return }
         self.carried = nil
         let pointer = screens.pointerAX
-        guard hypot(pointer.x - carried.from.x, pointer.y - carried.from.y) > 5,   // else a click
-              let target = zones().first(where: { $0.rect.contains(pointer) })?.id,
+        guard let screen = pointed, hypot(pointer.x - carried.from.x, pointer.y - carried.from.y) > 5,   // else a click
+              let target = zones(of: [screen]).first(where: { $0.rect.contains(pointer) })?.id,
               let from = coordinator.stack(containing: carried.window), from.id != target, let ref = from.refs[carried.window] else { return }
         coordinator.snap(ref, into: target, raise: false)   // an app brought forward would close Mission Control
         updateOnceSettled { [weak self] in self?.onChange?() }
@@ -251,7 +254,7 @@ final class LayoutMissionControl: LayoutGridLeading {
     func turn(_ step: Int) -> Bool {
         guard isOpen else { return false }
         let all = screens.screens()
-        guard let screen = all.first(where: { $0.cocoaFrame.contains(screens.pointerCocoa) }), let (geometry, sides) = planner.strip(of: screen, among: all),
+        guard let screen = pointed, let (geometry, sides) = planner.strip(of: screen, among: all),
               !sides.isEmpty, let offset = offsets?[screen.key],
               let next = step > 0 ? geometry.rests.first(where: { $0 > offset + 0.5 }) : geometry.rests.last(where: { $0 < offset - 0.5 }) else { return true }
         move(screen, to: next)
@@ -310,7 +313,7 @@ final class LayoutMissionControl: LayoutGridLeading {
         guard isOpen else { return false }
         scrubbed = nil
         let all = screens.screens()
-        guard let cardScroll, let screen = all.first(where: { $0.cocoaFrame.contains(screens.pointerCocoa) }),
+        guard let cardScroll, let screen = pointed,
               let (geometry, sides) = planner.strip(of: screen, among: all), !sides.isEmpty, let offset = offsets?[screen.key] else { return true }
         scrubbed = screen
         cardScroll.beginScrub(on: screen, windows: windows(of: screen), offset: offset, range: geometry.range)
@@ -347,11 +350,11 @@ final class LayoutMissionControl: LayoutGridLeading {
 
     /// Every zone of every display's strip, display by display and in each from left to right (a number a turn does not change: the payload takes a
     /// window whose zone's number changed out of Mission Control and back), where it lies at the scroll the display shows: those beyond the edges lie out of sight, so
-    /// their windows are in it from the start and a turn only moves the cards.
-    private func zones(at offsets: [String: CGFloat]? = nil) -> [(id: UUID, rect: CGRect)] {
+    /// their windows are in it from the start and a turn only moves the cards. `displays`: only of these.
+    private func zones(at offsets: [String: CGFloat]? = nil, of displays: [ScreenInfo]? = nil) -> [(id: UUID, rect: CGRect)] {
         let offsets = offsets ?? self.offsets
         let all = screens.screens()
-        return all.flatMap { screen -> [(id: UUID, rect: CGRect)] in
+        return (displays ?? all).flatMap { screen -> [(id: UUID, rect: CGRect)] in
             guard let (geometry, _) = planner.strip(of: screen, among: all), let offset = offsets?[screen.key] else { return [] }
             return geometry.zones(offset: offset).map { zone -> (id: UUID, rect: CGRect) in
                 var rect = zone.rect

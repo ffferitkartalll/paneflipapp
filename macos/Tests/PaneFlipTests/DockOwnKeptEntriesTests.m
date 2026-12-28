@@ -26,4 +26,10 @@
     XCTAssertEqualObjects(DockOwnKeptRecents(@[mail, unnamed, notes], @[@"a.mail"]), (@[unnamed, notes]));
 }
 
+- (void)testAnAppIsRecentOnce {
+    NSDictionary *mail = @{@"tile-type": @"file-tile", @"tile-data": @{@"bundle-identifier": @"a.mail"}};
+    NSDictionary *notes = @{@"tile-type": @"file-tile", @"tile-data": @{@"bundle-identifier": @"a.notes"}};
+    XCTAssertEqualObjects(DockOwnKeptRecents(@[notes, mail, mail], @[]), (@[notes, mail]));
+}
+
 @end

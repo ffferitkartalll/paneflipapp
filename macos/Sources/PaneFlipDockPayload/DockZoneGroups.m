@@ -155,7 +155,8 @@ static id findDockBar(void) {
         return nil;
     }
     id globals = globalsAt ? (__bridge id)*(void **)(globalsAt + (uintptr_t)DockSlide()) : nil;
-    if (globals && [NSStringFromClass(object_getClass(globals)) hasPrefix:@"DockCore."] && takes(globals, "darkDock", 2, nil)) dockGlobals = globals;
+    NSString *globalsClass = globals ? NSStringFromClass(object_getClass(globals)) : @"";
+    if (([globalsClass hasPrefix:@"DockCore."] || [globalsClass isEqualToString:@"DockGlobals"]) && takes(globals, "darkDock", 2, nil)) dockGlobals = globals;
     os_log_info(groupsLog(), "groups: the Dock is known, its tiles are grouped (lines %d)", dockGlobals != nil);
     dockBar = bar;
     return bar;
@@ -736,11 +737,39 @@ static void giveFinderDot(id bar) {
     for (id tile in [tilesOf(bar) copy])
         if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:sel_registerName("addIndicator")]) ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("addIndicator"));
 }
+/// macOS 26's Dock has no opacity to ask for: the dot's layer itself stays out of sight, also one made later. The Dock shows its dots again each time it lays
+/// the bar out.
+static void (*oldAddDot)(id, SEL);
+static void (*oldDotHidden)(id, SEL, BOOL);
+static const char dotHeld;
+static void dotHidden(id self, SEL _cmd, BOOL hidden) { oldDotHidden(self, _cmd, hidden || objc_getAssociatedObject(self, &dotHeld)); }
+static void hideDot(id tile) {
+    Ivar ivar = class_getInstanceVariable(object_getClass(tile), "_indicatorLayer");
+    CALayer *dot = ivar ? object_getIvar(tile, ivar) : nil;
+    if (!dot) return;
+    objc_setAssociatedObject(dot, &dotHeld, hideFinderDot ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    dot.hidden = hideFinderDot;
+}
+static void addDot(id self, SEL _cmd) {
+    oldAddDot(self, _cmd);
+    if (hideFinderDot && [bundleOf(self) isEqualToString:@"com.apple.finder"]) hideDot(self);
+}
 static PaneFlipBarGroups *stateOf(id bar);
 static void setFinderDotHidden(BOOL hide) {
     id own = findDockBar();
     if (!own) return;
-    if (!oldDotOpacity) {
+    BOOL asks = [objc_getClass("Tile") instancesRespondToSelector:sel_registerName("targetIndicatorOpacity")];
+    if (!asks && !oldAddDot) {
+        Method method = class_getInstanceMethod(objc_getClass("Tile"), sel_registerName("addIndicator"));
+        Class dots = objc_getClass("DOCKIndicatorLayer");
+        Method hidden = class_getInstanceMethod(dots, @selector(setHidden:));
+        if (!method || !hidden) return;
+        oldDotHidden = (void *)method_getImplementation(hidden);
+        class_replaceMethod(dots, @selector(setHidden:), (IMP)dotHidden, method_getTypeEncoding(hidden));
+        oldAddDot = (void *)method_getImplementation(method);
+        method_setImplementation(method, (IMP)addDot);
+    }
+    if (asks && !oldDotOpacity) {
         Method method = class_getInstanceMethod(objc_getClass("Tile"), sel_registerName("targetIndicatorOpacity"));
         if (!method || strcmp(method_getTypeEncoding(method), "f16@0:8")) return;
         oldDotOpacity = (void *)method_setImplementation(method, (IMP)dotOpacity);
@@ -756,7 +785,7 @@ static void setFinderDotHidden(BOOL hide) {
         giveFinderDot(bar);
         PaneFlipBarGroups *state = stateOf(bar);
         for (id tile in state ? [tilesOf(bar) arrayByAddingObjectsFromArray:state->hidden.allValues] : [tilesOf(bar) copy])
-            if ([bundleOf(tile) isEqualToString:@"com.apple.finder"] && [tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend);
+            if ([bundleOf(tile) isEqualToString:@"com.apple.finder"]) { if (!asks) hideDot(tile); else if ([tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend); }
         wake(bar);
     }
 }

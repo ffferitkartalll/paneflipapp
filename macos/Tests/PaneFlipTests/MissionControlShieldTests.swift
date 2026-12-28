@@ -8,7 +8,13 @@ final class MissionControlShieldTests: XCTestCase {
     }
 
     func testTheWindowManagersWindowOverAWholeDisplayAtTheShieldLayerIsTheShield() {
-        XCTAssertTrue(MissionControlShield.matches(window(), displays: displays))
+        XCTAssertTrue(MissionControlShield.matches(window(), displays: displays, isDocks: false))
+    }
+
+    func testWhereTheDockDrawsMissionControlItsWindowIsTheShield() {
+        XCTAssertTrue(MissionControlShield.matches(window(owner: "Dock", layer: 18), displays: displays, isDocks: true))
+        XCTAssertFalse(MissionControlShield.matches(window(), displays: displays, isDocks: true))
+        XCTAssertFalse(MissionControlShield.matches(window(owner: "Dock", layer: 18), displays: displays, isDocks: false))
     }
 
     func testAnotherOwnerLayerOrSizeIsNoShield() {

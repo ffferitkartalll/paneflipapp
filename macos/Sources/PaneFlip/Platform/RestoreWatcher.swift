@@ -39,7 +39,7 @@ struct RestoreWatcher {
         // The bars slide off the screen before WindowManager goes (its restart blanks the other displays for a moment).
         // (Only when the payload is in this app's Dock: the owner file names this app. Without the payload nothing says the bars slid.)
         if owner?.components(separatedBy: "\n").first == String(appProcess) { slid.wait(timeout: 1.6) }
-        restart("WindowManager")
+        if !MissionControlShield.isDocks { restart("WindowManager") }   // nothing of it is changed there
         capsLock.giveBack()
         restartDock()
         place(WindowHome.lastList(in: String(decoding: told, as: UTF8.self)))

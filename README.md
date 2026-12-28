@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/ffferitkartalll/paneflipapp?color=4c1" alt="Latest release"></a>
-  <img src="https://img.shields.io/badge/macOS-27-4c1" alt="macOS 27">
+  <img src="https://img.shields.io/badge/macOS-26%20%7C%2027-4c1" alt="macOS 26 and 27">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4c1" alt="MIT license"></a>
 </p>
 
@@ -123,9 +123,9 @@ and four for the screens beyond the edges and the whole layout.
 
 ## Requirements
 
-- macOS 27.0, 27.0.1, 27.2, 27.2.1, 27.3 or 27.3.1 on a Mac with Apple silicon, except the M6 chips. PaneFlip changes the
-  Dock and WindowManager of the macOS versions it was made for, and does not start on any other. macOS runs another build of
-  the two on the M6 chips: PaneFlip does not start there yet. macOS 26 is not supported yet either.
+- macOS 26 (26.0 to 26.7.5) or macOS 27 (27.0, 27.0.1, 27.2, 27.2.1, 27.3 or 27.3.1) on a Mac with Apple silicon, except the
+  M6 chips. PaneFlip changes the Dock and WindowManager of the macOS versions it was made for, and does not start on any
+  other. macOS runs another build of the two on the M6 chips: PaneFlip does not start there yet.
 - **System Integrity Protection off.** PaneFlip does not start while it is on. It loads code of its own into the Dock and
   WindowManager, which macOS allows only then. Turning it off lowers the protection of your whole Mac, so do it only if you
   accept that:
@@ -170,7 +170,7 @@ Turning on developer mode (`DevToolsSecurity -enable`) does not stop the questio
 
 ## macOS (build it yourself)
 
-Requires macOS 27, Xcode 27 (Swift 6.4) and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+Requires macOS 26 or 27, Xcode 27 (Swift 6.4) and [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 (`brew install xcodegen`).
 
 ### 1. Go to the macOS folder

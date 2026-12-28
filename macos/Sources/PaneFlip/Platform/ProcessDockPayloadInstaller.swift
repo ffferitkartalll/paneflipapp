@@ -35,7 +35,8 @@ struct ProcessDockPayloadInstaller: DockPayloadInstalling {
     }
 
     // The zone's Mission Control needs WindowManager to lay out in the zone; a WindowManager it does not know never gets here (`Permission.macOSVersion`).
-    func installZoneArea() -> Bool { run(helper: "PaneFlipWindowManagerLoader") }
+    // On macOS 26 the payload in the Dock does that itself.
+    func installZoneArea() -> Bool { MissionControlShield.isDocks || run(helper: "PaneFlipWindowManagerLoader") }
 
     private func run(helper name: String) -> Bool {
         guard let executable = Bundle.main.executableURL?.resolvingSymlinksInPath() else {

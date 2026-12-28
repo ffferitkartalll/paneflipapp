@@ -19,7 +19,7 @@ NSArray *DockOwnKeptEntries(NSArray *tiles) {
 }
 
 NSArray *DockOwnKeptRecents(NSArray *tiles, NSArray<NSString *> *kept) {
-    return [tiles filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *tile, NSDictionary *bindings) {
-        return [tile isKindOfClass:[NSDictionary class]] && ![kept containsObject:tile[@"tile-data"][@"bundle-identifier"]];
+    return [DockOwnKeptEntries(tiles) filteredArrayUsingPredicate:[NSPredicate predicateWithBlock:^BOOL(NSDictionary *tile, NSDictionary *bindings) {
+        return ![kept containsObject:tile[@"tile-data"][@"bundle-identifier"]];
     }]];
 }

@@ -49,14 +49,14 @@ final class SystemBuildGateTests: XCTestCase {
         withUnsafeBytes(of: knownDocks) { bytes in
             for dock in bytes.bindMemory(to: KnownDock.self) {
                 XCTAssertTrue(withUnsafeBytes(of: dock.uuid) { DockUUIDIsKnown($0.bindMemory(to: UInt8.self).baseAddress) })
-                for address in [dock.bar, dock.globals, dock.writeGate, dock.outsideDrag] { XCTAssertNotEqual(address, 0) }
+                for address in [dock.bar, dock.globals, dock.outsideDrag] { XCTAssertNotEqual(address, 0) }
             }
         }
     }
 
-    /// A macOS runs only with both of its binaries known, so each Dock comes with its WindowManager.
+    /// From macOS 27 on (the Docks with a write gate) a macOS runs only with both of its binaries known, so each Dock comes with its WindowManager.
     func testEveryKnownDockHasItsWindowManager() {
-        XCTAssertEqual(MemoryLayout.size(ofValue: knownDocks) / MemoryLayout<KnownDock>.stride,
+        XCTAssertEqual(withUnsafeBytes(of: knownDocks) { $0.bindMemory(to: KnownDock.self).filter { $0.writeGate != 0 }.count },
                        MemoryLayout.size(ofValue: windowManagerBuilds) / MemoryLayout<WindowManagerBuild>.stride)
     }
 
