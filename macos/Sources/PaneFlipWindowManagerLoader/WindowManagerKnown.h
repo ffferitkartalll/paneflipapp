@@ -1,13 +1,15 @@
 #import <Foundation/Foundation.h>
 #import <string.h>
+#import "WindowManagerBuild.h"
 
 // What the loader's hooks were made for. The app reads it too: it does not run on anything else (`Permission.macOSVersion`).
 
-// The arm64e slice of WindowManager of macOS 26C62: every offset in the loader is of this binary.
-static const uint8_t windowManagerUUID[16] = {0x4E, 0x9F, 0xE2, 0x32, 0xB2, 0xEF, 0x3D, 0x5E, 0x8E, 0x41, 0x10, 0x26, 0xE6, 0x5C, 0x26, 0x8B};
-
-/// Whether a WindowManager with this LC_UUID is the one above.
-static inline BOOL WindowManagerUUIDIsKnown(const uint8_t *uuid) { return !memcmp(uuid, windowManagerUUID, 16); }
+/// The build of the WindowManager with this LC_UUID; NULL when it is none of them.
+static inline const WindowManagerBuild *WindowManagerBuildWith(const uint8_t *uuid) {
+    for (size_t k = 0; k < sizeof(windowManagerBuilds) / sizeof(*windowManagerBuilds); k++)
+        if (!memcmp(uuid, windowManagerBuilds[k].uuid, 16)) return &windowManagerBuilds[k];
+    return NULL;
+}
 
 // The first instructions of the two SkyLight functions the loader writes into: `SLSTransactionSetGlobalVisibleWindowList` and
 // `SLSTransactionSetMenuBarSystemOverrideAlpha`.

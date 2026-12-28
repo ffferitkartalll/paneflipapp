@@ -1709,9 +1709,12 @@ static void addState(id bar) {
         if (method && !strcmp(method_getTypeEncoding(method), "v52@0:8{FloatRect=ffff}16@32I40^{?=BI}44")) oldDrop = (void *)method_setImplementation(method, (IMP)drop);
     }
     if (!oldDragWindow) {
-        Method made = class_getInstanceMethod(objc_getClass("TileDragWindow"), sel_registerName("initWithFrame:tile:display:press:"));
+        // macOS 27.0's takes no press: `dragWindow` then hands on what happens to be in its two registers, which nothing reads.
+        Method made = class_getInstanceMethod(objc_getClass("TileDragWindow"), sel_registerName("initWithFrame:tile:display:press:"))
+            ?: class_getInstanceMethod(objc_getClass("TileDragWindow"), sel_registerName("initWithFrame:tile:display:"));
         Method text = class_getInstanceMethod(CATextLayer.class, @selector(setString:));
-        if (made && text && !strcmp(method_getTypeEncoding(made), "@80@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16@48@56{DOCKTilePress=dd}64")) {
+        const char *types = made ? method_getTypeEncoding(made) : "";
+        if (text && (!strcmp(types, "@80@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16@48@56{DOCKTilePress=dd}64") || !strcmp(types, "@64@0:8{CGRect={CGPoint=dd}{CGSize=dd}}16@48@56"))) {
             oldSetString = (void *)method_setImplementation(text, (IMP)setString);
             oldDragWindow = (void *)method_setImplementation(made, (IMP)dragWindow);
         }

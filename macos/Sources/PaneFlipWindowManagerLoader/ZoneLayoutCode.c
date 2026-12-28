@@ -355,7 +355,7 @@ __asm__(".section __TEXT,__zones,regular,pure_instructions\n"
         ".globl _zoneTagViewKey\n_zoneTagViewKey:\n ldr x21, [x8, #0x10]\n ldr w17, [x0, #0x84]\n zonetag\n"
         " cbz w17, 6f\n cbnz w21, 6f\n lsl w17, w17, #24\n orr x21, x21, x17\n fmov d8, x21\n6: ret\n"
         // In place of a call that follows the serial number's load into w20; the record is at [sp, #0x90].
-        ".globl _zoneTagWindowKey\n_zoneTagWindowKey:\n ldr x17, [sp, #0x90]\n ldr w17, [x17, #0x84]\n zonetag\n"
+        ".globl _zoneTagWindowKey\n_zoneTagWindowKey:\n ldr x17, [sp, #0x90]\n0: ldr w17, [x17, #0x84]\n zonetag\n"
         " cbz w17, 7f\n cbnz w20, 7f\n lsl w20, w17, #24\n"
         "7: adr x16, .\n and x16, x16, #0xffffffffffffc000\n add x16, x16, #0x7, lsl #12\n ldr x16, [x16, #0xa38]\n br x16\n"
         // In place of the two lookups of an application by its serial number (x0): the system's, with the tag off.
@@ -363,4 +363,23 @@ __asm__(".section __TEXT,__zones,regular,pure_instructions\n"
         ".globl _zoneUntagName\n_zoneUntagName:\n"
         " tst w0, #0xffffff\n b.ne 8f\n lsr x17, x0, #32\n cbz x17, 8f\n and x0, x0, #0xffffffff00000000\n"
         "8: adr x16, .\n and x16, x16, #0xffffffffffffc000\n add x16, x16, #0x7, lsl #12\n ldr x16, [x16, #0xa40]\n br x16\n"
+        // The groups' packer in macOS 27.2 and 27.0: the groups in x23.
+        ".globl _zoneGroupsEntry27_2\n_zoneGroupsEntry27_2:\n mov x3, x23\n ldr x4, [sp, #0x40]\n b _zonePackGroups\n"
+        // The same reads in macOS 27.0. A single window's item: in place of the call of the code that copies its record (word x24 * x26 from x25; x27 its
+        // place, the count with it one more), gone on to from here.
+        ".globl _zoneNumberItem27_0\n_zoneNumberItem27_0:\n madd x16, x24, x26, x25\n ldr x16, [x16]\n ldr w16, [x16, #0x84]\n"
+        " adr x17, .\n and x17, x17, #0xffffffffffffc000\n add x17, x17, #8, lsl #12\n add x17, x17, #0x48\n"
+        " cmp x27, #128\n b.hs 1f\n add x17, x17, x27, lsl #2\n str w16, [x17, #4]\n sub x17, x17, x27, lsl #2\n add w16, w27, #1\n str w16, [x17]\n"
+        "1: adr x16, .\n and x16, x16, #0xffffffffffffc000\n add x16, x16, #0x7, lsl #12\n ldr x16, [x16, #0xe90]\n br x16\n"
+        // A grouped item's key: `ldr d12, [x11, #0x10]`, the record in x10.
+        ".globl _zoneTagItemKey27_0\n_zoneTagItemKey27_0:\n ldr d12, [x11, #0x10]\n ldr w17, [x10, #0x84]\n zonetag\n"
+        " cbz w17, 9f\n fmov x16, d12\n cbnz w16, 9f\n orr x16, x16, x17, lsl #24\n fmov d12, x16\n9: ret\n"
+        // The application keys: `ldp w28, w23, [x8, #0x10]`, x9 the record's place in the table in bytes.
+        ".globl _zoneTagAppKey27_0\n_zoneTagAppKey27_0:\n ldp w28, w23, [x8, #0x10]\n ldr x17, [x19, #0x38]\n ldr x17, [x17, x9]\n ldr w17, [x17, #0x84]\n zonetag\n"
+        " cbz w17, 5f\n cbnz w28, 5f\n lsl w28, w17, #24\n5: ret\n"
+        // The windows by display and application: `ldr x20, [x8, #0x10]`, the record in x27.
+        ".globl _zoneTagViewKey27_0\n_zoneTagViewKey27_0:\n ldr x20, [x8, #0x10]\n ldr w17, [x27, #0x84]\n zonetag\n"
+        " cbz w17, 6f\n cbnz w20, 6f\n lsl w17, w17, #24\n orr x20, x20, x17\n fmov d8, x20\n6: ret\n"
+        // The call after the load into w20: the record at [sp, #0x190].
+        ".globl _zoneTagWindowKey27_0\n_zoneTagWindowKey27_0:\n ldr x17, [sp, #0x190]\n b 0b\n"
         ".text\n");

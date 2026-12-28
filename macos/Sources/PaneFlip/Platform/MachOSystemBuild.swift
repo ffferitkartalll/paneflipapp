@@ -24,7 +24,7 @@ struct MachOSystemBuild: SystemBuildReading {
         if UserDefaults.standard.bool(forKey: "debugPretendUnknownMacOS") { return false }
         #endif
         return Self.uuid(of: dock).map { DockUUIDIsKnown($0) } == true
-            && Self.uuid(of: windowManager).map { WindowManagerUUIDIsKnown($0) } == true
+            && Self.uuid(of: windowManager).map { WindowManagerBuildWith($0) != nil } == true
             && isSkyLightKnown() && hasFunctions()
     }
 

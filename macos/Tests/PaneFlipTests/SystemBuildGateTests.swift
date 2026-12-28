@@ -53,4 +53,25 @@ final class SystemBuildGateTests: XCTestCase {
             }
         }
     }
+
+    /// A macOS runs only with both of its binaries known, so each Dock comes with its WindowManager.
+    func testEveryKnownDockHasItsWindowManager() {
+        XCTAssertEqual(MemoryLayout.size(ofValue: knownDocks) / MemoryLayout<KnownDock>.stride,
+                       MemoryLayout.size(ofValue: windowManagerBuilds) / MemoryLayout<WindowManagerBuild>.stride)
+    }
+
+    /// The loader writes where a row says: an address left out would be the start of the binary.
+    func testEveryKnownWindowManagerIsComplete() {
+        withUnsafeBytes(of: windowManagerBuilds) { bytes in
+            for build in bytes.bindMemory(to: WindowManagerBuild.self) {
+                XCTAssertNotNil(withUnsafeBytes(of: build.uuid) { WindowManagerBuildWith($0.bindMemory(to: UInt8.self).baseAddress) })
+                XCTAssertNotEqual(build.revealHelper == 0, build.revealType == 0, "one of the two ways to the byte")
+                for case let (name?, value) in Mirror(reflecting: build).children where !["codes", "revealHelper", "revealType"].contains(name) {
+                    if let address = value as? UInt32 { XCTAssertTrue(address != 0 && address % 4 == 0, name) }
+                    guard let site = value as? WindowManagerSite else { continue }
+                    XCTAssertTrue(site.at != 0 && site.at % 4 == 0 && site.words.0 != 0 && site.words.1 != 0 && site.words.2 != 0, name)
+                }
+            }
+        }
+    }
 }
