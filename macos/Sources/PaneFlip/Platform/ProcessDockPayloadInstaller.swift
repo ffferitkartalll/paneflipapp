@@ -34,7 +34,7 @@ struct ProcessDockPayloadInstaller: DockPayloadInstalling {
         return TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000
     }
 
-    // The zone's Mission Control needs WindowManager to lay out in the zone; without it (an unknown WindowManager) the rest still works.
+    // The zone's Mission Control needs WindowManager to lay out in the zone; a WindowManager it does not know never gets here (`Permission.macOSVersion`).
     func installZoneArea() -> Bool { run(helper: "PaneFlipWindowManagerLoader") }
 
     private func run(helper name: String) -> Bool {

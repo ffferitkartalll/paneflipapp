@@ -1,6 +1,9 @@
 # PaneFlip (macOS): product decisions
 
 - Targets the latest macOS (27); use Liquid Glass components.
+- The app works in full on a macOS build, or does not run on it at all: there is no build with some features off. Before anything of the system is touched, the launch gate (`Permission.macOSVersion`) compares the Dock, WindowManager (the slice
+  this Mac's chip runs) and SkyLight with the tables of the payload and the loader (`DockKnown.h`, `WindowManagerKnown.h`); on another build it warns and stays closed. A build goes into the tables only when every part that depends on it is
+  known and was seen working on it. Why: the owner's order; a feature that is off without a word looks like a defect.
 - The app runs only with System Integrity Protection off (the restrictions on the file system, `task_for_pid` and nvram: `SystemIntegrity`) and the boot argument `-arm64e_preview_abi`. Each is a case of `Permission`: until the gate
   opens, nothing of the system is changed or listened to (no watcher, payload, taps, Caps Lock mapping) and the Settings window is empty. There is no mode for a Mac with the protection on.
 - Eleven global keyboard shortcuts, all changeable in the Shortcuts tab (each is a `KeyChord`: modifier keys and

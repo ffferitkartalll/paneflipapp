@@ -17,6 +17,7 @@
 #include <dlfcn.h>
 #include <ptrauth.h>
 #include <objc/runtime.h>
+#include "WindowManagerKnown.h"
 #include "ZoneLayoutCode.h"
 
 #if !defined(__arm64__) || !__has_feature(ptrauth_calls)
@@ -24,9 +25,6 @@
 #endif
 
 enum { PAGE = 0x4000 };
-
-// The arm64e slice of WindowManager of macOS 26C62: every offset below is of this binary.
-static const uint8_t windowManagerUUID[16] = {0x4E, 0x9F, 0xE2, 0x32, 0xB2, 0xEF, 0x3D, 0x5E, 0x8E, 0x41, 0x10, 0x26, 0xE6, 0x5C, 0x26, 0x8B};
 
 // The function (WindowManager of macOS 26C62, arm64e) is pure: the frame of a display and the Dock's inset in, the frame to lay out in out. It is
 // found by its offset from the image's start and its first instructions.
@@ -359,7 +357,6 @@ static const size_t cardCaptureOffset = 0x840, cardMakerAt = 0x68, cardRetainAt 
 // the stubs and a C function that merges the list. It stands at `keepSlot` in its page, which the page's first two words jump to.
 static const mach_vm_address_t orderFunction = 0x18658;
 static const uint32_t orderFunctionStart[4] = {0xd503237f, 0xa9bc5ff8, 0xa90157f6, 0xa9024ff4};
-static const uint32_t visibleListStart[2] = {0xd503237f, 0xa9be4ff4};
 static uint32_t keepCode[] = {
     0x14000020, // b _stubB (not run: the list function reaches the stub through the page's first word, written by the loader)
     0x00000000, // adr x9 (the keeping page, written by the loader for the place the code stands at)
@@ -510,7 +507,6 @@ static uint32_t keepCode[] = {
 // Keeps the menu bar in sight while windows are kept: SkyLight's `SLSTransactionSetMenuBarSystemOverrideAlpha` (transaction, id, alpha), with which
 // WindowManager fades the menu bar out for Mission Control, gets the alpha 1. The code stands 0x300 into the keeping code's page and reads its "keep";
 // the jump (adrp, add, br) takes the function's first three instructions.
-static const uint32_t menuBarStart[3] = {0xd503237f, 0x6dbd23e9, 0xa9014ff4};
 static uint32_t menuBarCode[] = {
     0x1001e810, // adr x16, #0x3d00 (the keeping page)
     0xb9400611, // ldr w17, [x16, #4]
@@ -594,7 +590,7 @@ static BOOL isKnownBinary(task_t task, mach_vm_address_t image) {
     }
     for (uint32_t at = 0, i = 0; i < header.ncmds && at + sizeof(struct uuid_command) <= header.sizeofcmds; i++) {
         const struct load_command *command = (const void *)(commands + at);
-        if (command->cmd == LC_UUID) return memcmp(((const struct uuid_command *)command)->uuid, windowManagerUUID, 16) == 0;
+        if (command->cmd == LC_UUID) return WindowManagerUUIDIsKnown(((const struct uuid_command *)command)->uuid);
         if (!command->cmdsize) break;
         at += command->cmdsize;
     }

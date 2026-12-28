@@ -720,7 +720,6 @@ static void placeTiles(id bar, NSArray *wanted) {
 
 /// Finder's icon is dragged like the others while the groups stand: the Dock's bar saves into PaneFlip's list only, so a moved Finder never reaches the user's.
 static void freeFinder(PaneFlipBarGroups *state, BOOL on) {
-    if (!outsideDragAt) return; // the bit's place is known for this Dock build only
     // Also while it is taken out: it can come back in this arrangement, or with the Dock's own order.
     for (id tile in [tilesOf(state->bar) arrayByAddingObjectsFromArray:state->hidden.allValues])
         if ([NSStringFromClass([tile class]) isEqualToString:@"DOCKDesktopTile"]) DockFinderDrag(tile, on);

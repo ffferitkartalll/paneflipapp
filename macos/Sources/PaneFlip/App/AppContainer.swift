@@ -369,7 +369,7 @@ final class AppContainer {
         }
         let focusWatcher = AXFocusWatcher()
         // Nothing of the system is changed or listened to before the gate opens (`Permission`): all of it starts here.
-        let launcher = AppLauncher(permissions: SystemPermissions(integrity: CSRSystemIntegrity()), screen: PermissionsWindowController()) { [homes, gesture] in
+        let launcher = AppLauncher(permissions: SystemPermissions(integrity: CSRSystemIntegrity(), build: MachOSystemBuild()), screen: PermissionsWindowController()) { [homes, gesture] in
             let watcher: RestoreWatching = RestoreWatcherLink()   // before anything of the system is changed
             Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { _ in watcher.send(homes()) }
             payload.start()

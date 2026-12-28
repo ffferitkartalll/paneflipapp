@@ -60,6 +60,8 @@ targets:
     settings:
       base:
         PRODUCT_NAME: PaneFlip
+        HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipWindowManagerLoader $(SRCROOT)/Sources/PaneFlipDockPayload
+        SWIFT_OBJC_BRIDGING_HEADER: Config/PaneFlip-Bridging-Header.h
         PRODUCT_BUNDLE_IDENTIFIER: $(PANEFLIP_BUNDLE_ID)
         MARKETING_VERSION: "2.1"
         CURRENT_PROJECT_VERSION: "1"
@@ -191,6 +193,14 @@ targets:
       - path: Sources/PaneFlip/Stacks
       - path: Sources/PaneFlip/Platform/ArrivalHolding.swift
       - path: Sources/PaneFlip/Platform/RestoreLock.swift
+      - path: Sources/PaneFlip/Platform/SystemBuildReading.swift
+      - path: Sources/PaneFlip/Platform/MachOSystemBuild.swift
+      - path: Sources/PaneFlip/Platform/SystemIntegrityReading.swift
+      - path: Sources/PaneFlip/Permissions/Permission.swift
+      - path: Sources/PaneFlip/Permissions/PermissionChecking.swift
+      - path: Sources/PaneFlip/Permissions/PermissionsModel.swift
+      - path: Sources/PaneFlip/Permissions/PermissionsModel+Item.swift
+      - path: Sources/PaneFlip/Permissions/SystemPermissions.swift
       - path: Sources/PaneFlip/Platform/DockPreloadJob.swift
       - path: Sources/PaneFlip/Platform/WindowReopenWatching.swift
       - path: Sources/PaneFlip/Platform/WindowSystem.swift
@@ -314,6 +324,7 @@ targets:
     settings:
       base:
         HEADER_SEARCH_PATHS: $(SRCROOT)/Sources/PaneFlipWindowManagerLoader $(SRCROOT)/Sources/PaneFlipDockPayload
+        SWIFT_OBJC_BRIDGING_HEADER: Config/PaneFlip-Bridging-Header.h
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: $(PANEFLIP_BUNDLE_ID).tests
         CODE_SIGN_STYLE: Manual
