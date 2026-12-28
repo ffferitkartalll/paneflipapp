@@ -70,7 +70,11 @@
 - In the Dock, an icon dragged between a zone and the tiles without a zone does what the zone items of its menu do: dragged out of a zone into those tiles it gets Remove From Zone (the zone it came from, on its display), dragged from those tiles onto a zone it gets Add To Zone (in the gap the drag shows: first, between two icons or last, an empty zone too; the menu item adds it last), on every display's bar and for Finder too. The gap is the place the Dock holds open when the icon is let go, not where the pointer is a moment later. Between zones, and within one, an icon is still placed where it is let go; between the tiles without a zone nothing happens.
 - Adding an app to a zone (drag, menu or Settings) brings the app's windows that are in no zone forward in the zone, as a move does, those dragged or keyed out of a zone earlier too.
 - Windows of screens beyond the edge that are out of view wait at the left or right edge of their own display with one pixel on it (`Parking`), only at a side with no other display beside it. A display with
-  displays on both sides has no screens beyond the edge.
+  displays on both sides has no screens beyond the edge. A window that keeps a width of its own has its one pixel there too: at the left edge its real width counts, not its zone's.
+- While the snap trigger has Option in it, macOS's own "Hold ⌥ key while dragging windows to tile" is off (`WindowManagerOptionTiling`), because it takes the dragged window over; it goes back to what the user had
+  when the app is gone, however it went (`RestoreWatcher`), or when the trigger loses Option. One the user had off is never written, and one switched on while the app runs stays on.
+- macOS asks for a password ("Developer Tools Access") when the helpers take the Dock's and WindowManager's task ports: with `com.apple.security.cs.debugger` it checks the right `system.privilege.taskport`, which always wants the
+  user's password; developer mode (`DevToolsSecurity`) changes `system.privilege.taskport.debug` only. The README says so. Not taken: changing the right or a boot argument (they open every process of the Mac to every program), a helper that runs as root.
 - PaneFlip is an agent app, always accessory: it has no Dock icon, no menu bar icon and no app menu; its windows
   (Settings, the permission screen) are still activated and shown. The owner wants no Dock tile ever, so it
   does not switch to regular while a window is open. The Cmd-Tab entry is gone; the menu

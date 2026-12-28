@@ -46,6 +46,14 @@ final class ParkingTests: XCTestCase {
 }
 
 extension ParkingTests {
+    func testAWindowWithAWidthOfItsOwnKeepsOnePixelOnTheDisplay() {
+        let left = CGRect(x: -399, y: 66, width: 400, height: 500), right = CGRect(x: 5119, y: 66, width: 400, height: 500)
+        for width in [230, 400, 600] as [CGFloat] {
+            XCTAssertEqual(Parking.origin(at: left, side: .left, width: width), CGPoint(x: 1 - width, y: 66))
+            XCTAssertEqual(Parking.origin(at: right, side: .right, width: width), right.origin)
+        }
+    }
+
     func testAWindowStandsWhereItsZoneIsWhileAnyOfItIsInView() {
         let display = CGRect(x: 0, y: 0, width: 1000, height: 500), zone = CGRect(x: 1000, y: 0, width: 250, height: 500)
         let both = Parking.Sides(left: true, right: true)

@@ -6,6 +6,7 @@ struct RestoreWatcher {
     let windows: WindowSystem
     let capsLock: HIDCapsLockControl
     let gesture: MissionControlGestureControlling
+    let optionTiling: OptionTilingControlling
     let dock: DockProcessWatching
     private let log = Logger(subsystem: "PaneFlip", category: "restore")
     /// How long after the app's end a new copy is waited for before anything is restored.
@@ -34,6 +35,7 @@ struct RestoreWatcher {
         log.notice("the app is gone, restoring (accessibility: \(windows.isTrusted))")
         // WindowManager goes at once: a gesture cut short must not leave it waiting.
         _ = gesture.set(on: false)
+        optionTiling.set(blocked: false)
         // The bars slide off the screen before WindowManager goes (its restart blanks the other displays for a moment).
         // (Only when the payload is in this app's Dock: the owner file names this app. Without the payload nothing says the bars slid.)
         if owner?.components(separatedBy: "\n").first == String(appProcess) { slid.wait(timeout: 1.6) }

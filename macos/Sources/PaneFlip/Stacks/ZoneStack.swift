@@ -25,6 +25,8 @@ final class ZoneStack {
     /// Where the windows behind the front one wait (`PlannedZone.waiting(left:)`, the same place for both sides); nil: with the front one.
     @ObservationIgnored var waitingLeft: CGRect?
     @ObservationIgnored var waitingRight: CGRect?
+    /// The side of the display the waiting place is at (`PlannedZone.waitingSide`).
+    @ObservationIgnored var waitingSide: Parking.Side?
     /// The number the zone shows in its layout.
     @ObservationIgnored var number = 0
     /// Its place among all the zones of the strip, from the outermost on the left to the outermost on the right.

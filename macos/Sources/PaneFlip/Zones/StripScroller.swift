@@ -494,7 +494,10 @@ final class StripScroller {
         coordinator.showFocusFrame(in: plan)   // the zone shows at once, while the pictures still cover the screen
         let placed = current.phase == .gliding && stage.land()   // the stage put the windows in front where it drew them
         for held in current.held where !(placed && (held.isFront || held.slidesTo != nil)) {
-            if let zone = plan[held.zone] { mover.move(held.ref, to: (held.isFront ? zone.frame : zone.waiting(left: held.liesLeft) ?? zone.frame).origin) }
+            guard let zone = plan[held.zone] else { continue }
+            let frame = held.isFront ? zone.frame : zone.waiting(left: held.liesLeft) ?? zone.frame
+            let waitsAtLeft = zone.waitingSide == .left && (zone.isParked || !held.isFront)
+            mover.move(held.ref, to: frame.origin, rightEdge: waitsAtLeft ? frame.maxX : nil)
         }
         mover.flush { [weak self] in self?.landed(current) }
     }

@@ -25,6 +25,8 @@ final class DockZoneGrouper: DockZoneGrouping {
         file = folder.appendingPathComponent("groups")
         settingsFile = folder.appendingPathComponent("settings")
         lightsFile = folder.appendingPathComponent("lights")
+        // On the first launch nothing has made the folder yet.
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // A file left open by an earlier run would hide PaneFlip's tile for good.
         toldSettings = "0\n"
         try? "0\n".write(to: settingsFile, atomically: true, encoding: .utf8)

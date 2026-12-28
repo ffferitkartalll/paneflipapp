@@ -1,4 +1,5 @@
 import CoreGraphics
+import PaneFlipCore
 
 /// A zone as laid out for the current scroll of its screen.
 struct PlannedZone: Equatable {
@@ -12,13 +13,15 @@ struct PlannedZone: Equatable {
     /// or a screen with a display on each side).
     let waitingLeft: CGRect?
     let waitingRight: CGRect?
+    /// The side of the display the zone's waiting place (`waitingLeft`, `waitingRight`, or `frame` when parked) is at; nil: it has none.
+    let waitingSide: Parking.Side?
     /// The number the zone shows (its place in its layout); decides between zones that are equally near.
     let number: Int
     /// Its place in the order of all the zones of the strip, from the outermost on the left to the outermost on the right: the order the focus goes through the
     /// zones that lie side by side.
     let order: Int
 
-    init(rect: CGRect, frame: CGRect? = nil, isParked: Bool = false, waitingLeft: CGRect? = nil, waitingRight: CGRect? = nil, number: Int = 0, order: Int = 0) {
+    init(rect: CGRect, frame: CGRect? = nil, isParked: Bool = false, waitingLeft: CGRect? = nil, waitingRight: CGRect? = nil, waitingSide: Parking.Side? = nil, number: Int = 0, order: Int = 0) {
         self.number = number
         self.order = order
         self.rect = rect
@@ -26,6 +29,7 @@ struct PlannedZone: Equatable {
         self.isParked = isParked
         self.waitingLeft = waitingLeft
         self.waitingRight = waitingRight
+        self.waitingSide = waitingSide
     }
 
     /// Where a window behind the front one waits: on the left or on the right of it in the zone's order.
