@@ -79,6 +79,7 @@
  "more.dockH": "Dock मध्ये",
  "more.dockA": "झोनच्या क्रमांकावर पॉइंटर न्या आणि त्याच्या विंडोसाठी क्लिक करा; 0 संपूर्ण लेआउट उघडतो.",
  "more.dockB": "ॲपवर उजवे क्लिक करून ते झोनमध्ये जोडा, दुसऱ्या झोनमध्ये पाठवा किंवा त्याच्या झोनमधून काढा.",
+ "more.dockClosed": "झोनमधील बाण बटण त्याची बंद ॲप्स लपवते, त्यामुळे Dock लहान राहतो; आणखी एक क्लिक ती पुन्हा दाखवते.",
  "more.dockC": "डाव्या टोकाचे PaneFlip बटण सेटिंग्ज उघडते; दृश्ये, लेआउट संपादित करा आणि बाहेर पडा यांसाठी त्यावर उजवे क्लिक करा. सिस्टम सेटिंग्जचे बटण उजव्या टोकाला आहे.",
  "more.dockD": "तुमचा स्वतःचा Dock बदलत नाही: PaneFlip मधून बाहेर पडल्यावर तो परत येतो.",
  "more.edgesH": "डेस्कटॉपवरील झोनच्या कडा",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip ॲपचे आयकॉन",
  "hero.intro": "तुमच्या Mac च्या स्क्रीन झोनमध्ये विभागा. त्यात ॲप्स ठेवा आणि प्रत्येक झोनच्या विंडो Mission Control मध्ये पाहा.",
  "copy": "कमांड कॉपी करा",
- "hero.needs": "मोफत आणि ओपन सोर्स (MIT). सिस्टम इंटिग्रिटी प्रोटेक्शन बंद असलेला macOS 27 आणि Apple चिप असलेला Mac आवश्यक.",
+ "hero.needs": "मोफत आणि ओपन सोर्स (MIT). सिस्टम इंटिग्रिटी प्रोटेक्शन बंद असलेला macOS 26 (26.0 ते 26.7.5) किंवा macOS 27 (27.0 ते 27.3.1) आणि Apple चिप असलेला Mac आवश्यक. M6 चिप अद्याप समर्थित नाहीत.",
  "snap.demo": "Control आणि Option कळा धरून विंडो झोनमध्ये ओढली जात आहे",
  "focus.demo": "फोकस कळांनी झोनमधून झोनमध्ये जातो, मग विंडो मोठी होऊन परत येते",
  "beyond.demo": "संपूर्ण लेआउट स्क्रीनच्या उजव्या कडेच्या पलीकडच्या स्क्रीनवर सरकतो",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Dock मधील फोकस असलेला झोन",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock मधील फोकस असलेल्या झोनवरील पट्टी, ॲपच्या रंगात. दिसणारे झोन त्यांची पट्टी ठेवतात.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "एखाद्या लेआउटवर राईट-क्लिक करून त्याच्या झोनमधील अॅप्स पाहा, त्यांचा क्रम बदला, दुसऱ्या झोनमध्ये हलवा किंवा काढून टाका. वापरात असलेल्या लेआउटसाठी नाही: त्याचे अॅप्स Dock आणि ग्रिड व्ह्यूमध्ये बदलता येतात.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "या लेआउटच्या झोनमध्ये ठेवलेले अ‍ॅप्स, ज्या क्रमाने दाखवले जातात त्या क्रमाने. क्रम बदलण्यासाठी अ‍ॅप हँडलने ओढा, किंवा दुसऱ्या झोनमध्ये हलवा."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "या लेआउटच्या झोनमध्ये ठेवलेले अ‍ॅप्स, ज्या क्रमाने दाखवले जातात त्या क्रमाने. क्रम बदलण्यासाठी अ‍ॅप हँडलने ओढा, किंवा दुसऱ्या झोनमध्ये हलवा.",
+ "app.Show the closed apps in this zone": "या झोनमधील बंद अ‍ॅप्स दाखवा",
+ "app.Hide the closed apps in this zone": "या झोनमधील बंद अ‍ॅप्स लपवा",
+ "app.At startup, hide closed apps": "सुरू होताना बंद अ‍ॅप्स लपवा",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock मधील प्रत्येक झोनचे बटण तरीही ते दाखवते आणि लपवते. Dock मध्ये सर्वांसाठी जागा नसल्यास, हे बंद असतानाही ते लपवले जातात."
 }

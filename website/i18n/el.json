@@ -79,6 +79,7 @@
  "more.dockH": "Στο Dock",
  "more.dockA": "Δείξτε τον αριθμό μιας ζώνης και κάντε κλικ πάνω του για τα παράθυρά της· το 0 ανοίγει όλη τη διάταξη.",
  "more.dockB": "Κάντε δεξί κλικ σε μια εφαρμογή για να την προσθέσετε σε ζώνη, να τη στείλετε σε άλλη ή να την αφαιρέσετε από τη ζώνη της.",
+ "more.dockClosed": "Το κουμπί με το βέλος σε μια ζώνη κρύβει τις κλειστές εφαρμογές της, ώστε το Dock να μένει μικρό· άλλο ένα κλικ τις εμφανίζει ξανά.",
  "more.dockC": "Το κουμπί PaneFlip στο αριστερό άκρο ανοίγει τις Ρυθμίσεις· κάντε δεξί κλικ πάνω του για τις σκηνές, την Επεξεργασία Διάταξης και τον Τερματισμό. Οι Ρυθμίσεις συστήματος έχουν κουμπί στο δεξί άκρο.",
  "more.dockD": "Το δικό σας Dock δεν αλλάζει: επιστρέφει όταν τερματίσετε το PaneFlip.",
  "more.edgesH": "Οι άκρες των ζωνών στην επιφάνεια εργασίας",
@@ -162,7 +163,7 @@
  "hero.icon": "Εικονίδιο της εφαρμογής PaneFlip",
  "hero.intro": "Χωρίστε τις οθόνες του Mac σας σε ζώνες. Ρίξτε εφαρμογές μέσα τους και δείτε τα παράθυρα κάθε ζώνης στο Mission Control.",
  "copy": "Αντιγραφή της εντολής",
- "hero.needs": "Δωρεάν και ανοιχτού κώδικα (MIT). Απαιτεί macOS 27 σε Mac με τσιπ Apple, με απενεργοποιημένη την Προστασία ακεραιότητας συστήματος.",
+ "hero.needs": "Δωρεάν και ανοιχτού κώδικα (MIT). Απαιτεί macOS 26 (26.0 έως 26.7.5) ή macOS 27 (27.0 έως 27.3.1) σε Mac με τσιπ Apple, με απενεργοποιημένη την Προστασία ακεραιότητας συστήματος. Τα τσιπ M6 δεν υποστηρίζονται ακόμη.",
  "snap.demo": "Ένα παράθυρο σύρεται σε μια ζώνη με τα πλήκτρα Control και Option πατημένα",
  "focus.demo": "Η εστίαση περνά με τα πλήκτρα από ζώνη σε ζώνη, μετά ένα παράθυρο μεγεθύνεται και επιστρέφει",
  "beyond.demo": "Ολόκληρη η διάταξη γλιστρά στις οθόνες πέρα από τη δεξιά άκρη της οθόνης",
@@ -404,5 +405,9 @@
  "app.Focused zone in the Dock": "Ζώνη που έχει την εστίαση στο Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Η λωρίδα πάνω από τη ζώνη που έχει την εστίαση στο Dock, στο χρώμα της εφαρμογής. Οι ορατές ζώνες διατηρούν τη λωρίδα τους.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Κάντε δεξί κλικ σε μια διάταξη για να δείτε τις εφαρμογές στις ζώνες της, να αλλάξετε τη σειρά τους, να τις μετακινήσετε σε άλλη ζώνη ή να τις αφαιρέσετε. Όχι για τη διάταξη που χρησιμοποιείται: οι εφαρμογές της αλλάζουν από το Dock και την προβολή πλέγματος.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Οι εφαρμογές στις ζώνες αυτής της διάταξης, με τη σειρά που εμφανίζονται. Σύρετε μια εφαρμογή από τη λαβή για να αλλάξετε τη σειρά ή μετακινήστε την σε άλλη ζώνη."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Οι εφαρμογές στις ζώνες αυτής της διάταξης, με τη σειρά που εμφανίζονται. Σύρετε μια εφαρμογή από τη λαβή για να αλλάξετε τη σειρά ή μετακινήστε την σε άλλη ζώνη.",
+ "app.Show the closed apps in this zone": "Εμφάνιση κλειστών εφαρμογών αυτής της ζώνης",
+ "app.Hide the closed apps in this zone": "Απόκρυψη κλειστών εφαρμογών αυτής της ζώνης",
+ "app.At startup, hide closed apps": "Κατά την εκκίνηση, απόκρυψη κλειστών εφαρμογών",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Το κουμπί κάθε ζώνης στο Dock εξακολουθεί να τις εμφανίζει και να τις αποκρύπτει. Αν δεν χωρούν όλες στο Dock, αποκρύπτονται ακόμη και όταν αυτό είναι ανενεργό."
 }

@@ -79,6 +79,7 @@
  "more.dockH": "Im Dock",
  "more.dockA": "Zeig auf die Nummer einer Zone und klicke darauf, um ihre Fenster zu sehen; die 0 öffnet das ganze Layout.",
  "more.dockB": "Klicke mit der rechten Maustaste auf eine App, um sie zu einer Zone hinzuzufügen, in eine andere zu senden oder aus ihrer Zone zu entfernen.",
+ "more.dockClosed": "Die Pfeiltaste einer Zone blendet ihre geschlossenen Apps aus, damit das Dock kurz bleibt; ein weiterer Klick zeigt sie wieder an.",
  "more.dockC": "Die PaneFlip-Taste am linken Ende öffnet die Einstellungen; ein Rechtsklick darauf zeigt die Szenen, Layout Bearbeiten und Beenden. Am rechten Ende haben die Systemeinstellungen eine Taste.",
  "more.dockD": "Dein eigenes Dock wird nicht verändert: Es kommt zurück, wenn du PaneFlip beendest.",
  "more.edgesH": "Zonenränder auf dem Schreibtisch",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip-App-Symbol",
  "hero.intro": "Teile die Bildschirme deines Mac in Zonen. Lege Apps hinein und sieh die Fenster jeder Zone in Mission Control.",
  "copy": "Befehl kopieren",
- "hero.needs": "Kostenlos und Open Source (MIT). Benötigt macOS 27 auf einem Mac mit Apple Chip, mit ausgeschaltetem Systemintegritätsschutz.",
+ "hero.needs": "Kostenlos und Open Source (MIT). Benötigt macOS 26 (26.0 bis 26.7.5) oder macOS 27 (27.0 bis 27.3.1) auf einem Mac mit Apple Chip, mit ausgeschaltetem Systemintegritätsschutz. M6 Chips werden noch nicht unterstützt.",
  "snap.demo": "Ein Fenster wird bei gehaltener Control- und Optionstaste in eine Zone gezogen",
  "focus.demo": "Der Fokus springt mit den Tasten von Zone zu Zone, dann wird ein Fenster vergrößert und kehrt zurück",
  "beyond.demo": "Das ganze Layout gleitet zu den Bildschirmen jenseits des rechten Bildschirmrands",
@@ -399,5 +400,9 @@
  "app.Focused zone in the Dock": "Zone im Fokus im Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Das Band über der Zone im Fokus im Dock, in der Farbe der App. Sichtbare Zonen behalten ihr Band.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Klicke mit der rechten Maustaste auf ein Layout, um die Apps in seinen Zonen zu sehen, ihre Reihenfolge zu ändern, sie in eine andere Zone zu verschieben oder zu entfernen. Nicht für das Layout in Benutzung: seine Apps änderst du im Dock und in der Rasteransicht.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Die Apps in den Zonen dieses Layouts, in der Reihenfolge, in der sie angezeigt werden. Ziehe eine App am Griff, um die Reihenfolge zu ändern, oder verschiebe sie in eine andere Zone."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Die Apps in den Zonen dieses Layouts, in der Reihenfolge, in der sie angezeigt werden. Ziehe eine App am Griff, um die Reihenfolge zu ändern, oder verschiebe sie in eine andere Zone.",
+ "app.Show the closed apps in this zone": "Geschlossene Apps in dieser Zone anzeigen",
+ "app.Hide the closed apps in this zone": "Geschlossene Apps in dieser Zone ausblenden",
+ "app.At startup, hide closed apps": "Beim Start geschlossene Apps ausblenden",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Die Taste jeder Zone im Dock blendet sie weiterhin ein und aus. Wenn im Dock nicht genug Platz für alle ist, werden sie auch ausgeblendet, wenn dies ausgeschaltet ist."
 }

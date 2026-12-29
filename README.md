@@ -76,7 +76,8 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
 **Mission Control for the whole layout**
 - <kbd>⌃</kbd><kbd>⌥</kbd><kbd>⌘</kbd><kbd>⇥</kbd>, or the 0 in the Dock, lays out the windows of every zone on every
   display, each inside its own zone.
-- Type to search them by title and app; <kbd>⇥</kbd> goes to the next match and <kbd>↩</kbd> opens it.
+- Type to search them by title and app, in the search field just above the Dock; <kbd>⇥</kbd> goes to the next match and
+  <kbd>↩</kbd> opens it.
 - Scroll to reach the screens beyond the edges, and drop a window on another zone to move it there.
 
 **The Dock**
@@ -84,6 +85,8 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
   lies behind the zones in view, and the zone with the focus is lit in the app's colour.
 - Drag an icon onto a zone's group and its windows go to that zone; drag it out and they leave it.
 - Right-click an app to add it to a zone, send it to another one or remove it from its zone.
+- A zone with closed apps has a small arrow button: a click hides their icons, so the Dock stays short, and another shows them
+  again. `Settings ▸ Dock` can hide them at every start.
 - The PaneFlip button at the left end opens Settings; right-click it for the scenes, Edit Layout and Quit. System
   Settings has a button at the right end.
 - Your own Dock is not changed: it comes back when you quit PaneFlip.

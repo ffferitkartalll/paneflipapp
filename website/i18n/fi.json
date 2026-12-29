@@ -79,6 +79,7 @@
  "more.dockH": "Dockissa",
  "more.dockA": "Osoita alueen numeroa ja napsauta sitä nähdäksesi sen ikkunat; 0 avaa koko asettelun.",
  "more.dockB": "Napsauta appia hiiren oikealla lisätäksesi sen alueelle, lähettääksesi sen toiselle tai poistaaksesi sen alueeltaan.",
+ "more.dockClosed": "Alueen nuolipainike kätkee sen suljetut sovellukset, joten Dock pysyy lyhyenä; uusi napsautus näyttää ne jälleen.",
  "more.dockC": "Vasemman pään PaneFlip-painike avaa Asetukset; napsauta sitä oikealla, niin saat näkymät, Muokkaa Asettelua ja Lopeta. Järjestelmäasetuksilla on painike oikeassa päässä.",
  "more.dockD": "Omaa Dockiasi ei muuteta: se palaa, kun lopetat PaneFlipin.",
  "more.edgesH": "Alueiden reunat työpöydällä",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip-sovelluksen kuvake",
  "hero.intro": "Jaa Macin näytöt alueisiin. Pudota appeja niihin ja katso kunkin alueen ikkunat Mission Controlissa.",
  "copy": "Kopioi komento",
- "hero.needs": "Ilmainen ja avoin lähdekoodi (MIT). Vaatii Apple-sirulla varustetun Macin ja macOS 27:n, jossa järjestelmän eheyssuojaus on pois päältä.",
+ "hero.needs": "Ilmainen ja avoin lähdekoodi (MIT). Vaatii Apple-sirulla varustetun Macin ja macOS 26:n (26.0–26.7.5) tai macOS 27:n (27.0–27.3.1), jossa järjestelmän eheyssuojaus on pois päältä. M6-siruja ei vielä tueta.",
  "snap.demo": "Ikkuna vedetään alueelle, kun Control- ja Optio-näppäimet ovat painettuina",
  "focus.demo": "Kohdistus siirtyy näppäimillä alueelta toiselle, sitten ikkuna suurennetaan ja se palaa",
  "beyond.demo": "Koko asettelu liukuu näytön oikean reunan takana oleville näytöille",
@@ -409,5 +410,9 @@
  "app.Focused zone in the Dock": "Kohdistettu alue Dockissa",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Kohdistetun alueen yllä oleva palkki Dockissa apin värillä. Näkyvät alueet pitävät palkkinsa.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Napsauta asettelua hiiren kakkospainikkeella nähdäksesi sen vyöhykkeiden sovellukset, muuttaaksesi niiden järjestystä, siirtääksesi ne toiseen vyöhykkeeseen tai poistaaksesi ne. Ei käytössä olevalle asettelulle: sen sovelluksia muutetaan Dockissa ja ruudukkonäkymässä.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Tämän asettelun alueille sijoitetut sovellukset siinä järjestyksessä, jossa ne näytetään. Muuta järjestystä vetämällä sovellusta kahvasta tai siirrä se toiselle alueelle."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Tämän asettelun alueille sijoitetut sovellukset siinä järjestyksessä, jossa ne näytetään. Muuta järjestystä vetämällä sovellusta kahvasta tai siirrä se toiselle alueelle.",
+ "app.Show the closed apps in this zone": "Näytä tämän alueen suljetut sovellukset",
+ "app.Hide the closed apps in this zone": "Kätke tämän alueen suljetut sovellukset",
+ "app.At startup, hide closed apps": "Kätke suljetut sovellukset käynnistyksessä",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Kunkin alueen painike Dockissa näyttää ja kätkee ne edelleen. Jos kaikki eivät mahdu Dockiin, ne kätketään, vaikka tämä olisi pois päältä."
 }

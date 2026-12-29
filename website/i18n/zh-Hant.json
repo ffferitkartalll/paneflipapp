@@ -79,6 +79,7 @@
  "more.dockH": "在 Dock 中",
  "more.dockA": "將指標移到區域的編號上並點按，即可查看該區域的視窗；0 打開整個版面配置。",
  "more.dockB": "右鍵點按 App，可將它加入區域、傳送到其他區域或從區域中移除。",
+ "more.dockClosed": "區域中的箭頭按鈕可隱藏其中已關閉的 App，讓 Dock 保持簡短；再點按一次即可重新顯示。",
  "more.dockC": "左端的 PaneFlip 按鈕打開「設定」；右鍵點按它可看到場景、「編輯版面配置」和「結束」。「系統設定」的按鈕在右端。",
  "more.dockD": "你自己的 Dock 不會被更改：結束 PaneFlip 後它就會恢復。",
  "more.edgesH": "桌面上的區域邊界",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip App 圖示",
  "hero.intro": "把 Mac 的螢幕分成區域。把 App 放進去，並在 Mission Control 裡查看每個區域的視窗。",
  "copy": "拷貝指令",
- "hero.needs": "免費開源（MIT）。需要配備 Apple 晶片的 Mac，以及關閉系統完整性保護的 macOS 27。",
+ "hero.needs": "免費開源（MIT）。需要配備 Apple 晶片的 Mac，以及關閉系統完整性保護的 macOS 26（26.0 至 26.7.5）或 macOS 27（27.0 至 27.3.1）。尚未支援 M6 晶片。",
  "snap.demo": "按住 Control 鍵和 Option 鍵，把視窗拖入區域",
  "focus.demo": "焦點用按鍵從一個區域移到另一個區域，然後視窗放大又回到原處",
  "beyond.demo": "整個版面滑向螢幕右邊緣之外的螢幕",
@@ -407,5 +408,9 @@
  "app.Focused zone in the Dock": "Dock 中取得焦點的區域",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock 中取得焦點的區域上方的條帶，以 App 的顏色顯示。可見區域會保留它們的條帶。",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "對版面配置按一下滑鼠右鍵，即可檢視其區域中的 App、更改順序、移到其他區域或移除。使用中的版面配置除外：其 App 在 Dock 與格狀檢視中更改。",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "放置在此版面各區域中的 App，依顯示的順序排列。拖曳握把可變更順序，也可將 App 移到其他區域。"
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "放置在此版面各區域中的 App，依顯示的順序排列。拖曳握把可變更順序，也可將 App 移到其他區域。",
+ "app.Show the closed apps in this zone": "顯示此區域中已關閉的 App",
+ "app.Hide the closed apps in this zone": "隱藏此區域中已關閉的 App",
+ "app.At startup, hide closed apps": "啟動時隱藏已關閉的 App",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock 中每個區域的按鈕仍可顯示和隱藏它們。如果 Dock 容納不下所有 App，即使關閉此選項，它們也會被隱藏。"
 }

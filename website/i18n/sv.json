@@ -79,6 +79,7 @@
  "more.dockH": "I Dock",
  "more.dockA": "Peka på en zons nummer och klicka på det för att se zonens fönster; 0 öppnar hela layouten.",
  "more.dockB": "Högerklicka på en app för att lägga till den i en zon, skicka den till en annan eller ta bort den från sin zon.",
+ "more.dockClosed": "Pilknappen i en zon gömmer zonens stängda appar så att Dock förblir kort; ett klick till visar dem igen.",
  "more.dockC": "PaneFlip-knappen i vänster ände öppnar Inställningar; högerklicka på den för scenerna, Redigera Layout och Avsluta. Systeminställningar har en knapp i höger ände.",
  "more.dockD": "Din egen Dock ändras inte: den kommer tillbaka när du avslutar PaneFlip.",
  "more.edgesH": "Zonkanter på skrivbordet",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip-appikon",
  "hero.intro": "Dela upp skärmarna på din Mac i zoner. Släpp appar i dem och se varje zons fönster i Mission Control.",
  "copy": "Kopiera kommandot",
- "hero.needs": "Gratis och öppen källkod (MIT). Kräver macOS 27 på en Mac med Apple silicon, med System Integrity Protection avstängt.",
+ "hero.needs": "Gratis och öppen källkod (MIT). Kräver macOS 26 (26.0 till 26.7.5) eller macOS 27 (27.0 till 27.3.1) på en Mac med Apple silicon, med System Integrity Protection avstängt. M6-chip stöds inte ännu.",
  "snap.demo": "Ett fönster dras till en zon medan Kontroll- och Alternativ-tangenterna hålls ned",
  "focus.demo": "Fokus flyttar från zon till zon med tangenterna, sedan förstoras ett fönster och går tillbaka",
  "beyond.demo": "Hela layouten glider över till skärmarna bortom skärmens högra kant",
@@ -407,5 +408,9 @@
  "app.Focused zone in the Dock": "Zonen med fokus i Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Bandet ovanför zonen med fokus i Dock, i appens färg. Synliga zoner behåller sitt band.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Högerklicka på en layout för att se apparna i dess zoner, ändra ordningen, flytta dem till en annan zon eller ta bort dem. Inte för layouten som används: dess appar ändras i Dock och i rutnätsvyn.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Apparna som är placerade i zonerna i den här layouten, i den ordning de visas. Dra en app i handtaget för att ändra ordningen, eller flytta den till en annan zon."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Apparna som är placerade i zonerna i den här layouten, i den ordning de visas. Dra en app i handtaget för att ändra ordningen, eller flytta den till en annan zon.",
+ "app.Show the closed apps in this zone": "Visa stängda appar i den här zonen",
+ "app.Hide the closed apps in this zone": "Göm stängda appar i den här zonen",
+ "app.At startup, hide closed apps": "Göm stängda appar vid start",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Varje zons knapp i Dock visar och gömmer dem fortfarande. Om alla inte får plats i Dock göms de även när detta är avstängt."
 }

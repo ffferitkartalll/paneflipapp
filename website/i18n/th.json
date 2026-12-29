@@ -79,6 +79,7 @@
  "more.dockH": "ใน Dock",
  "more.dockA": "ชี้ที่หมายเลขของโซนแล้วคลิกเพื่อดูหน้าต่างของโซนนั้น 0 เปิดทั้งเลย์เอาต์",
  "more.dockB": "คลิกขวาที่แอปเพื่อเพิ่มไปยังโซน ส่งไปยังโซนอื่น หรือนำออกจากโซน",
+ "more.dockClosed": "ปุ่มลูกศรในโซนจะซ่อนแอปที่ปิดอยู่ของโซนนั้นเพื่อให้ Dock สั้น คลิกอีกครั้งเพื่อแสดงแอปเหล่านั้น",
  "more.dockC": "ปุ่ม PaneFlip ที่ปลายด้านซ้ายเปิดการตั้งค่า คลิกขวาที่ปุ่มเพื่อดูฉาก แก้ไขเลย์เอาต์ และออก ส่วนการตั้งค่าระบบมีปุ่มที่ปลายด้านขวา",
  "more.dockD": "Dock ของคุณเองไม่ถูกเปลี่ยน และจะกลับมาเมื่อคุณออกจาก PaneFlip",
  "more.edgesH": "ขอบโซนบนเดสก์ท็อป",
@@ -162,7 +163,7 @@
  "hero.icon": "ไอคอนแอป PaneFlip",
  "hero.intro": "แบ่งหน้าจอ Mac ของคุณเป็นโซน วางแอปลงไป แล้วดูหน้าต่างของแต่ละโซนใน Mission Control",
  "copy": "คัดลอกคำสั่ง",
- "hero.needs": "ฟรีและโอเพนซอร์ส (MIT) ต้องใช้ Mac ที่มีชิป Apple และ macOS 27 ที่ปิดการป้องกันความสมบูรณ์ของระบบ",
+ "hero.needs": "ฟรีและโอเพนซอร์ส (MIT) ต้องใช้ Mac ที่มีชิป Apple และ macOS 26 (26.0 ถึง 26.7.5) หรือ macOS 27 (27.0 ถึง 27.3.1) ที่ปิดการป้องกันความสมบูรณ์ของระบบ ยังไม่รองรับชิป M6",
  "snap.demo": "ลากหน้าต่างเข้าโซนขณะกดปุ่ม Control และ Option ค้างไว้",
  "focus.demo": "โฟกัสย้ายจากโซนสู่โซนด้วยปุ่ม แล้วหน้าต่างขยายและกลับคืน",
  "beyond.demo": "เลย์เอาต์ทั้งหมดเลื่อนไปยังหน้าจอที่เลยขอบขวาของหน้าจอ",
@@ -404,5 +405,9 @@
  "app.Focused zone in the Dock": "โซนที่โฟกัสอยู่ใน Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "แถบเหนือโซนที่โฟกัสอยู่ใน Dock ด้วยสีของแอป โซนที่มองเห็นจะยังมีแถบของตน",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "คลิกขวาที่เลย์เอาต์เพื่อดูแอปในโซนของเลย์เอาต์นั้น เปลี่ยนลำดับ ย้ายไปโซนอื่น หรือนำออก ใช้ไม่ได้กับเลย์เอาต์ที่กำลังใช้งาน: แอปของเลย์เอาต์นั้นเปลี่ยนได้ที่ Dock และมุมมองตาราง",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "แอปที่วางไว้ในโซนของเลย์เอาต์นี้ ตามลำดับที่แสดง ลากแอปที่ที่จับเพื่อเปลี่ยนลำดับ หรือย้ายไปยังโซนอื่น"
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "แอปที่วางไว้ในโซนของเลย์เอาต์นี้ ตามลำดับที่แสดง ลากแอปที่ที่จับเพื่อเปลี่ยนลำดับ หรือย้ายไปยังโซนอื่น",
+ "app.Show the closed apps in this zone": "แสดงแอปที่ปิดอยู่ในโซนนี้",
+ "app.Hide the closed apps in this zone": "ซ่อนแอปที่ปิดอยู่ในโซนนี้",
+ "app.At startup, hide closed apps": "เมื่อเริ่มต้น ให้ซ่อนแอปที่ปิดอยู่",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "ปุ่มของแต่ละโซนใน Dock ยังคงแสดงและซ่อนแอปเหล่านั้นได้ หาก Dock มีที่ไม่พอสำหรับทุกแอป แอปเหล่านั้นจะถูกซ่อนแม้ปิดตัวเลือกนี้"
 }

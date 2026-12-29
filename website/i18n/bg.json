@@ -79,6 +79,7 @@
  "more.dockH": "В Dock",
  "more.dockA": "Посочете номера на зона и го щракнете за прозорците ѝ; 0 отваря цялото оформление.",
  "more.dockB": "Щракнете приложение с десния бутон, за да го добавите към зона, да го изпратите към друга или да го премахнете от зоната му.",
+ "more.dockClosed": "Бутонът със стрелка в зоната скрива затворените ѝ приложения, за да остане Dock къс; още едно щракване ги показва отново.",
  "more.dockC": "Бутонът PaneFlip в левия край отваря Настройки; щракнете го с десния бутон за сцените, „Редактиране На Оформлението“ и „Изход“. Системни настройки има бутон в десния край.",
  "more.dockD": "Вашият собствен Dock не се променя: той се връща, когато излезете от PaneFlip.",
  "more.edgesH": "Краищата на зоните на работния плот",
@@ -162,7 +163,7 @@
  "hero.icon": "Икона на приложението PaneFlip",
  "hero.intro": "Разделете екраните на своя Mac на зони. Пуснете приложения в тях и вижте прозорците на всяка зона в Mission Control.",
  "copy": "Копиране на командата",
- "hero.needs": "Безплатно и с отворен код (MIT). Изисква macOS 27 на Mac с чип на Apple, с изключена защита на целостта на системата.",
+ "hero.needs": "Безплатно и с отворен код (MIT). Изисква macOS 26 (от 26.0 до 26.7.5) или macOS 27 (от 27.0 до 27.3.1) на Mac с чип на Apple, с изключена защита на целостта на системата. Чиповете M6 все още не се поддържат.",
  "snap.demo": "Прозорец се плъзга в зона, докато клавишите Control и Option са задържани",
  "focus.demo": "Фокусът минава с клавишите от зона в зона, после прозорец се уголемява и се връща",
  "beyond.demo": "Цялото разположение се плъзга към екраните отвъд десния ръб на екрана",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Зона във фокус в Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Лентата над зоната във фокус в Dock, в цвета на приложението. Видимите зони запазват своята лента.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Щракнете с десния бутон върху оформление, за да видите приложенията в зоните му, да смените реда им, да ги преместите в друга зона или да ги премахнете. Не и за оформлението в употреба: приложенията му се променят от Dock и от изгледа в мрежа.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Приложенията в зоните на това оформление, в реда, в който се показват. Плъзнете приложение за дръжката, за да смените реда, или го преместете в друга зона."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Приложенията в зоните на това оформление, в реда, в който се показват. Плъзнете приложение за дръжката, за да смените реда, или го преместете в друга зона.",
+ "app.Show the closed apps in this zone": "Показване на затворените приложения в тази зона",
+ "app.Hide the closed apps in this zone": "Скриване на затворените приложения в тази зона",
+ "app.At startup, hide closed apps": "При стартиране скриване на затворените приложения",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Бутонът на всяка зона в Dock продължава да ги показва и скрива. Ако в Dock няма място за всички, те се скриват дори когато това е изключено."
 }

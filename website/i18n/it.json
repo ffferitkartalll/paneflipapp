@@ -79,6 +79,7 @@
  "more.dockH": "Nel Dock",
  "more.dockA": "Punta il numero di una zona e fai clic per vederne le finestre; lo 0 apre tutto il layout.",
  "more.dockB": "Fai clic destro su un'app per aggiungerla a una zona, inviarla a un'altra o rimuoverla dalla sua zona.",
+ "more.dockClosed": "Il pulsante con la freccia di una zona nasconde le sue app chiuse, così il Dock resta corto; un altro clic le mostra di nuovo.",
  "more.dockC": "Il pulsante PaneFlip all'estremità sinistra apre Impostazioni; fai clic destro per le scene, Modifica Layout ed Esci. Impostazioni di Sistema ha un pulsante all'estremità destra.",
  "more.dockD": "Il tuo Dock non viene modificato: ritorna quando esci da PaneFlip.",
  "more.edgesH": "I bordi delle zone sulla scrivania",
@@ -162,7 +163,7 @@
  "hero.icon": "Icona dell'app PaneFlip",
  "hero.intro": "Dividi gli schermi del tuo Mac in zone. Trascinaci le app e guarda le finestre di ogni zona in Mission Control.",
  "copy": "Copia il comando",
- "hero.needs": "Gratuito e open source (MIT). Richiede macOS 27 su un Mac con chip Apple, con la Protezione integrità del sistema disattivata.",
+ "hero.needs": "Gratuito e open source (MIT). Richiede macOS 26 (da 26.0 a 26.7.5) o macOS 27 (da 27.0 a 27.3.1) su un Mac con chip Apple, con la Protezione integrità del sistema disattivata. I chip M6 non sono ancora supportati.",
  "snap.demo": "Una finestra viene trascinata in una zona tenendo premuti i tasti Control e Opzione",
  "focus.demo": "Il focus passa da zona a zona con i tasti, poi una finestra si ingrandisce e torna indietro",
  "beyond.demo": "L'intera disposizione scorre verso gli schermi oltre il bordo destro dello schermo",
@@ -408,5 +409,9 @@
  "app.Focused zone in the Dock": "Zona con il focus nel Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "La banda sopra la zona con il focus nel Dock, nel colore dell'app. Le zone visibili mantengono la loro banda.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Fai clic destro su un layout per vedere le app nelle sue zone, cambiarne l'ordine, spostarle in un'altra zona o rimuoverle. Non per il layout in uso: le sue app si cambiano nel Dock e nella vista a griglia.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Le app collocate nelle zone di questo layout, nell'ordine in cui vengono mostrate. Trascina un'app dalla maniglia per cambiare l'ordine, oppure spostala in un'altra zona."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Le app collocate nelle zone di questo layout, nell'ordine in cui vengono mostrate. Trascina un'app dalla maniglia per cambiare l'ordine, oppure spostala in un'altra zona.",
+ "app.Show the closed apps in this zone": "Mostra le app chiuse in questa zona",
+ "app.Hide the closed apps in this zone": "Nascondi le app chiuse in questa zona",
+ "app.At startup, hide closed apps": "All’avvio, nascondi le app chiuse",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Il pulsante di ogni zona nel Dock continua a mostrarle e nasconderle. Se nel Dock non c’è spazio per tutte, vengono nascoste anche quando questa opzione è disattivata."
 }

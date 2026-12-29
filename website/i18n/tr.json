@@ -79,6 +79,7 @@
  "more.dockH": "Dock'ta",
  "more.dockA": "Bir bölgenin pencereleri için numarasının üzerine gelip tıklayın; 0 bütün düzeni açar.",
  "more.dockB": "Bir uygulamaya sağ tıklayarak onu bir bölgeye ekleyin, başka bölgeye gönderin ya da bölgesinden çıkarın.",
+ "more.dockClosed": "Bölgedeki ok düğmesi kapalı uygulamaları gizler, böylece Dock kısa kalır; bir kez daha tıklayınca yeniden görünürler.",
  "more.dockC": "Sol uçtaki PaneFlip düğmesi Ayarlar'ı açar; sahneler, Şablonu Düzenle ve Çık için ona sağ tıklayın. Sağ uçta Sistem Ayarları'nın bir düğmesi vardır.",
  "more.dockD": "Kendi Dock'unuz değişmez: PaneFlip'ten çıktığınızda geri gelir.",
  "more.edgesH": "Masaüstünde bölge kenarları",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip uygulama simgesi",
  "hero.intro": "Mac'inizin ekranlarını bölgelere ayırın. Uygulamaları içlerine bırakın, her bölgenin pencerelerini Mission Control'de görün.",
  "copy": "Komutu kopyala",
- "hero.needs": "Ücretsiz ve açık kaynak (MIT). Apple silicon'lu bir Mac'te macOS 27 ve kapalı Sistem Bütünlüğü Koruması gerekir.",
+ "hero.needs": "Ücretsiz ve açık kaynak (MIT). Apple silicon'lu bir Mac'te macOS 26 (26.0–26.7.5) ya da macOS 27 (27.0–27.3.1) ve kapalı Sistem Bütünlüğü Koruması gerekir. M6 çipleri henüz desteklenmiyor.",
  "snap.demo": "Control ve Option tuşları basılıyken bir pencere bir bölgeye sürükleniyor",
  "focus.demo": "Odak tuşlarla bölgeden bölgeye geçiyor, sonra bir pencere büyüyor ve geri dönüyor",
  "beyond.demo": "Tüm düzen, ekranın sağ kenarının ötesindeki ekranlara kayar",
@@ -410,5 +411,9 @@
  "app.Focused zone in the Dock": "Dock'ta odaktaki bölge",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock'ta odaktaki bölgenin üzerindeki şerit, uygulamanın renginde. Görünen bölgeler şeritlerini korur.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Bir düzenin bölgelerindeki uygulamaları görmek, sıralarını değiştirmek, başka bir bölgeye taşımak veya çıkarmak için düzene sağ tıklayın. Kullanımdaki düzen için geçerli değildir: onun uygulamaları Dock'ta ve ızgara görünümünde değiştirilir.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Bu düzenin bölgelerine yerleştirilmiş uygulamalar, gösterildikleri sırayla. Sırayı değiştirmek için bir uygulamayı tutamacından sürükleyin ya da başka bir bölgeye taşıyın."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Bu düzenin bölgelerine yerleştirilmiş uygulamalar, gösterildikleri sırayla. Sırayı değiştirmek için bir uygulamayı tutamacından sürükleyin ya da başka bir bölgeye taşıyın.",
+ "app.Show the closed apps in this zone": "Bölgedeki kapalı uygulamaları göster",
+ "app.Hide the closed apps in this zone": "Bölgedeki kapalı uygulamaları gizle",
+ "app.At startup, hide closed apps": "Başlangıçta kapalı uygulamaları gizle",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock'taki her bölgenin düğmesi onları yine gösterir ve gizler. Dock'ta hepsine yer yoksa bu ayar kapalıyken de gizlenirler."
 }

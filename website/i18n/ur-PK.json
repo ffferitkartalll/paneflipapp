@@ -79,6 +79,7 @@
  "more.dockH": "Dock میں",
  "more.dockA": "زون کے نمبر پر پوائنٹر لائیں اور اس کی ونڈوز کے لیے کلک کریں؛ 0 پورا لے آؤٹ کھولتا ہے۔",
  "more.dockB": "کسی ایپ پر دایاں کلک کر کے اسے زون میں شامل کریں، دوسرے زون میں بھیجیں یا اس کے زون سے ہٹائیں۔",
+ "more.dockClosed": "زون کا تیر والا بٹن اس کی بند ایپس چھپا دیتا ہے تاکہ Dock چھوٹا رہے؛ ایک اور کلک انہیں دوبارہ دکھاتا ہے۔",
  "more.dockC": "بائیں سرے کا PaneFlip بٹن سیٹنگز کھولتا ہے؛ مناظر، لے آؤٹ میں ترمیم کریں اور چھوڑیں کے لیے اس پر دایاں کلک کریں۔ سسٹم سیٹنگز کا بٹن دائیں سرے پر ہے۔",
  "more.dockD": "آپ کا اپنا Dock نہیں بدلتا: PaneFlip چھوڑنے پر وہ واپس آ جاتا ہے۔",
  "more.edgesH": "ڈیسک ٹاپ پر زون کے کنارے",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip ایپ کا آئیکن",
  "hero.intro": "اپنے Mac کی اسکرینوں کو زونز میں بانٹیں۔ ان میں ایپس رکھیں اور ہر زون کی ونڈوز Mission Control میں دیکھیں۔",
  "copy": "کمانڈ کاپی کریں",
- "hero.needs": "مفت اور اوپن سورس (MIT)۔ سسٹم انٹیگریٹی پروٹیکشن بند کے ساتھ macOS 27 اور Apple چپ والا Mac درکار ہے۔",
+ "hero.needs": "مفت اور اوپن سورس (MIT)۔ سسٹم انٹیگریٹی پروٹیکشن بند کے ساتھ macOS 26 (26.0 سے 26.7.5 تک) یا macOS 27 (27.0 سے 27.3.1 تک) اور Apple چپ والا Mac درکار ہے۔ M6 چپس ابھی معاون نہیں ہیں۔",
  "snap.demo": "Control اور Option کیز دبائے ونڈو کو زون میں گھسیٹا جا رہا ہے",
  "focus.demo": "فوکس کیز سے زون سے زون جاتا ہے، پھر ونڈو بڑی ہوتی ہے اور واپس آتی ہے",
  "beyond.demo": "پورا لے آؤٹ اسکرین کے دائیں کنارے سے آگے کی اسکرینوں پر کھسک جاتا ہے",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Dock میں فوکس والا زون",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock میں فوکس والے زون کے اوپر بینڈ، ایپ کے رنگ میں۔ نظر آنے والے زون اپنا بینڈ رکھتے ہیں۔",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "کسی لے آؤٹ پر رائٹ کلک کر کے اس کے زونز کی ایپس دیکھیں، ان کی ترتیب بدلیں، انہیں دوسرے زون میں منتقل کریں یا ہٹا دیں۔ زیرِ استعمال لے آؤٹ کے لیے نہیں: اس کی ایپس Dock اور گرڈ ویو میں بدلی جاتی ہیں۔",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "اس لے آؤٹ کے زونز میں رکھی گئی ایپس، اسی ترتیب میں جس میں وہ دکھائی جاتی ہیں۔ ترتیب بدلنے کے لیے ایپ کو ہینڈل سے کھینچیں، یا اسے دوسرے زون میں منتقل کریں۔"
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "اس لے آؤٹ کے زونز میں رکھی گئی ایپس، اسی ترتیب میں جس میں وہ دکھائی جاتی ہیں۔ ترتیب بدلنے کے لیے ایپ کو ہینڈل سے کھینچیں، یا اسے دوسرے زون میں منتقل کریں۔",
+ "app.Show the closed apps in this zone": "اس زون کی بند ایپس دکھائیں",
+ "app.Hide the closed apps in this zone": "اس زون کی بند ایپس چھپائیں",
+ "app.At startup, hide closed apps": "شروع ہونے پر بند ایپس چھپائیں",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock میں ہر زون کا بٹن پھر بھی انہیں دکھاتا اور چھپاتا ہے۔ اگر Dock میں سب کے لیے جگہ نہ ہو تو یہ بند ہونے پر بھی وہ چھپ جاتی ہیں۔"
 }

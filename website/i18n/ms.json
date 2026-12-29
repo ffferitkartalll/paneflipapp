@@ -79,6 +79,7 @@
  "more.dockH": "Dalam Dock",
  "more.dockA": "Tuding pada nombor zon dan klik untuk melihat tetingkapnya; 0 membuka seluruh reka letak.",
  "more.dockB": "Klik kanan apl untuk menambahkannya ke zon, menghantarnya ke zon lain atau mengalihkannya keluar dari zonnya.",
+ "more.dockClosed": "Butang anak panah dalam zon menyembunyikan apl zon itu yang ditutup supaya Dock kekal pendek; satu klik lagi menunjukkannya semula.",
  "more.dockC": "Butang PaneFlip di hujung kiri membuka Tetapan; klik kanan padanya untuk babak, Edit Reka Letak dan Keluar. Tetapan Sistem mempunyai butang di hujung kanan.",
  "more.dockD": "Dock anda sendiri tidak diubah: ia kembali apabila anda keluar dari PaneFlip.",
  "more.edgesH": "Tepi zon pada desktop",
@@ -162,7 +163,7 @@
  "hero.icon": "Ikon apl PaneFlip",
  "hero.intro": "Bahagikan skrin Mac anda kepada zon. Letakkan apl di dalamnya dan lihat tetingkap setiap zon dalam Mission Control.",
  "copy": "Salin arahan",
- "hero.needs": "Percuma dan sumber terbuka (MIT). Memerlukan macOS 27 pada Mac dengan cip Apple, dengan System Integrity Protection dimatikan.",
+ "hero.needs": "Percuma dan sumber terbuka (MIT). Memerlukan macOS 26 (26.0 hingga 26.7.5) atau macOS 27 (27.0 hingga 27.3.1) pada Mac dengan cip Apple, dengan System Integrity Protection dimatikan. Cip M6 belum disokong.",
  "snap.demo": "Tetingkap diseret ke zon sambil kekunci Control dan Option ditahan",
  "focus.demo": "Fokus beralih dari zon ke zon dengan kekunci, kemudian tetingkap dibesarkan dan kembali",
  "beyond.demo": "Seluruh susun atur meluncur ke skrin di luar tepi kanan skrin",
@@ -404,5 +405,9 @@
  "app.Focused zone in the Dock": "Zon yang difokus dalam Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Jalur di atas zon yang difokus dalam Dock, dalam warna apl. Zon yang kelihatan mengekalkan jalurnya.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Klik kanan pada reka letak untuk melihat apl dalam zonnya, menukar susunannya, mengalihkannya ke zon lain atau mengeluarkannya. Tidak untuk reka letak yang sedang digunakan: aplnya diubah di Dock dan paparan grid.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplikasi yang diletakkan dalam zon reka letak ini, mengikut susunan yang dipaparkan. Seret aplikasi pada pemegangnya untuk menukar susunan, atau alihkannya ke zon lain."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplikasi yang diletakkan dalam zon reka letak ini, mengikut susunan yang dipaparkan. Seret aplikasi pada pemegangnya untuk menukar susunan, atau alihkannya ke zon lain.",
+ "app.Show the closed apps in this zone": "Tunjukkan apl yang ditutup dalam zon ini",
+ "app.Hide the closed apps in this zone": "Sembunyikan apl yang ditutup dalam zon ini",
+ "app.At startup, hide closed apps": "Semasa permulaan, sembunyikan apl yang ditutup",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Butang setiap zon dalam Dock masih menunjukkan dan menyembunyikannya. Jika Dock tidak cukup ruang untuk semuanya, apl disembunyikan walaupun ini dimatikan."
 }

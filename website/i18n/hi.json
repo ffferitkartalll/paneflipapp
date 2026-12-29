@@ -79,6 +79,7 @@
  "more.dockH": "Dock में",
  "more.dockA": "ज़ोन के नंबर पर पॉइंटर लाएँ और उसकी विंडो के लिए क्लिक करें; 0 पूरा लेआउट खोलता है।",
  "more.dockB": "किसी ऐप पर राइट-क्लिक करके उसे ज़ोन में जोड़ें, दूसरे ज़ोन में भेजें या उसके ज़ोन से हटाएँ।",
+ "more.dockClosed": "ज़ोन का तीर बटन उसके बंद ऐप छिपा देता है, ताकि Dock छोटा रहे; एक और क्लिक उन्हें फिर दिखाता है।",
  "more.dockC": "बाएँ सिरे का PaneFlip बटन सेटिंग्ज़ खोलता है; दृश्यों, लेआउट संपादित करें और बाहर निकलें के लिए उस पर राइट-क्लिक करें। सिस्टम सेटिंग्ज़ का बटन दाएँ सिरे पर है।",
  "more.dockD": "आपका अपना Dock नहीं बदलता: PaneFlip से बाहर निकलने पर वह वापस आ जाता है।",
  "more.edgesH": "डेस्कटॉप पर ज़ोन के किनारे",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip ऐप का आइकन",
  "hero.intro": "अपने Mac की स्क्रीनों को ज़ोन में बाँटें। उनमें ऐप रखें और हर ज़ोन की विंडो Mission Control में देखें।",
  "copy": "कमांड कॉपी करें",
- "hero.needs": "मुफ़्त और ओपन सोर्स (MIT)। सिस्टम इंटीग्रिटी प्रोटेक्शन बंद के साथ macOS 27 और Apple चिप वाला Mac चाहिए।",
+ "hero.needs": "मुफ़्त और ओपन सोर्स (MIT)। सिस्टम इंटीग्रिटी प्रोटेक्शन बंद के साथ macOS 26 (26.0 से 26.7.5) या macOS 27 (27.0 से 27.3.1) और Apple चिप वाला Mac चाहिए। M6 चिप अभी समर्थित नहीं हैं।",
  "snap.demo": "Control और Option कुंजियाँ दबाकर विंडो को ज़ोन में खींचा जा रहा है",
  "focus.demo": "फ़ोकस कुंजियों से ज़ोन से ज़ोन जाता है, फिर विंडो बड़ी होकर लौटती है",
  "beyond.demo": "पूरा लेआउट स्क्रीन के दाएँ किनारे के आगे की स्क्रीन पर सरक जाता है",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Dock में फ़ोकस वाला ज़ोन",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock में फ़ोकस वाले ज़ोन के ऊपर की पट्टी, ऐप के रंग में। दिखने वाले ज़ोन अपनी पट्टी बनाए रखते हैं।",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "किसी लेआउट पर राइट-क्लिक करके उसके ज़ोन के ऐप्स देखें, उनका क्रम बदलें, उन्हें दूसरे ज़ोन में ले जाएँ या हटाएँ। उपयोग में चल रहे लेआउट के लिए नहीं: उसके ऐप्स Dock और ग्रिड व्यू में बदले जाते हैं।",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "इस लेआउट के ज़ोन में रखे गए ऐप, उसी क्रम में जिसमें वे दिखाए जाते हैं। क्रम बदलने के लिए किसी ऐप को हैंडल से खींचें, या उसे दूसरे ज़ोन में ले जाएँ।"
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "इस लेआउट के ज़ोन में रखे गए ऐप, उसी क्रम में जिसमें वे दिखाए जाते हैं। क्रम बदलने के लिए किसी ऐप को हैंडल से खींचें, या उसे दूसरे ज़ोन में ले जाएँ।",
+ "app.Show the closed apps in this zone": "इस ज़ोन के बंद ऐप दिखाएँ",
+ "app.Hide the closed apps in this zone": "इस ज़ोन के बंद ऐप छिपाएँ",
+ "app.At startup, hide closed apps": "शुरू होने पर बंद ऐप छिपाएँ",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock में हर ज़ोन का बटन तब भी उन्हें दिखाता और छिपाता है। अगर Dock में सभी के लिए जगह नहीं है, तो इसके बंद होने पर भी वे छिपे रहते हैं।"
 }

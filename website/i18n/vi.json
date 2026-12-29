@@ -79,6 +79,7 @@
  "more.dockH": "Trong Dock",
  "more.dockA": "Trỏ vào số của một vùng và bấm để xem các cửa sổ của vùng đó; số 0 mở toàn bộ bố cục.",
  "more.dockB": "Bấm chuột phải vào một ứng dụng để thêm vào vùng, gửi đến vùng khác hoặc xóa khỏi vùng của nó.",
+ "more.dockClosed": "Nút mũi tên trong một vùng ẩn các ứng dụng đã đóng của vùng đó để Dock luôn ngắn; bấm lần nữa để hiện lại.",
  "more.dockC": "Nút PaneFlip ở đầu bên trái mở Cài đặt; bấm chuột phải vào nút để thấy các cảnh, Chỉnh Sửa Bố Cục và Thoát. Cài đặt Hệ thống có một nút ở đầu bên phải.",
  "more.dockD": "Dock của riêng bạn không bị thay đổi: nó trở lại khi bạn thoát PaneFlip.",
  "more.edgesH": "Cạnh vùng trên màn hình nền",
@@ -162,7 +163,7 @@
  "hero.icon": "Biểu tượng ứng dụng PaneFlip",
  "hero.intro": "Chia màn hình máy Mac thành các vùng. Thả ứng dụng vào và xem các cửa sổ của mỗi vùng trong Mission Control.",
  "copy": "Sao chép lệnh",
- "hero.needs": "Miễn phí và mã nguồn mở (MIT). Cần macOS 27 trên máy Mac dùng chip Apple, với System Integrity Protection đã tắt.",
+ "hero.needs": "Miễn phí và mã nguồn mở (MIT). Cần macOS 26 (26.0 đến 26.7.5) hoặc macOS 27 (27.0 đến 27.3.1) trên máy Mac dùng chip Apple, với System Integrity Protection đã tắt. Chưa hỗ trợ chip M6.",
  "snap.demo": "Một cửa sổ được kéo vào một vùng trong khi giữ phím Control và Option",
  "focus.demo": "Tiêu điểm chuyển từ vùng này sang vùng khác bằng phím, rồi một cửa sổ được phóng to và quay về",
  "beyond.demo": "Toàn bộ bố cục trượt sang các màn hình ngoài mép phải của màn hình",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Vùng đang có tiêu điểm trong Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dải trên vùng đang có tiêu điểm trong Dock, theo màu của ứng dụng. Các vùng đang hiển thị giữ nguyên dải của chúng.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Nhấp chuột phải vào một bố cục để xem các ứng dụng trong vùng của nó, đổi thứ tự, chuyển sang vùng khác hoặc gỡ ra. Không áp dụng cho bố cục đang dùng: ứng dụng của nó được đổi trong Dock và chế độ lưới.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Các ứng dụng được đặt trong vùng của bố cục này, theo thứ tự được hiển thị. Kéo ứng dụng bằng tay nắm để đổi thứ tự, hoặc chuyển nó sang vùng khác."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Các ứng dụng được đặt trong vùng của bố cục này, theo thứ tự được hiển thị. Kéo ứng dụng bằng tay nắm để đổi thứ tự, hoặc chuyển nó sang vùng khác.",
+ "app.Show the closed apps in this zone": "Hiển thị các ứng dụng đã đóng trong vùng này",
+ "app.Hide the closed apps in this zone": "Ẩn các ứng dụng đã đóng trong vùng này",
+ "app.At startup, hide closed apps": "Khi khởi động, ẩn các ứng dụng đã đóng",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Nút của mỗi vùng trong Dock vẫn hiển thị và ẩn chúng. Nếu Dock không đủ chỗ cho tất cả, chúng sẽ bị ẩn ngay cả khi tùy chọn này tắt."
 }

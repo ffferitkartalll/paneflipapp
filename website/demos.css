@@ -121,7 +121,7 @@
 .win { transform-origin: 0 0; }
 .win.sel { outline: 1.3cqw solid var(--mint); outline-offset: .8cqw; box-shadow: 0 0 0 .9cqw var(--ink); }
 .win.dim { opacity: .3; }
-.find { position: absolute; left: 50%; top: 1.4cqw; z-index: 8; width: 38cqw; height: 3.6cqw; padding: 0 1.2cqw; transform: translateX(-50%); display: flex; align-items: center; gap: .9cqw; border-radius: 1.1cqw; background: rgba(22, 27, 25, .92); box-shadow: 0 .6cqw 1.8cqw rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .55); font-size: 1.7cqw; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+.find { position: absolute; left: 50%; bottom: 1.4cqw; z-index: 8; width: 38cqw; height: 3.6cqw; padding: 0 1.2cqw; transform: translateX(-50%); display: flex; align-items: center; gap: .9cqw; border-radius: 1.1cqw; background: rgba(22, 27, 25, .92); box-shadow: 0 .6cqw 1.8cqw rgba(0, 0, 0, .35), inset 0 0 0 1px rgba(255, 255, 255, .16); color: rgba(255, 255, 255, .55); font-size: 1.7cqw; white-space: nowrap; opacity: 0; transition: opacity .3s; }
 .find.show { opacity: 1; }
 .find svg { width: 1.9cqw; color: var(--mint); }
 .find span { flex: 1; }

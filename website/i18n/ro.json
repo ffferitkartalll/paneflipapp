@@ -79,6 +79,7 @@
  "more.dockH": "În Dock",
  "more.dockA": "Indică spre numărul unei zone și fă clic pe el ca să-i vezi ferestrele; 0 deschide tot aspectul.",
  "more.dockB": "Fă clic dreapta pe o aplicație ca să o adaugi într-o zonă, să o trimiți în alta sau să o elimini din zona ei.",
+ "more.dockClosed": "Butonul cu săgeată dintr-o zonă îi ascunde aplicațiile închise, ca Dock-ul să rămână scurt; încă un clic le afișează din nou.",
  "more.dockC": "Butonul PaneFlip din capătul stâng deschide Setări; fă clic dreapta pe el pentru scene, Editează Aspectul și Ieșire. Setări de sistem are un buton în capătul drept.",
  "more.dockD": "Dock-ul tău nu este schimbat: revine când ieși din PaneFlip.",
  "more.edgesH": "Marginile zonelor pe birou",
@@ -162,7 +163,7 @@
  "hero.icon": "Pictograma aplicației PaneFlip",
  "hero.intro": "Împarte ecranele Mac-ului în zone. Pune aplicații în ele și vezi ferestrele fiecărei zone în Mission Control.",
  "copy": "Copiază comanda",
- "hero.needs": "Gratuit și open source (MIT). Necesită macOS 27 pe un Mac cu cip Apple, cu Protecția integrității sistemului dezactivată.",
+ "hero.needs": "Gratuit și open source (MIT). Necesită macOS 26 (de la 26.0 la 26.7.5) sau macOS 27 (de la 27.0 la 27.3.1) pe un Mac cu cip Apple, cu Protecția integrității sistemului dezactivată. Cipurile M6 nu sunt încă acceptate.",
  "snap.demo": "O fereastră e trasă într-o zonă cu tastele Control și Option ținute apăsat",
  "focus.demo": "Focusul trece cu tastele din zonă în zonă, apoi o fereastră e mărită și revine",
  "beyond.demo": "Întreaga dispunere alunecă spre ecranele de dincolo de marginea dreaptă a ecranului",
@@ -403,5 +404,9 @@
  "app.Focused zone in the Dock": "Zona cu focus în Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Banda de deasupra zonei cu focus din Dock, în culoarea aplicației. Zonele vizibile își păstrează banda.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Faceți clic dreapta pe un aspect pentru a vedea aplicațiile din zonele lui, a le schimba ordinea, a le muta în altă zonă sau a le scoate. Nu pentru aspectul în uz: aplicațiile lui se schimbă în Dock și în vizualizarea grilă.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplicațiile plasate în zonele acestei dispuneri, în ordinea în care sunt afișate. Trageți o aplicație de mâner pentru a schimba ordinea sau mutați-o în altă zonă."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplicațiile plasate în zonele acestei dispuneri, în ordinea în care sunt afișate. Trageți o aplicație de mâner pentru a schimba ordinea sau mutați-o în altă zonă.",
+ "app.Show the closed apps in this zone": "Afișează aplicațiile închise din această zonă",
+ "app.Hide the closed apps in this zone": "Ascunde aplicațiile închise din această zonă",
+ "app.At startup, hide closed apps": "La pornire, ascunde aplicațiile închise",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Butonul fiecărei zone din Dock le afișează și le ascunde în continuare. Dacă în Dock nu este loc pentru toate, sunt ascunse chiar și când opțiunea este dezactivată."
 }

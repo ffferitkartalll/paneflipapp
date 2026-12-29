@@ -79,6 +79,7 @@
  "more.dockH": "ב-Dock",
  "more.dockA": "הצביעו על המספר של אזור ולחצו עליו כדי לראות את החלונות שלו; ה-0 פותח את כל הפריסה.",
  "more.dockB": "לחצו לחיצה ימנית על אפליקציה כדי להוסיף אותה לאזור, לשלוח אותה לאחר או להסיר אותה מהאזור שלה.",
+ "more.dockClosed": "כפתור החץ באזור מסתיר את האפליקציות הסגורות שלו, כך שה-Dock נשאר קצר; לחיצה נוספת מציגה אותן שוב.",
  "more.dockC": "הכפתור של PaneFlip בקצה השמאלי פותח את ההגדרות; לחיצה ימנית עליו מציגה את הסצנות, עריכת הפריסה ויציאה. להגדרות המערכת יש כפתור בקצה הימני.",
  "more.dockD": "ה-Dock שלכם לא משתנה: הוא חוזר כשיוצאים מ-PaneFlip.",
  "more.edgesH": "קצוות אזורים בשולחן העבודה",
@@ -162,7 +163,7 @@
  "hero.icon": "סמל האפליקציה PaneFlip",
  "hero.intro": "חלקו את מסכי ה‑Mac לאזורים. הניחו בהם אפליקציות וראו את החלונות של כל אזור ב-Mission Control.",
  "copy": "העתק את הפקודה",
- "hero.needs": "חינמי ופתוח קוד (MIT). דורש macOS 27 ב-Mac עם שבב Apple, עם הגנת שלמות המערכת כבויה.",
+ "hero.needs": "חינמי ופתוח קוד (MIT). דורש macOS 26 (מ-26.0 עד 26.7.5) או macOS 27 (מ-27.0 עד 27.3.1) ב-Mac עם שבב Apple, עם הגנת שלמות המערכת כבויה. שבבי M6 עדיין אינם נתמכים.",
  "snap.demo": "חלון נגרר לאזור כשמקשי Control ו‑Option לחוצים",
  "focus.demo": "הפוקוס עובר במקשים מאזור לאזור, ואז חלון מוגדל וחוזר",
  "beyond.demo": "כל הפריסה גולשת אל המסכים שמעבר לקצה הימני של המסך",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "האזור שבמוקד ב-Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "הפס מעל האזור שבמוקד ב-Dock, בצבע האפליקציה. האזורים הנראים שומרים על הפס שלהם.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "לחצו לחיצה ימנית על פריסה כדי לראות את האפליקציות באזורים שלה, לשנות את הסדר שלהן, להעביר אותן לאזור אחר או להוציא אותן. לא עבור הפריסה שבשימוש: את האפליקציות שלה משנים ב-Dock ובתצוגת הרשת.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "האפליקציות שהוצבו באזורי הפריסה הזו, לפי הסדר שבו הן מוצגות. גררו אפליקציה בידית כדי לשנות את הסדר, או העבירו אותה לאזור אחר."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "האפליקציות שהוצבו באזורי הפריסה הזו, לפי הסדר שבו הן מוצגות. גררו אפליקציה בידית כדי לשנות את הסדר, או העבירו אותה לאזור אחר.",
+ "app.Show the closed apps in this zone": "הצגת האפליקציות הסגורות באזור זה",
+ "app.Hide the closed apps in this zone": "הסתרת האפליקציות הסגורות באזור זה",
+ "app.At startup, hide closed apps": "בהפעלה, הסתרת אפליקציות סגורות",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "הכפתור של כל אזור ב-Dock עדיין מציג ומסתיר אותן. אם אין ב-Dock מקום לכולן, הן מוסתרות גם כשהאפשרות הזו כבויה."
 }

@@ -41,7 +41,7 @@ const PF = (() => {
   ];
   // The usable area is the display less its menu bar and Dock.
   const display = (id, name, w, h, x, y) => ({ id, name, w, h: h - 120, full: h, x, y, on: true, layouts: [M.layout()], offset: 0 });
-  const SETTINGS = { restoreSize: true, navigation: true, stopAtZones: false, focusLight: true, speed: 2, method: 0, capsLock: false, login: false, ignored: [] };
+  const SETTINGS = { restoreSize: true, navigation: true, stopAtZones: false, focusLight: true, hideClosed: false, speed: 2, method: 0, capsLock: false, login: false, ignored: [] };
   const KEYS = {
     edges: ['Control', 'Alt'], snap: ['Control', 'Alt'], enlarge: ['Control', 'Alt', 'Enter'], zoneWindows: ['Control', 'Alt', 'Tab'], windowScroll: ['Control', 'Alt'], undo: ['Control', 'Alt', 'Backspace'], closeNotice: ['Control', 'Alt', 'Escape'],
     up: ['Control', 'Alt', 'KeyI'], left: ['Control', 'Alt', 'KeyJ'], down: ['Control', 'Alt', 'KeyK'], right: ['Control', 'Alt', 'KeyL'], grid: ['Control', 'Alt', 'Meta', 'Tab'],
@@ -58,8 +58,8 @@ const PF = (() => {
     side.on = false;
     const first = newScene();
     S = {
-      running: false, granted: { sip: false, boot: false, access: false }, displays: [main, side], scenes: [first], active: first.id, set: { ...SETTINGS }, keys: standardKeys(false), desk: null, version: '2.0', top: 20, focus: 'w9', history: [],
-      wins: WINDOWS_AT_START.map(([a, title, x, y, w, h], i) => ({ id: 'w' + i, app: a, title, disp: 'main', rect: [x, y, w, h], z: i + 1, state: 'open' })), quit: new Set(), sticky: new Set(), pressed: new Set(), gone: {}, updating: 'idle',
+      running: false, granted: { sip: false, boot: false, access: false }, displays: [main, side], scenes: [first], active: first.id, set: { ...SETTINGS }, keys: standardKeys(false), desk: null, version: '2.1', top: 20, focus: 'w9', history: [],
+      wins: WINDOWS_AT_START.map(([a, title, x, y, w, h], i) => ({ id: 'w' + i, app: a, title, disp: 'main', rect: [x, y, w, h], z: i + 1, state: 'open' })), quit: new Set(), fold: { all: false, but: new Set() }, sticky: new Set(), pressed: new Set(), gone: {}, updating: 'idle',
       mc: null, big: null, edges: null, launcher: null, drag: null, notice: null, pointer: null,
     };
   }
@@ -123,8 +123,8 @@ const PF = (() => {
   function allCards() {
     if (!S.mc) return [];
     return shown().flatMap((d) => M.laid(layoutOf(d), d.w, d.h).filter((z) => S.mc.zone === null || z.id === S.mc.zone).flatMap((z) => {
-      const [x, y, w, h2] = z.rect, top = S.mc.zone === null && S.mc.bar === d.id ? 170 : 0;   // the room of the search bar
-      return cards(d, z, [x, y * (1 - top / d.h) + top, w, h2 * (1 - top / d.h)]);
+      const [x, y, w, h2] = z.rect, foot = S.mc.zone === null && S.mc.bar === d.id ? 170 : 0;   // the room of the search bar
+      return cards(d, z, [x, y * (1 - foot / d.h), w, h2 * (1 - foot / d.h)]);
     }));
   }
   function openMC(zone, d = pointerDisplay()) {
@@ -375,9 +375,13 @@ const PF = (() => {
   }
 
   // MARK: The Dock
+  // The closed apps of a zone stand after its running ones, with a button between them that hides and shows them. `all` is the choice at the start, `but` the zones changed since.
+  const folded = (zone) => S.fold.all !== S.fold.but.has(zone);
+  const closedIn = (zone) => appsOf(zone).filter((a) => S.quit.has(a));
+  const inBar = (zone) => [...appsOf(zone).filter((a) => !S.quit.has(a)), ...(folded(zone) ? [] : closedIn(zone))];
   function drawDock(d) {
-    const { box } = page(d), l = layoutOf(d), ids = S.running ? M.zoneIDs(l) : [], free = APPS.map((a) => a.id).filter((a) => !S.running || !zonesOfApp(a).length), groups = [...ids.map(appsOf), free], second = d.id !== 'main';
-    const sign = JSON.stringify([S.running, ids, ids.map((z) => M.label(l, z)), groups, [...S.quit], document.documentElement.lang, APPS[0].name()]);
+    const { box } = page(d), l = layoutOf(d), ids = S.running ? M.zoneIDs(l) : [], free = APPS.map((a) => a.id).filter((a) => !S.running || !zonesOfApp(a).length), groups = [...ids.map(inBar), free], folds = ids.map((z) => closedIn(z).length > 0 && (folded(z) ? 'hidden' : 'shown')), second = d.id !== 'main';
+    const sign = JSON.stringify([S.running, ids, ids.map((z) => M.label(l, z)), groups, folds, [...S.quit], document.documentElement.lang, APPS[0].name()]);
     if (box.sign !== sign) {
       const colours = (list) => list.map((a) => app(a).cls), settings = t('play.sysset', 'System Settings');
       box.replaceChildren();
@@ -387,10 +391,6 @@ const PF = (() => {
       box.firstChild.classList.toggle('plain', !S.running);
       // Another display's bar has its zones and nothing else between the buttons.
       if (second) [box.dock.groups.pop(), ...box.querySelectorAll('.sep, .trash')].forEach((k) => k.remove());
-      // As many zones as make it wider than its display: the whole Dock gets smaller, as the system's does.
-      box.style.width = '';
-      const wide = box.firstChild.offsetWidth / box.clientWidth;
-      if (wide > 1) box.style.width = box.clientWidth / wide + 'px';
       box.dock.groups.forEach((g, i) => {
         const zone = ids[i] ?? '', head = g.querySelector('.head');
         head.dataset.zone = zone;
@@ -403,6 +403,17 @@ const PF = (() => {
           control(ic, app(id).name());
         });
       });
+      folds.forEach((fold, i) => {
+        if (!fold) return;
+        const el = E(`div.fold.${fold}`, { 'data-fold': ids[i] }, h('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'));
+        control(el, `${T(fold === 'hidden' ? 'Show the closed apps in this zone' : 'Hide the closed apps in this zone')}: ${M.label(l, ids[i])}`);
+        const g = box.dock.groups[i];
+        g.insertBefore(el, g.querySelectorAll('.ic')[groups[i].filter((a) => !S.quit.has(a)).length] ?? null);
+      });
+      // As many zones as make it wider than its display: the whole Dock gets smaller, as the system's does.
+      box.style.width = '';
+      const wide = box.firstChild.offsetWidth / box.clientWidth;
+      if (wide > 1) box.style.width = box.clientWidth / wide + 'px';
       const [start, end] = box.querySelectorAll('.tool');
       for (const [el, tool, name] of [[start, 'settings', 'PaneFlip'], [end, 'system', settings]]) { el.dataset.tool = tool; el.append(E('span.lbl', {}, name)); control(el, name); }
     }
@@ -438,10 +449,16 @@ const PF = (() => {
   }
   // A press on something of the Dock, by the pointer or the keyboard.
   function pressDock(el) {
-    const { app: id, from, tool, zone } = el.dataset;
+    const { app: id, from, tool, zone, fold } = el.dataset;
     if (tool === 'settings') PF.settings(true);
     else if (tool === 'system') PF.system(!S.systemOpen);
     else if (id) clickIcon(id, from || null);
+    else if (fold) {
+      const byKey = el.matches(':focus');
+      if (!S.fold.but.delete(fold)) S.fold.but.add(fold);
+      render();
+      if (byKey) root.querySelector(`[data-fold="${fold}"]`)?.focus({ preventScroll: true });
+    }
     else if (S.running) openMC(zone || null, displayOf(el));
   }
 
@@ -737,6 +754,7 @@ const PF = (() => {
     g.to = group ? { zone: group.querySelector('.head').dataset.zone || null, at: icons.filter((k) => { const b = k.getBoundingClientRect(); return b.left + b.width / 2 < e.clientX; }).length } : null;
     if (!g.to || !(g.to.zone || g.from)) return g.gap.remove();
     const next = icons[g.to.at];
+    g.to.next = next?.dataset.app;
     if (g.gap.parentNode !== group || g.gap.nextElementSibling !== (next ?? null)) group.insertBefore(g.gap, next ?? null);
   }
   function dropIcon(g, ok) {
@@ -745,6 +763,8 @@ const PF = (() => {
     g.gap.remove();
     g.el.classList.remove('gap');
     if (!ok || !g.to) return;
+    // The bar shows the running apps first, and maybe those alone: the place among all apps of the zone is before the icon that follows.
+    if (g.to.zone) g.to.at = g.to.next ? appsOf(g.to.zone).filter((a) => a !== g.app).indexOf(g.to.next) : undefined;
     if (g.to.zone && g.to.zone === g.from) { reorder(g.from, g.app, g.to.at); render(); } else if (g.to.zone) putApp(g.app, g.to.zone, g.to.at, g.from); else if (g.from) dropApp(g.app, g.from);
   }
   // Two fingers and the wheel, with the keys held: the whole layout, or a zone's windows. In the layout's Mission Control they need no keys.

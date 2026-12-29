@@ -79,6 +79,7 @@
  "more.dockH": "I Dock",
  "more.dockA": "Pek på nummeret til en sone og klikk på det for å se vinduene i sonen; 0 åpner hele oppsettet.",
  "more.dockB": "Høyreklikk på en app for å legge den til i en sone, sende den til en annen eller fjerne den fra sonen.",
+ "more.dockClosed": "Pilknappen i en sone skjuler de lukkede appene i sonen, så Dock holder seg kort; et nytt klikk viser dem igjen.",
  "more.dockC": "PaneFlip-knappen i venstre ende åpner Innstillinger; høyreklikk på den for scenene, Rediger Oppsett og Avslutt. Systeminnstillinger har en knapp i høyre ende.",
  "more.dockD": "Din egen Dock endres ikke: Den kommer tilbake når du avslutter PaneFlip.",
  "more.edgesH": "Sonekanter på skrivebordet",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip-appikon",
  "hero.intro": "Del skjermene på Macen inn i soner. Slipp apper i dem, og se hver sones vinduer i Mission Control.",
  "copy": "Kopier kommandoen",
- "hero.needs": "Gratis og åpen kildekode (MIT). Krever macOS 27 på en Mac med Apple silicon, med System Integrity Protection slått av.",
+ "hero.needs": "Gratis og åpen kildekode (MIT). Krever macOS 26 (26.0 til 26.7.5) eller macOS 27 (27.0 til 27.3.1) på en Mac med Apple silicon, med System Integrity Protection slått av. M6-brikker støttes ikke ennå.",
  "snap.demo": "Et vindu dras inn i en sone mens Kontroll- og Tilvalg-tastene holdes inne",
  "focus.demo": "Fokus flytter fra sone til sone med tastene, så forstørres et vindu og går tilbake",
  "beyond.demo": "Hele oppsettet glir over til skjermene forbi skjermens høyre kant",
@@ -406,5 +407,9 @@
  "app.Focused zone in the Dock": "Sonen med fokus i Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Båndet over sonen med fokus i Dock, i appens farge. Synlige soner beholder båndet sitt.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Høyreklikk på en layout for å se appene i sonene, endre rekkefølgen, flytte dem til en annen sone eller fjerne dem. Ikke for layouten som er i bruk: appene endres i Dock og rutenettvisningen.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Appene som er plassert i sonene i dette oppsettet, i den rekkefølgen de vises. Dra en app i håndtaket for å endre rekkefølgen, eller flytt den til en annen sone."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Appene som er plassert i sonene i dette oppsettet, i den rekkefølgen de vises. Dra en app i håndtaket for å endre rekkefølgen, eller flytt den til en annen sone.",
+ "app.Show the closed apps in this zone": "Vis lukkede apper i denne sonen",
+ "app.Hide the closed apps in this zone": "Skjul lukkede apper i denne sonen",
+ "app.At startup, hide closed apps": "Skjul lukkede apper ved oppstart",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Knappen til hver sone i Dock viser og skjuler dem fortsatt. Hvis det ikke er plass til alle i Dock, skjules de selv om dette er av."
 }

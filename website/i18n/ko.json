@@ -79,6 +79,7 @@
  "more.dockH": "Dock에서",
  "more.dockA": "영역 번호에 포인터를 올리고 클릭하면 그 영역의 윈도우가 보입니다. 0은 레이아웃 전체를 엽니다.",
  "more.dockB": "앱을 오른쪽 클릭해 영역에 추가하거나, 다른 영역으로 보내거나, 영역에서 제거하세요.",
+ "more.dockClosed": "영역의 화살표 버튼은 닫힌 앱을 가려 Dock을 짧게 유지합니다. 한 번 더 클릭하면 다시 보입니다.",
  "more.dockC": "왼쪽 끝의 PaneFlip 버튼은 설정을 엽니다. 오른쪽 클릭하면 장면, 레이아웃 편집, 종료가 나옵니다. 오른쪽 끝에는 시스템 설정 버튼이 있습니다.",
  "more.dockD": "원래 쓰던 Dock은 바뀌지 않습니다. PaneFlip을 종료하면 돌아옵니다.",
  "more.edgesH": "데스크탑의 영역 경계",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip 앱 아이콘",
  "hero.intro": "Mac 화면을 영역으로 나누세요. 앱을 넣고 각 영역의 윈도우를 Mission Control에서 보세요.",
  "copy": "명령 복사",
- "hero.needs": "무료 오픈 소스(MIT). Apple Silicon Mac과 시스템 무결성 보호를 끈 macOS 27이 필요합니다.",
+ "hero.needs": "무료 오픈 소스(MIT). Apple Silicon Mac과 시스템 무결성 보호를 끈 macOS 26(26.0~26.7.5) 또는 macOS 27(27.0~27.3.1)이 필요합니다. M6 칩은 아직 지원되지 않습니다.",
  "snap.demo": "Control 키와 Option 키를 누른 채 윈도우를 영역으로 드래그합니다",
  "focus.demo": "키로 포커스가 영역에서 영역으로 옮겨지고, 윈도우가 확대되었다가 돌아갑니다",
  "beyond.demo": "전체 레이아웃이 화면 오른쪽 가장자리 너머의 화면으로 슬라이드합니다",
@@ -407,5 +408,9 @@
  "app.Focused zone in the Dock": "Dock에서 포커스된 영역",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock에서 포커스된 영역 위의 띠를 앱 색상으로 표시합니다. 화면에 보이는 영역은 띠를 유지합니다.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "레이아웃을 마우스 오른쪽 버튼으로 클릭하면 해당 영역의 앱을 보고, 순서를 바꾸고, 다른 영역으로 옮기거나 제거할 수 있습니다. 사용 중인 레이아웃에서는 사용할 수 없습니다. 해당 앱은 Dock과 그리드 보기에서 변경합니다.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "이 레이아웃의 영역에 배치된 앱이 표시되는 순서로 나열됩니다. 핸들을 끌어 순서를 바꾸거나 다른 영역으로 옮기세요."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "이 레이아웃의 영역에 배치된 앱이 표시되는 순서로 나열됩니다. 핸들을 끌어 순서를 바꾸거나 다른 영역으로 옮기세요.",
+ "app.Show the closed apps in this zone": "이 영역에서 닫힌 앱 보기",
+ "app.Hide the closed apps in this zone": "이 영역에서 닫힌 앱 가리기",
+ "app.At startup, hide closed apps": "시작 시 닫힌 앱 가리기",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock에 있는 각 영역의 버튼으로 계속 보거나 가릴 수 있습니다. Dock에 모두 표시할 공간이 없으면 이 설정이 꺼져 있어도 가려집니다."
 }
