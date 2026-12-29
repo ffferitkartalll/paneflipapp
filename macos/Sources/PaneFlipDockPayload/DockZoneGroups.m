@@ -743,9 +743,12 @@ static void (*oldAddDot)(id, SEL);
 static void (*oldDotHidden)(id, SEL, BOOL);
 static const char dotHeld;
 static void dotHidden(id self, SEL _cmd, BOOL hidden) { oldDotHidden(self, _cmd, hidden || objc_getAssociatedObject(self, &dotHeld)); }
-static void hideDot(id tile) {
+static CALayer *dotOf(id tile) {
     Ivar ivar = class_getInstanceVariable(object_getClass(tile), "_indicatorLayer");
-    CALayer *dot = ivar ? object_getIvar(tile, ivar) : nil;
+    return ivar ? object_getIvar(tile, ivar) : nil;
+}
+static void hideDot(id tile) {
+    CALayer *dot = dotOf(tile);
     if (!dot) return;
     objc_setAssociatedObject(dot, &dotHeld, hideFinderDot ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     dot.hidden = hideFinderDot;
@@ -823,24 +826,30 @@ static void tellActing(id tile, BOOL acting, pid_t pid) {
     uint64_t serial = 0;
     if (serialOfProcess(pid, &serial)) ((void (*)(id, SEL, uint64_t))objc_msgSend)(tile, act, serial);
 }
-/// The Dock keeps the running dots of its own bar only: a second bar's are set from what runs, at every arrangement (an app's start and end bring one).
-/// A tile has its dot while it acts as the app's process, which is told with the process's serial number.
+static const char toldKey; // on a tile, the process it was told to act as: an app that ends and starts again between two arrangements has another
+/// The Dock keeps the running dots of its own bar only, and there one for each app: those of the copies in it and of a second bar's tiles are set from what runs,
+/// at every arrangement (an app's start and end bring one). A tile has its dot while it acts as the app's process, which is told with the process's serial number.
 static void markRunning(id bar) {
-    if (bar == dockBar) return;
+    BOOL own = bar == dockBar;
     NSMutableDictionary<NSString *, NSNumber *> *running = [NSMutableDictionary dictionary];
     for (NSRunningApplication *app in NSWorkspace.sharedWorkspace.runningApplications)
         if (app.bundleIdentifier && app.activationPolicy == NSApplicationActivationPolicyRegular) running[app.bundleIdentifier] = @(app.processIdentifier);
     SEL act = sel_registerName("actAsProcess:"), stop = sel_registerName("stopActingAsProcess");
     BOOL changed = NO;
-    for (id tile in tilesOf(bar)) {
+    for (id tile in own ? stateOf(bar)->copies.allValues : tilesOf(bar)) {
         NSString *bundle = bundleOf(tile);
         if (!bundle || ![NSStringFromClass([tile class]) isEqualToString:@"DOCKFileTile"] || ![tile respondsToSelector:act] || ![tile respondsToSelector:stop]) continue;
         BOOL acting = ((BOOL (*)(id, SEL))objc_msgSend)(tile, sel_registerName("actingAsProcess"));
         if (running[bundle]) {
+            CALayer *dot = dotOf(tile);
+            NSNumber *told = objc_getAssociatedObject(tile, &toldKey);
+            if (acting && told && ![told isEqual:running[bundle]]) { tellActing(tile, NO, 0); acting = NO; }
             if (!acting) tellActing(tile, YES, running[bundle].intValue);
+            objc_setAssociatedObject(tile, &toldKey, running[bundle], OBJC_ASSOCIATION_RETAIN);
             // Also for a tile the Dock has made act as the process: it does not give that one its dot. A dot that is there stays.
             ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("addIndicator"));
-            changed = YES;
+            // The Dock's own bar is laid out again only for a new dot.
+            if (!own || dotOf(tile) != dot) changed = YES;
         } else if (acting) {
             ((void (*)(id, SEL))objc_msgSend)(tile, sel_registerName("removeIndicator"));
             tellActing(tile, NO, 0);
@@ -1517,8 +1526,11 @@ static BOOL keepZonedApps(NSSet<NSString *> *zoned) {
     }
     last = here;
     NSArray<NSString *> *listed = DockOwnKeptApps();
+    // A copy acts as its app's process too, but only the arrangement takes it away: made a process tile here, it would stay as a second icon.
+    NSArray *copies = stateOf(dockBar)->copies.allValues;
     BOOL changed = NO;
     for (id tile in [tilesOf(dockBar) copy]) {
+        if ([copies indexOfObjectIdenticalTo:tile] != NSNotFound) continue;
         NSString *bundle = bundleOf(tile);
         // An app of a zone is always seen to, wherever it is zoned; the others only as they join or leave a zone, so the user's own Keep and Remove stand.
         if (!bundle || (moved && ![moved containsObject:bundle] && ![zoned containsObject:bundle])) continue;
