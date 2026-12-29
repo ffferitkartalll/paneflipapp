@@ -79,6 +79,7 @@
  "more.dockH": "V Docku",
  "more.dockA": "Ukážte na číslo zóny a kliknutím zobrazíte jej okná; 0 otvorí celé rozloženie.",
  "more.dockB": "Kliknutím pravým tlačidlom na aplikáciu ju pridáte do zóny, odošlete do inej alebo odstránite z jej zóny.",
+ "more.dockClosed": "Tlačidlo so šípkou v zóne skryje jej zatvorené aplikácie, takže Dock zostane krátky; ďalším kliknutím ich znova zobrazíte.",
  "more.dockC": "Tlačidlo PaneFlip na ľavom konci otvorí Nastavenia; po kliknutí pravým tlačidlom ponúkne scény, Upraviť Rozloženie a Ukončiť. Nastavenia systému majú tlačidlo na pravom konci.",
  "more.dockD": "Váš vlastný Dock sa nemení: vráti sa, keď PaneFlip ukončíte.",
  "more.edgesH": "Okraje zón na ploche",
@@ -162,7 +163,7 @@
  "hero.icon": "Ikona aplikácie PaneFlip",
  "hero.intro": "Rozdeľte obrazovky svojho Macu do zón. Vložte do nich aplikácie a pozrite si okná každej zóny v Mission Control.",
  "copy": "Kopírovať príkaz",
- "hero.needs": "Zadarmo a s otvoreným kódom (MIT). Vyžaduje macOS 27 na Macu s čipom Apple, s vypnutou ochranou integrity systému.",
+ "hero.needs": "Zadarmo a s otvoreným kódom (MIT). Vyžaduje macOS 26 (26.0 až 26.7.5) alebo macOS 27 (27.0 až 27.3.1) na Macu s čipom Apple, s vypnutou ochranou integrity systému. Čipy M6 zatiaľ nie sú podporované.",
  "snap.demo": "Okno sa ťahá do zóny s podržanými klávesmi Control a Option",
  "focus.demo": "Fokus prechádza klávesmi zo zóny do zóny, potom sa okno zväčší a vráti sa",
  "beyond.demo": "Celé rozloženie sa posunie na obrazovky za pravým okrajom obrazovky",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Zóna so zameraním v Docku",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Pás nad zónou so zameraním v Docku, vo farbe aplikácie. Viditeľné zóny si zachovávajú svoj pás.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Kliknite pravým tlačidlom na rozloženie, aby ste videli aplikácie v jeho zónach, zmenili ich poradie, presunuli ich do inej zóny alebo ich odstránili. Neplatí pre rozloženie, ktoré sa používa: jeho aplikácie sa menia v Docku a v zobrazení mriežky.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplikácie umiestnené v zónach tohto rozloženia v poradí, v akom sa zobrazujú. Potiahnutím aplikácie za úchyt zmeníte poradie alebo ju presuňte do inej zóny."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplikácie umiestnené v zónach tohto rozloženia v poradí, v akom sa zobrazujú. Potiahnutím aplikácie za úchyt zmeníte poradie alebo ju presuňte do inej zóny.",
+ "app.Show the closed apps in this zone": "Zobraziť zatvorené aplikácie v tejto zóne",
+ "app.Hide the closed apps in this zone": "Skryť zatvorené aplikácie v tejto zóne",
+ "app.At startup, hide closed apps": "Pri spustení skryť zatvorené aplikácie",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Tlačidlo každej zóny v Docku ich naďalej zobrazuje a skrýva. Ak v Docku nie je miesto pre všetky, skryjú sa, aj keď je táto voľba vypnutá."
 }

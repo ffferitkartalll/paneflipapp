@@ -79,6 +79,7 @@
  "more.dockH": "Dock‌లో",
  "more.dockA": "జోన్ సంఖ్యపై పాయింటర్ ఉంచి దాని విండోల కోసం క్లిక్ చేయండి; 0 మొత్తం లేఅవుట్‌ను తెరుస్తుంది.",
  "more.dockB": "ఒక యాప్‌ను కుడి-క్లిక్ చేసి జోన్‌కు జోడించండి, మరో జోన్‌కు పంపండి లేదా దాని జోన్ నుండి తీసివేయండి.",
+ "more.dockClosed": "జోన్‌లోని బాణం బటన్ దాని మూసివేసిన యాప్‌లను దాచి Dockను చిన్నగా ఉంచుతుంది; మరో క్లిక్ వాటిని మళ్లీ చూపిస్తుంది.",
  "more.dockC": "ఎడమ చివర ఉన్న PaneFlip బటన్ సెట్టింగ్‌లను తెరుస్తుంది; దృశ్యాలు, లేఅవుట్‌ను సవరించు, నిష్క్రమించు కోసం దాన్ని కుడి-క్లిక్ చేయండి. సిస్టమ్ సెట్టింగ్‌లకు కుడి చివర ఒక బటన్ ఉంది.",
  "more.dockD": "మీ సొంత Dock మారదు: PaneFlip నుండి నిష్క్రమించినప్పుడు అది తిరిగి వస్తుంది.",
  "more.edgesH": "డెస్క్‌టాప్‌పై జోన్ అంచులు",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip యాప్ ఐకాన్",
  "hero.intro": "మీ Mac స్క్రీన్‌లను జోన్‌లుగా విభజించండి. వాటిలో యాప్‌లను ఉంచి, ప్రతి జోన్ విండోలను Mission Control‌లో చూడండి.",
  "copy": "కమాండ్‌ను కాపీ చేయండి",
- "hero.needs": "ఉచితం, ఓపెన్ సోర్స్ (MIT). సిస్టమ్ ఇంటిగ్రిటీ ప్రొటెక్షన్ ఆఫ్ చేసిన macOS 27, Apple చిప్ ఉన్న Mac అవసరం.",
+ "hero.needs": "ఉచితం, ఓపెన్ సోర్స్ (MIT). సిస్టమ్ ఇంటిగ్రిటీ ప్రొటెక్షన్ ఆఫ్ చేసిన macOS 26 (26.0 నుండి 26.7.5) లేదా macOS 27 (27.0 నుండి 27.3.1), Apple చిప్ ఉన్న Mac అవసరం. M6 చిప్‌లకు ఇంకా మద్దతు లేదు.",
  "snap.demo": "Control, Option కీలు నొక్కి ఉంచి ఒక విండోను జోన్‌లోకి లాగుతున్నారు",
  "focus.demo": "ఫోకస్ కీలతో జోన్ నుండి జోన్‌కు కదులుతుంది, ఆపై ఒక విండో పెద్దదై తిరిగి వస్తుంది",
  "beyond.demo": "మొత్తం లేఅవుట్ స్క్రీన్ కుడి అంచు వెలుపలి స్క్రీన్‌లకు జారుతుంది",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Dock లో ఫోకస్‌లో ఉన్న జోన్",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock లో ఫోకస్‌లో ఉన్న జోన్ పైన ఉన్న బ్యాండ్, యాప్ రంగులో. కనిపించే జోన్‌లు తమ బ్యాండ్‌ను ఉంచుకుంటాయి.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "లేఅవుట్‌పై రైట్-క్లిక్ చేసి దాని జోన్‌లలోని యాప్‌లను చూడండి, క్రమాన్ని మార్చండి, మరొక జోన్‌కు తరలించండి లేదా తొలగించండి. వాడుకలో ఉన్న లేఅవుట్‌కు కాదు: దాని యాప్‌లను Dock లో, గ్రిడ్ వ్యూలో మార్చవచ్చు.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "ఈ లేఅవుట్ జోన్లలో ఉంచిన యాప్‌లు, చూపించే క్రమంలో. క్రమాన్ని మార్చడానికి యాప్‌ను హ్యాండిల్‌తో లాగండి, లేదా మరో జోన్‌కు తరలించండి."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "ఈ లేఅవుట్ జోన్లలో ఉంచిన యాప్‌లు, చూపించే క్రమంలో. క్రమాన్ని మార్చడానికి యాప్‌ను హ్యాండిల్‌తో లాగండి, లేదా మరో జోన్‌కు తరలించండి.",
+ "app.Show the closed apps in this zone": "ఈ జోన్‌లో మూసివేసిన యాప్‌లను చూపు",
+ "app.Hide the closed apps in this zone": "ఈ జోన్‌లో మూసివేసిన యాప్‌లను దాచు",
+ "app.At startup, hide closed apps": "ప్రారంభంలో మూసివేసిన యాప్‌లను దాచు",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock లో ప్రతి జోన్ బటన్ ఇప్పటికీ వాటిని చూపుతుంది, దాచుతుంది. Dock లో అన్నింటికీ స్థలం లేకపోతే, ఇది ఆఫ్‌లో ఉన్నా అవి దాచబడతాయి."
 }

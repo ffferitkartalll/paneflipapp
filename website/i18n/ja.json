@@ -79,6 +79,7 @@
  "more.dockH": "Dockの中で",
  "more.dockA": "ゾーンの番号にポインタを合わせてクリックすると、そのゾーンのウインドウが見られます。0はレイアウト全体を開きます。",
  "more.dockB": "アプリを右クリックして、ゾーンに追加、別のゾーンへ送る、ゾーンから削除ができます。",
+ "more.dockClosed": "ゾーンの矢印ボタンで閉じているアプリを隠して、Dockを短く保てます。もう一度クリックすると再び表示されます。",
  "more.dockC": "左端のPaneFlipボタンで「設定」が開きます。右クリックすると、シーン、「レイアウトを編集」、「終了」があります。右端には「システム設定」のボタンがあります。",
  "more.dockD": "自分のDockは変更されません。PaneFlipを終了すると元に戻ります。",
  "more.edgesH": "デスクトップ上のゾーンの境界",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip のアプリアイコン",
  "hero.intro": "Macの画面をゾーンに分割。アプリを入れて、各ゾーンのウインドウをMission Controlで見られます。",
  "copy": "コマンドをコピー",
- "hero.needs": "無料でオープンソース（MIT）。システム整合性保護をオフにした macOS 27 と、Appleシリコン搭載Macが必要です。",
+ "hero.needs": "無料でオープンソース（MIT）。システム整合性保護をオフにした macOS 26（26.0〜26.7.5）または macOS 27（27.0〜27.3.1）と、Appleシリコン搭載Macが必要です。M6チップにはまだ対応していません。",
  "snap.demo": "ControlキーとOptionキーを押したまま、ウインドウをゾーンにドラッグしています",
  "focus.demo": "キーでフォーカスがゾーンからゾーンへ移り、ウインドウが拡大されて元に戻ります",
  "beyond.demo": "レイアウト全体が、画面の右端の先にある画面へスライドします",
@@ -411,5 +412,9 @@
  "app.Focused zone in the Dock": "Dockのフォーカス中のゾーン",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dockのフォーカス中のゾーンの上に重なる帯を、Appの色で表示します。表示中のゾーンには帯が残ります。",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "レイアウトを右クリックすると、そのゾーンにあるAppの確認、順番の変更、別のゾーンへの移動、取り除きができます。使用中のレイアウトでは使えません。そのAppはDockとグリッド表示で変更します。",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "このレイアウトのゾーンに置かれたアプリを、表示される順に並べています。ハンドルをドラッグして順番を変えるか、別のゾーンへ移動できます。"
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "このレイアウトのゾーンに置かれたアプリを、表示される順に並べています。ハンドルをドラッグして順番を変えるか、別のゾーンへ移動できます。",
+ "app.Show the closed apps in this zone": "このゾーンの閉じているアプリを表示",
+ "app.Hide the closed apps in this zone": "このゾーンの閉じているアプリを非表示",
+ "app.At startup, hide closed apps": "起動時に、閉じているアプリを非表示",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dockの各ゾーンのボタンで、いつでも表示/非表示を切り替えられます。Dockにすべてが収まらない場合は、オフでも非表示になります。"
 }

@@ -171,8 +171,8 @@ const demos = {
 
   grid(sc, root) {
     const piles = [pile(sc, Z0, ['w1 p1', 'w7 p3'], true), pile(sc, Z1, ['w2 p2', 'w3 p1', 'w4 p3']), pile(sc, Z2, ['w5 p3', 'w6 p1'])];
-    // The search bar takes its room above the zones, which make place for it.
-    const rooms = [Z0, Z1, Z2].map((r) => [r[0], 10 + r[1] * 0.9, r[2], r[3] * 0.9]);
+    // The search bar takes its room under the zones, just above the Dock; they make place for it.
+    const rooms = [Z0, Z1, Z2].map((r) => [r[0], r[1] * 0.9, r[2], r[3] * 0.9]);
     const bar = h('<div class="find"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="10" cy="10" r="6.5"/><path d="M15 15l6 6"/></svg><span></span><em>3 zones · 7 windows</em></div>');
     sc.append(bar);
     const d = dock(root, [['w1', 'w7'], ['w2', 'w3', 'w4'], ['w5', 'w6']], []);

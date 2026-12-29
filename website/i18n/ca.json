@@ -79,6 +79,7 @@
  "more.dockH": "Al Dock",
  "more.dockA": "Apunta al número d'una zona i fes-hi clic per veure'n les finestres; el 0 obre tota la disposició.",
  "more.dockB": "Fes clic dret en una app per afegir-la a una zona, enviar-la a una altra o treure-la de la seva zona.",
+ "more.dockClosed": "El botó de fletxa d'una zona n'amaga les aplicacions tancades perquè el Dock sigui curt; un altre clic les torna a mostrar.",
  "more.dockC": "El botó de PaneFlip de l'extrem esquerre obre Configuració; fes-hi clic dret per veure les escenes, Edita La Disposició i Surt. Configuració del Sistema té un botó a l'extrem dret.",
  "more.dockD": "El teu propi Dock no es canvia: torna quan surts de PaneFlip.",
  "more.edgesH": "Les vores de les zones a l'escriptori",
@@ -162,7 +163,7 @@
  "hero.icon": "Icona de l'app PaneFlip",
  "hero.intro": "Divideix les pantalles del Mac en zones. Deixa-hi apps i mira les finestres de cada zona a Mission Control.",
  "copy": "Copia l'ordre",
- "hero.needs": "Gratuït i de codi obert (MIT). Requereix macOS 27 en un Mac amb xip d'Apple, amb la Protecció de la integritat del sistema desactivada.",
+ "hero.needs": "Gratuït i de codi obert (MIT). Requereix macOS 26 (de 26.0 a 26.7.5) o macOS 27 (de 27.0 a 27.3.1) en un Mac amb xip d'Apple, amb la Protecció de la integritat del sistema desactivada. Els xips M6 encara no són compatibles.",
  "snap.demo": "Una finestra s'arrossega a una zona mentre es mantenen les tecles Control i Opció",
  "focus.demo": "El focus passa de zona en zona amb les tecles, després una finestra s'amplia i torna",
  "beyond.demo": "Tota la disposició llisca cap a les pantalles més enllà de la vora dreta de la pantalla",
@@ -407,5 +408,9 @@
  "app.Focused zone in the Dock": "Zona amb el focus al Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "La banda sobre la zona amb el focus al Dock, en el color de l'app. Les zones visibles conserven la seva banda.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Feu clic amb el botó dret en una disposició per veure les aplicacions de les seves zones, canviar-ne l'ordre, moure-les a una altra zona o treure-les. No és per a la disposició en ús: les seves aplicacions es canvien al Dock i a la vista de graella.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Les aplicacions col·locades a les zones d'aquesta disposició, en l'ordre en què es mostren. Arrossega una aplicació per la nansa per canviar l'ordre, o mou-la a una altra zona."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Les aplicacions col·locades a les zones d'aquesta disposició, en l'ordre en què es mostren. Arrossega una aplicació per la nansa per canviar l'ordre, o mou-la a una altra zona.",
+ "app.Show the closed apps in this zone": "Mostra les aplicacions tancades d’aquesta zona",
+ "app.Hide the closed apps in this zone": "Amaga les aplicacions tancades d’aquesta zona",
+ "app.At startup, hide closed apps": "En iniciar, amaga les aplicacions tancades",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "El botó de cada zona al Dock continua mostrant-les i amagant-les. Si al Dock no hi caben totes, s’amaguen encara que això estigui desactivat."
 }

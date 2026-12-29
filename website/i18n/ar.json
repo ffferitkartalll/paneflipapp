@@ -79,6 +79,7 @@
  "more.dockH": "في Dock",
  "more.dockA": "أشر إلى رقم منطقة وانقره لرؤية نوافذها؛ ويفتح الرقم 0 التخطيط كله.",
  "more.dockB": "انقر تطبيقًا بالزر الأيمن لإضافته إلى منطقة أو إرساله إلى أخرى أو إزالته من منطقته.",
+ "more.dockClosed": "يُخفي زر السهم في المنطقة تطبيقاتها المغلقة فيبقى Dock قصيرًا، وتُظهرها نقرة أخرى.",
  "more.dockC": "يفتح زر PaneFlip في الطرف الأيسر الإعدادات؛ وانقره بالزر الأيمن للمشاهد و«تحرير التخطيط» و«إنهاء». ولإعدادات النظام زر في الطرف الأيمن.",
  "more.dockD": "لا يتغير Dock الخاص بك: يعود عند إنهاء PaneFlip.",
  "more.edgesH": "حواف المناطق على سطح المكتب",
@@ -162,7 +163,7 @@
  "hero.icon": "أيقونة تطبيق PaneFlip",
  "hero.intro": "قسّم شاشات Mac إلى مناطق. ضع التطبيقات فيها وشاهد نوافذ كل منطقة في Mission Control.",
  "copy": "انسخ الأمر",
- "hero.needs": "مجاني ومفتوح المصدر (MIT). يتطلب macOS 27 على جهاز Mac بشريحة Apple، مع إيقاف حماية سلامة النظام.",
+ "hero.needs": "مجاني ومفتوح المصدر (MIT). يتطلب macOS 26 (من 26.0 إلى 26.7.5) أو macOS 27 (من 27.0 إلى 27.3.1) على جهاز Mac بشريحة Apple، مع إيقاف حماية سلامة النظام. شرائح M6 غير مدعومة بعد.",
  "snap.demo": "تُسحب نافذة إلى منطقة مع الضغط على مفتاحي Control وOption",
  "focus.demo": "ينتقل التركيز بالمفاتيح من منطقة إلى أخرى، ثم تُكبَّر نافذة وتعود",
  "beyond.demo": "ينزلق التخطيط كله إلى الشاشات الواقعة بعد الحافة اليمنى للشاشة",
@@ -406,5 +407,9 @@
  "app.Focused zone in the Dock": "المنطقة المركّز عليها في Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "الشريط فوق المنطقة المركّز عليها في Dock، بلون التطبيق. تحتفظ المناطق الظاهرة بشريطها.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "انقر بزر الماوس الأيمن على تخطيط لرؤية التطبيقات في مناطقه، أو تغيير ترتيبها، أو نقلها إلى منطقة أخرى، أو إخراجها. هذا لا ينطبق على التخطيط قيد الاستخدام: تُغيَّر تطبيقاته من Dock وعرض الشبكة.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "التطبيقات الموضوعة في مناطق هذا التخطيط، بالترتيب الذي يعرضه التطبيق. اسحب تطبيقًا من مقبضه لتغيير الترتيب، أو انقله إلى منطقة أخرى."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "التطبيقات الموضوعة في مناطق هذا التخطيط، بالترتيب الذي يعرضه التطبيق. اسحب تطبيقًا من مقبضه لتغيير الترتيب، أو انقله إلى منطقة أخرى.",
+ "app.Show the closed apps in this zone": "إظهار التطبيقات المغلقة في هذه المنطقة",
+ "app.Hide the closed apps in this zone": "إخفاء التطبيقات المغلقة في هذه المنطقة",
+ "app.At startup, hide closed apps": "عند بدء التشغيل، إخفاء التطبيقات المغلقة",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "يظل زر كل منطقة في Dock يُظهرها ويخفيها. إذا لم يتسع Dock لها جميعًا، فسيتم إخفاؤها حتى عند إيقاف هذا الإعداد."
 }

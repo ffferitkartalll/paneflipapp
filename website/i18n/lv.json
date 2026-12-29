@@ -79,6 +79,7 @@
  "more.dockH": "Dock joslā",
  "more.dockA": "Norādiet uz zonas numuru un noklikšķiniet uz tā, lai redzētu zonas logus; 0 atver visu izkārtojumu.",
  "more.dockB": "Ar labo pogu noklikšķiniet uz lietotnes, lai to pievienotu zonai, nosūtītu uz citu vai noņemtu no tās zonas.",
+ "more.dockClosed": "Zonas bultiņas poga paslēpj tās aizvērtās lietotnes, tāpēc Dock paliek īss; vēl viens klikšķis tās atkal parāda.",
  "more.dockC": "PaneFlip poga kreisajā galā atver Iestatījumus; ar labo klikšķi uz tās redzamas ainas, Rediģēt Izkārtojumu un Iziet. Sistēmas iestatījumiem ir poga labajā galā.",
  "more.dockD": "Jūsu pašu Dock netiek mainīts: tas atgriežas, kad izejat no PaneFlip.",
  "more.edgesH": "Zonu malas darbvirsmā",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip lietotnes ikona",
  "hero.intro": "Sadaliet sava Mac ekrānus zonās. Ievietojiet tajās lietotnes un skatiet katras zonas logus Mission Control.",
  "copy": "Kopēt komandu",
- "hero.needs": "Bezmaksas un atvērtā koda (MIT). Nepieciešams Mac ar Apple čipu un macOS 27 ar izslēgtu sistēmas integritātes aizsardzību.",
+ "hero.needs": "Bezmaksas un atvērtā koda (MIT). Nepieciešams Mac ar Apple čipu un macOS 26 (no 26.0 līdz 26.7.5) vai macOS 27 (no 27.0 līdz 27.3.1) ar izslēgtu sistēmas integritātes aizsardzību. M6 čipi vēl netiek atbalstīti.",
  "snap.demo": "Logs tiek vilkts zonā, turot taustiņus Control un Option",
  "focus.demo": "Fokuss ar taustiņiem pāriet no zonas uz zonu, tad logs tiek palielināts un atgriežas",
  "beyond.demo": "Viss izkārtojums pārslīd uz ekrāniem aiz ekrāna labās malas",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Fokusētā zona Dockā",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Josla virs fokusētās zonas Dockā, lietotnes krāsā. Redzamās zonas saglabā savu joslu.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Ar peles labo pogu noklikšķiniet uz izkārtojuma, lai redzētu tā zonu lietotnes, mainītu to secību, pārvietotu uz citu zonu vai noņemtu. Tas neattiecas uz izmantoto izkārtojumu: tā lietotnes maina Dockā un režģa skatā.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Šī izkārtojuma zonās novietotās lietotnes tādā secībā, kādā tās tiek rādītas. Velciet lietotni aiz roktura, lai mainītu secību, vai pārvietojiet to uz citu zonu."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Šī izkārtojuma zonās novietotās lietotnes tādā secībā, kādā tās tiek rādītas. Velciet lietotni aiz roktura, lai mainītu secību, vai pārvietojiet to uz citu zonu.",
+ "app.Show the closed apps in this zone": "Rādīt šīs zonas aizvērtās lietotnes",
+ "app.Hide the closed apps in this zone": "Paslēpt šīs zonas aizvērtās lietotnes",
+ "app.At startup, hide closed apps": "Startējot paslēpt aizvērtās lietotnes",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Katras zonas poga Dockā joprojām tās rāda un paslēpj. Ja Dockā visām nepietiek vietas, tās tiek paslēptas arī tad, ja šī opcija ir izslēgta."
 }

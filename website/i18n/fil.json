@@ -79,6 +79,7 @@
  "more.dockH": "Sa Dock",
  "more.dockA": "Ituro ang numero ng isang zone at i-click ito para sa mga window ng zone na iyon; binubuksan ng 0 ang buong layout.",
  "more.dockB": "I-right-click ang isang app para idagdag ito sa zone, ipadala sa iba o alisin sa zone nito.",
+ "more.dockClosed": "Itinatago ng arrow button sa isang zone ang mga saradong app nito para manatiling maikli ang Dock; ipinapakita ulit ang mga ito ng isa pang click.",
  "more.dockC": "Binubuksan ng PaneFlip button sa kaliwang dulo ang Mga setting; i-right-click ito para sa mga eksena, I-edit Ang Layout at Umalis. May button ang System Settings sa kanang dulo.",
  "more.dockD": "Hindi binabago ang sarili mong Dock: bumabalik ito kapag umalis ka sa PaneFlip.",
  "more.edgesH": "Mga gilid ng zone sa desktop",
@@ -162,7 +163,7 @@
  "hero.icon": "Icon ng app na PaneFlip",
  "hero.intro": "Hatiin ang mga screen ng iyong Mac sa mga zone. Ilagay doon ang mga app at tingnan ang mga window ng bawat zone sa Mission Control.",
  "copy": "Kopyahin ang command",
- "hero.needs": "Libre at open source (MIT). Kailangan ng macOS 27 sa Mac na may Apple silicon, na naka-off ang System Integrity Protection.",
+ "hero.needs": "Libre at open source (MIT). Kailangan ng macOS 26 (26.0 hanggang 26.7.5) o macOS 27 (27.0 hanggang 27.3.1) sa Mac na may Apple silicon, na naka-off ang System Integrity Protection. Hindi pa suportado ang mga M6 chip.",
  "snap.demo": "Dina-drag ang isang window papunta sa zone habang hawak ang mga key na Control at Option",
  "focus.demo": "Lumilipat ang focus mula zone papuntang zone gamit ang mga key, saka lumalaki ang isang window at bumabalik",
  "beyond.demo": "Ang buong layout ay dumudulas patungo sa mga screen lampas sa kanang gilid ng screen",
@@ -396,5 +397,9 @@
  "app.Focused zone in the Dock": "Zone na naka-focus sa Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Ang banda sa itaas ng zone na naka-focus sa Dock, sa kulay ng app. Pinapanatili ng mga nakikitang zone ang kanilang banda.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Mag-right-click sa isang layout para makita ang mga app sa mga zone nito, baguhin ang pagkakasunod-sunod, ilipat sa ibang zone o alisin. Hindi para sa layout na ginagamit: ang mga app nito ay binabago sa Dock at sa grid view.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Ang mga app na nakalagay sa mga zone ng layout na ito, ayon sa pagkakasunod na ipinapakita. I-drag ang app sa hawakan nito para baguhin ang pagkakasunod, o ilipat ito sa ibang zone."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Ang mga app na nakalagay sa mga zone ng layout na ito, ayon sa pagkakasunod na ipinapakita. I-drag ang app sa hawakan nito para baguhin ang pagkakasunod, o ilipat ito sa ibang zone.",
+ "app.Show the closed apps in this zone": "Ipakita ang mga saradong app sa zone na ito",
+ "app.Hide the closed apps in this zone": "Itago ang mga saradong app sa zone na ito",
+ "app.At startup, hide closed apps": "Sa pagsisimula, itago ang mga saradong app",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Ipinapakita at itinatago pa rin ang mga ito ng button ng bawat zone sa Dock. Kung hindi kasya ang lahat sa Dock, nakatago ang mga ito kahit naka-off ito."
 }

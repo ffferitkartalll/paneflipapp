@@ -79,6 +79,7 @@
  "more.dockH": "W Docku",
  "more.dockA": "Wskaż numer strefy i kliknij go, aby zobaczyć jej okna; 0 otwiera cały układ.",
  "more.dockB": "Kliknij aplikację prawym przyciskiem, aby dodać ją do strefy, wysłać do innej albo usunąć z jej strefy.",
+ "more.dockClosed": "Przycisk ze strzałką w strefie ukrywa jej zamknięte aplikacje, dzięki czemu Dock pozostaje krótki; kolejne kliknięcie znów je pokazuje.",
  "more.dockC": "Przycisk PaneFlip na lewym końcu otwiera Ustawienia; kliknij go prawym przyciskiem, aby zobaczyć sceny, Edytuj Układ i Zakończ. Ustawienia systemowe mają przycisk na prawym końcu.",
  "more.dockD": "Twój własny Dock się nie zmienia: wraca, gdy zakończysz PaneFlip.",
  "more.edgesH": "Krawędzie stref na biurku",
@@ -162,7 +163,7 @@
  "hero.icon": "Ikona aplikacji PaneFlip",
  "hero.intro": "Podziel ekrany swojego Maca na strefy. Upuść w nich aplikacje i zobacz okna każdej strefy w Mission Control.",
  "copy": "Skopiuj polecenie",
- "hero.needs": "Bezpłatny i z otwartym kodem (MIT). Wymaga macOS 27 na Macu z układem Apple, z wyłączoną ochroną integralności systemu.",
+ "hero.needs": "Bezpłatny i z otwartym kodem (MIT). Wymaga macOS 26 (od 26.0 do 26.7.5) lub macOS 27 (od 27.0 do 27.3.1) na Macu z układem Apple, z wyłączoną ochroną integralności systemu. Układy M6 nie są jeszcze obsługiwane.",
  "snap.demo": "Okno jest przeciągane do strefy przy wciśniętych klawiszach Control i Option",
  "focus.demo": "Fokus przechodzi klawiszami ze strefy do strefy, potem okno się powiększa i wraca",
  "beyond.demo": "Cały układ przesuwa się do ekranów poza prawą krawędzią ekranu",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Strefa z fokusem w Docku",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Pasek nad strefą z fokusem w Docku, w kolorze aplikacji. Widoczne strefy zachowują swój pasek.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Kliknij układ prawym przyciskiem myszy, aby zobaczyć aplikacje w jego strefach, zmienić ich kolejność, przenieść je do innej strefy lub usunąć. Nie dotyczy układu, który jest w użyciu: jego aplikacje zmienia się w Docku i w widoku siatki.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplikacje umieszczone w strefach tego układu, w kolejności, w jakiej są pokazywane. Przeciągnij aplikację za uchwyt, aby zmienić kolejność, lub przenieś ją do innej strefy."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Aplikacje umieszczone w strefach tego układu, w kolejności, w jakiej są pokazywane. Przeciągnij aplikację za uchwyt, aby zmienić kolejność, lub przenieś ją do innej strefy.",
+ "app.Show the closed apps in this zone": "Pokaż zamknięte aplikacje w tej strefie",
+ "app.Hide the closed apps in this zone": "Ukryj zamknięte aplikacje w tej strefie",
+ "app.At startup, hide closed apps": "Przy uruchamianiu ukryj zamknięte aplikacje",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Przycisk każdej strefy w Docku nadal je pokazuje i ukrywa. Jeśli w Docku nie ma miejsca na wszystkie, są ukrywane nawet wtedy, gdy ta opcja jest wyłączona."
 }

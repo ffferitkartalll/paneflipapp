@@ -79,6 +79,7 @@
  "more.dockH": "In het Dock",
  "more.dockA": "Wijs het nummer van een zone aan en klik erop voor de vensters van die zone; de 0 opent de hele indeling.",
  "more.dockB": "Klik met de rechtermuisknop op een app om die aan een zone toe te voegen, naar een andere te sturen of uit de zone te verwijderen.",
+ "more.dockClosed": "De pijlknop in een zone verbergt de gesloten apps van die zone, zodat het Dock kort blijft; nog een klik toont ze weer.",
  "more.dockC": "De PaneFlip-knop aan het linkeruiteinde opent Instellingen; klik er met de rechtermuisknop op voor de scènes, Indeling Bewerken en Stop. Systeeminstellingen heeft een knop aan het rechteruiteinde.",
  "more.dockD": "Je eigen Dock wordt niet gewijzigd: het komt terug wanneer je PaneFlip stopt.",
  "more.edgesH": "Zoneranden op het bureaublad",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip-appicoon",
  "hero.intro": "Verdeel de schermen van je Mac in zones. Zet er apps in en bekijk de vensters van elke zone in Mission Control.",
  "copy": "Kopieer het commando",
- "hero.needs": "Gratis en open source (MIT). Vereist macOS 27 op een Mac met Apple silicon, met System Integrity Protection uitgeschakeld.",
+ "hero.needs": "Gratis en open source (MIT). Vereist macOS 26 (26.0 tot en met 26.7.5) of macOS 27 (27.0 tot en met 27.3.1) op een Mac met Apple silicon, met System Integrity Protection uitgeschakeld. M6-chips worden nog niet ondersteund.",
  "snap.demo": "Een venster wordt in een zone gesleept terwijl Control en Option ingedrukt zijn",
  "focus.demo": "De focus springt met de toetsen van zone naar zone, daarna wordt een venster vergroot en gaat het terug",
  "beyond.demo": "De hele indeling schuift naar de schermen voorbij de rechterrand van het scherm",
@@ -397,5 +398,9 @@
  "app.Focused zone in the Dock": "Zone met focus in de Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "De band boven de zone met focus in de Dock, in de kleur van de app. Zichtbare zones behouden hun band.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Klik met de rechtermuisknop op een indeling om de apps in de zones te zien, de volgorde te wijzigen, ze naar een andere zone te verplaatsen of ze te verwijderen. Niet voor de indeling die in gebruik is: de apps ervan wijzig je in de Dock en de rasterweergave.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "De apps in de zones van deze indeling, in de volgorde waarin ze worden getoond. Sleep een app aan de greep om de volgorde te wijzigen, of verplaats hem naar een andere zone."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "De apps in de zones van deze indeling, in de volgorde waarin ze worden getoond. Sleep een app aan de greep om de volgorde te wijzigen, of verplaats hem naar een andere zone.",
+ "app.Show the closed apps in this zone": "Toon gesloten apps in deze zone",
+ "app.Hide the closed apps in this zone": "Verberg gesloten apps in deze zone",
+ "app.At startup, hide closed apps": "Verberg gesloten apps bij het starten",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "De knop van elke zone in de Dock toont en verbergt ze nog steeds. Als er in de Dock geen ruimte is voor allemaal, worden ze ook verborgen wanneer dit uitstaat."
 }

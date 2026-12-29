@@ -79,6 +79,7 @@
  "more.dockH": "در Dock",
  "more.dockA": "روی شمارهٔ ناحیه بروید و کلیک کنید تا پنجره‌هایش را ببینید؛ 0 کل چیدمان را باز می‌کند.",
  "more.dockB": "روی برنامه‌ای راست‌کلیک کنید تا آن را به ناحیه‌ای اضافه کنید، به ناحیهٔ دیگری بفرستید یا از ناحیه‌اش حذف کنید.",
+ "more.dockClosed": "دکمهٔ پیکان در هر ناحیه برنامه‌های بستهٔ آن را پنهان می‌کند تا Dock کوتاه بماند؛ کلیک دیگری دوباره نشانشان می‌دهد.",
  "more.dockC": "دکمهٔ PaneFlip در انتهای چپ تنظیمات را باز می‌کند؛ برای صحنه‌ها، «ویرایش چیدمان» و «خروج» روی آن راست‌کلیک کنید. تنظیمات سیستم در انتهای راست دکمه‌ای دارد.",
  "more.dockD": "Dock خودتان تغییر نمی‌کند: با خروج از PaneFlip برمی‌گردد.",
  "more.edgesH": "لبه‌های ناحیه روی میز کار",
@@ -162,7 +163,7 @@
  "hero.icon": "نماد برنامهٔ PaneFlip",
  "hero.intro": "صفحه‌های Mac خود را به ناحیه‌ها تقسیم کنید. برنامه‌ها را در آن‌ها بگذارید و پنجره‌های هر ناحیه را در Mission Control ببینید.",
  "copy": "کپی دستور",
- "hero.needs": "رایگان و متن‌باز (MIT). به Mac با تراشهٔ Apple و macOS 27 با محافظت یکپارچگی سیستم خاموش نیاز دارد.",
+ "hero.needs": "رایگان و متن‌باز (MIT). به Mac با تراشهٔ Apple و macOS 26 (از 26.0 تا 26.7.5) یا macOS 27 (از 27.0 تا 27.3.1) با محافظت یکپارچگی سیستم خاموش نیاز دارد. تراشه‌های M6 هنوز پشتیبانی نمی‌شوند.",
  "snap.demo": "پنجره‌ای با نگه داشتن کلیدهای Control و Option به درون ناحیه‌ای کشیده می‌شود",
  "focus.demo": "تمرکز با کلیدها از ناحیه‌ای به ناحیهٔ دیگر می‌رود، سپس پنجره‌ای بزرگ می‌شود و برمی‌گردد",
  "beyond.demo": "کل چیدمان به صفحه‌نمایش‌های فراتر از لبهٔ راست صفحه می‌لغزد",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "ناحیهٔ دارای تمرکز در Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "نوار بالای ناحیهٔ دارای تمرکز در Dock، به رنگ برنامه. ناحیه‌های نمایان نوار خود را نگه می‌دارند.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "روی یک چیدمان راست‌کلیک کنید تا برنامه‌های منطقه‌هایش را ببینید، ترتیب آن‌ها را عوض کنید، به منطقهٔ دیگری ببرید یا بردارید. برای چیدمانی که در حال استفاده است نه: برنامه‌هایش از Dock و نمای شبکه‌ای تغییر می‌کنند.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "برنامه‌های قرار گرفته در ناحیه‌های این چیدمان، به ترتیبی که نمایش داده می‌شوند. برای تغییر ترتیب، برنامه را از دستگیره بکشید یا به ناحیه‌ای دیگر ببرید."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "برنامه‌های قرار گرفته در ناحیه‌های این چیدمان، به ترتیبی که نمایش داده می‌شوند. برای تغییر ترتیب، برنامه را از دستگیره بکشید یا به ناحیه‌ای دیگر ببرید.",
+ "app.Show the closed apps in this zone": "نمایش برنامه‌های بستهٔ این ناحیه",
+ "app.Hide the closed apps in this zone": "پنهان کردن برنامه‌های بستهٔ این ناحیه",
+ "app.At startup, hide closed apps": "هنگام شروع، پنهان کردن برنامه‌های بسته",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "دکمهٔ هر ناحیه در Dock همچنان آن‌ها را نمایش می‌دهد و پنهان می‌کند. اگر Dock برای همهٔ آن‌ها جا نداشته باشد، حتی وقتی این گزینه خاموش است پنهان می‌شوند."
 }

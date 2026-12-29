@@ -62,6 +62,11 @@
 .dockbox .ic.gap { width: 0; }
 .dockbox .head:is(:hover, :focus-visible) b { transform: translateY(-1.4cqw); }
 .dockbox .head:is(:hover, :focus-visible) span { opacity: 1; }
+.dockbox .fold { position: relative; flex: none; width: 2.8cqw; height: 100%; display: grid; place-items: center; }
+.dockbox .fold::after { content: ""; position: absolute; inset: 20% 6%; border-radius: .7cqw; background: rgba(255, 255, 255, .16); opacity: 0; transition: opacity .22s; }
+.dockbox .fold:is(:hover, :focus-visible)::after { opacity: 1; }
+.dockbox .fold svg { width: 1.6cqw; }
+.dockbox .fold.shown svg { transform: scaleX(-1); }
 .dock.plain .tool, .dock.plain .head { display: none; }
 .dock.plain .dz::before { content: none; }
 .dock.plain { padding-inline: 1cqw; }
@@ -72,7 +77,7 @@
 .flyer span:not(:empty) { position: absolute; bottom: calc(100% + 5px); padding: 2px 8px; border-radius: 6px; background: rgba(12, 18, 16, .92); white-space: nowrap; font-size: 11px; }
 
 /* Mission Control's search, the notice, the launcher */
-.play-view .find { top: 5px; width: min(400px, 94%); height: 27px; padding: 0 10px; gap: 8px; border-radius: 9px; font-size: 12px; }
+.play-view .find { bottom: 5px; width: min(400px, 94%); height: 27px; padding: 0 10px; gap: 8px; border-radius: 9px; font-size: 12px; }
 .play-view .find svg { width: 13px; flex: none; }
 .play-view .find input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; background: none; user-select: text; -webkit-user-select: text; }
 .play-view .find em { white-space: nowrap; color: rgba(255, 255, 255, .6); }

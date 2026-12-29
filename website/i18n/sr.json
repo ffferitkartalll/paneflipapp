@@ -79,6 +79,7 @@
  "more.dockH": "У Dock-у",
  "more.dockA": "Покажите на број зоне и кликните га да видите њене прозоре; 0 отвара цео распоред.",
  "more.dockB": "Десним тастером кликните апликацију да је додате у зону, пошаљете у другу или уклоните из њене зоне.",
+ "more.dockClosed": "Дугме са стрелицом у зони сакрива њене затворене апликације, па Dock остаје кратак; још један клик их поново приказује.",
  "more.dockC": "Дугме PaneFlip на левом крају отвара Подешавања; десни клик на њега даје сцене, Уреди Распоред и Изађи. Системска подешавања имају дугме на десном крају.",
  "more.dockD": "Ваш сопствени Dock се не мења: враћа се када изађете из PaneFlip-а.",
  "more.edgesH": "Ивице зона на радној површини",
@@ -162,7 +163,7 @@
  "hero.icon": "Икона апликације PaneFlip",
  "hero.intro": "Поделите екране свог Мека на зоне. Убаците у њих апликације и погледајте прозоре сваке зоне у Mission Control-у.",
  "copy": "Копирај команду",
- "hero.needs": "Бесплатно и отвореног кода (MIT). Потребан је macOS 27 на Меку са Apple чипом, са искљученом заштитом интегритета система.",
+ "hero.needs": "Бесплатно и отвореног кода (MIT). Потребан је macOS 26 (од 26.0 до 26.7.5) или macOS 27 (од 27.0 до 27.3.1) на Меку са Apple чипом, са искљученом заштитом интегритета система. M6 чипови још нису подржани.",
  "snap.demo": "Прозор се превлачи у зону док су притиснути тастери Control и Option",
  "focus.demo": "Фокус тастерима прелази из зоне у зону, затим се прозор увећава и враћа",
  "beyond.demo": "Цео распоред клизи ка екранима иза десне ивице екрана",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Зона у фокусу у Dock-у",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Трака изнад зоне у фокусу у Dock-у, у боји апликације. Видљиве зоне задржавају своју траку.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Кликните десним тастером миша на распоред да видите апликације у његовим зонама, промените њихов редослед, преместите их у другу зону или их уклоните. Не важи за распоред који је у употреби: његове апликације се мењају у Dock-у и у приказу мреже.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Апликације постављене у зонама овог распореда, редоследом којим се приказују. Превуците апликацију за ручицу да промените редослед или је преместите у другу зону."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Апликације постављене у зонама овог распореда, редоследом којим се приказују. Превуците апликацију за ручицу да промените редослед или је преместите у другу зону.",
+ "app.Show the closed apps in this zone": "Прикажи затворене апликације у овој зони",
+ "app.Hide the closed apps in this zone": "Сакриј затворене апликације у овој зони",
+ "app.At startup, hide closed apps": "При покретању сакриј затворене апликације",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Дугме сваке зоне у Dock-у их и даље приказује и скрива. Ако у Dock-у нема места за све, скривају се и када је ово искључено."
 }

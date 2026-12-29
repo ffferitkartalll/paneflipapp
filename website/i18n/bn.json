@@ -79,6 +79,7 @@
  "more.dockH": "Dock-এ",
  "more.dockA": "জোনের নম্বরে পয়েন্টার আনুন এবং তার উইন্ডোর জন্য ক্লিক করুন; 0 পুরো লেআউট খোলে।",
  "more.dockB": "কোনো অ্যাপে রাইট-ক্লিক করে সেটি জোনে যোগ করুন, অন্য জোনে পাঠান বা তার জোন থেকে সরান।",
+ "more.dockClosed": "জোনের তীর বোতাম তার বন্ধ অ্যাপগুলো লুকায়, তাই Dock ছোট থাকে; আরেক ক্লিকে সেগুলো আবার দেখা যায়।",
  "more.dockC": "বাঁ প্রান্তের PaneFlip বোতাম সেটিংস খোলে; দৃশ্য, লেআউট সম্পাদনা করুন ও প্রস্থানের জন্য তাতে রাইট-ক্লিক করুন। সিস্টেম সেটিংসের বোতাম ডান প্রান্তে আছে।",
  "more.dockD": "আপনার নিজের Dock বদলায় না: PaneFlip থেকে প্রস্থান করলে সেটি ফিরে আসে।",
  "more.edgesH": "ডেস্কটপে জোনের কিনারা",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlip অ্যাপের আইকন",
  "hero.intro": "আপনার Mac-এর স্ক্রিনগুলো জোনে ভাগ করুন। সেগুলোতে অ্যাপ রাখুন আর প্রতিটি জোনের উইন্ডো Mission Control-এ দেখুন।",
  "copy": "কমান্ড কপি করুন",
- "hero.needs": "বিনামূল্যে ও ওপেন সোর্স (MIT)। সিস্টেম ইন্টেগ্রিটি প্রোটেকশন বন্ধ থাকা macOS 27 ও Apple চিপের Mac লাগবে।",
+ "hero.needs": "বিনামূল্যে ও ওপেন সোর্স (MIT)। সিস্টেম ইন্টেগ্রিটি প্রোটেকশন বন্ধ থাকা macOS 26 (26.0 থেকে 26.7.5) বা macOS 27 (27.0 থেকে 27.3.1) ও Apple চিপের Mac লাগবে। M6 চিপ এখনও সমর্থিত নয়।",
  "snap.demo": "Control ও Option কী চেপে রেখে একটি উইন্ডো জোনে টানা হচ্ছে",
  "focus.demo": "ফোকাস কী দিয়ে জোন থেকে জোনে যায়, তারপর একটি উইন্ডো বড় হয়ে ফিরে আসে",
  "beyond.demo": "পুরো লেআউট স্ক্রিনের ডান প্রান্তের ওপারের স্ক্রিনগুলোতে সরে যায়",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Dock-এ ফোকাসে থাকা জোন",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Dock-এ ফোকাসে থাকা জোনের উপরে থাকা ব্যান্ডটি অ্যাপের রঙে। দৃশ্যমান জোনগুলো নিজেদের ব্যান্ড ধরে রাখে।",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "কোনো লেআউটে রাইট-ক্লিক করে তার জোনের অ্যাপগুলো দেখুন, ক্রম বদলান, অন্য জোনে সরান বা সরিয়ে দিন। ব্যবহারে থাকা লেআউটের জন্য নয়: তার অ্যাপ Dock ও গ্রিড ভিউ থেকে বদলাতে হয়।",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "এই লেআউটের জোনে রাখা অ্যাপগুলি, যে ক্রমে সেগুলি দেখানো হয় সেই ক্রমে। ক্রম বদলাতে একটি অ্যাপকে হ্যান্ডেল ধরে টানুন, অথবা অন্য জোনে সরান।"
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "এই লেআউটের জোনে রাখা অ্যাপগুলি, যে ক্রমে সেগুলি দেখানো হয় সেই ক্রমে। ক্রম বদলাতে একটি অ্যাপকে হ্যান্ডেল ধরে টানুন, অথবা অন্য জোনে সরান।",
+ "app.Show the closed apps in this zone": "এই জোনের বন্ধ অ্যাপ দেখান",
+ "app.Hide the closed apps in this zone": "এই জোনের বন্ধ অ্যাপ লুকান",
+ "app.At startup, hide closed apps": "শুরুতে বন্ধ অ্যাপ লুকান",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Dock-এ প্রতিটি জোনের বোতাম তখনও সেগুলো দেখায় ও লুকায়। Dock-এ সবগুলোর জায়গা না হলে এটি বন্ধ থাকলেও সেগুলো লুকানো থাকে।"
 }

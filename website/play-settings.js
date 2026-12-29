@@ -200,7 +200,8 @@
   const zones = () => [group(null, toggle('restoreSize', 'Restore window size', 'A window you drag out of its zone returns to the size it had before the zone took it in.')),
     group(null, toggle('navigation', 'Move between zones with the keyboard', 'The shortcuts in the Shortcuts tab move the focus to the zone above, to the left, below or to the right.')),
     group(null, toggle('stopAtZones', 'Stop at the lines between zones', 'Scrolling between the screens of a layout also stops at the edges of zones, not only at each screen.', () => { if (!S.set.stopAtZones) S.displays.forEach((d) => { d.offset = Math.round(d.offset); }); }))];
-  const dockTab = () => [group(null, toggle('focusLight', 'Focused zone in the Dock', "The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band."))];
+  const dockTab = () => [group(null, toggle('focusLight', 'Focused zone in the Dock', "The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band."),
+    toggle('hideClosed', 'At startup, hide closed apps', "Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off."))];
   const METHODS = [['Keys and two fingers', 'Hold the scroll keys (set in the Shortcuts tab) and scroll with two fingers.'], ['Three and four fingers', "Swipe up with three fingers to see a zone's windows. With four fingers, swipe sideways to slide to the screens beyond the screen, and up for the grid of the layout. No keys are needed."]];
   const moving = () => [group(T('Trackpad'), row(T('Trackpad speed'), T("How far the content goes for the same stroke of the fingers. It also follows the tracking speed set for the system's trackpad."),
     E('span.slide', {}, E('input', { type: 'range', min: 1, max: 8, step: 1, value: S.set.speed, 'aria-label': T('Trackpad speed'), oninput: (e) => { S.set.speed = +e.target.value; e.target.nextElementSibling.textContent = S.set.speed + '×'; } }), E('output', {}, S.set.speed + '×'))),
@@ -274,7 +275,7 @@
   }
 
   // MARK: Updates
-  const NEWEST = '2.1';
+  const NEWEST = '2.2';
   const updates = () => {
     const text = { checking: T('Checking…'), latest: T('PaneFlip is up to date.'), found: T('Version %@ is available.', NEWEST), installing: T('Version %@ is available.', NEWEST) }[S.updating];
     const later = (next, ms, then) => { const mine = S; S.updating = next; draw(); setTimeout(() => { if (mine === PF.S()) then(); }, ms); };

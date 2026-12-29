@@ -79,6 +79,7 @@
  "more.dockH": "Dockis",
  "more.dockA": "Osuta tsooni numbrile ja klõpsa sellel, et näha tsooni aknaid; 0 avab kogu paigutuse.",
  "more.dockB": "Paremklõpsa rakendusel, et see tsooni lisada, teise tsooni saata või oma tsoonist eemaldada.",
+ "more.dockClosed": "Tsooni noolenupp peidab selle suletud rakendused, nii et Dock jääb lühikeseks; järgmine klõps toob need tagasi.",
  "more.dockC": "PaneFlipi nupp vasakus otsas avab Seaded; paremklõpsa sellel, et näha stseene, käske Muuda Paigutust ja Välju. Süsteemiseadetel on nupp paremas otsas.",
  "more.dockD": "Sinu enda Docki ei muudeta: see tuleb tagasi, kui PaneFlipist väljud.",
  "more.edgesH": "Tsoonide servad töölaual",
@@ -162,7 +163,7 @@
  "hero.icon": "PaneFlipi rakenduse ikoon",
  "hero.intro": "Jaga oma Maci ekraanid tsoonideks. Pane neisse rakendusi ja vaata iga tsooni aknaid Mission Controlis.",
  "copy": "Kopeeri käsk",
- "hero.needs": "Tasuta ja avatud lähtekoodiga (MIT). Vajab Apple'i kiibiga Maci ja macOS 27 väljalülitatud süsteemi terviklikkuse kaitsega.",
+ "hero.needs": "Tasuta ja avatud lähtekoodiga (MIT). Vajab Apple'i kiibiga Maci ja macOS 26 (26.0 kuni 26.7.5) või macOS 27 (27.0 kuni 27.3.1) väljalülitatud süsteemi terviklikkuse kaitsega. M6-kiipe veel ei toetata.",
  "snap.demo": "Aken lohistatakse tsooni, hoides all klahve Control ja Option",
  "focus.demo": "Fookus liigub klahvidega tsoonist tsooni, siis aken suureneb ja naaseb",
  "beyond.demo": "Kogu paigutus libiseb ekraani parempoolsest servast kaugemal olevatele ekraanidele",
@@ -406,5 +407,9 @@
  "app.Focused zone in the Dock": "Fookuses olev tsoon Dockis",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Riba fookuses oleva tsooni kohal Dockis, rakenduse värvis. Nähtavad tsoonid säilitavad oma riba.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Paremklõpsake paigutusel, et näha selle tsoonide rakendusi, muuta nende järjekorda, liigutada need teise tsooni või eemaldada. Mitte kasutusel oleva paigutuse jaoks: selle rakendusi muudetakse Dockis ja ruudustikuvaates.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Selle paigutuse tsoonidesse paigutatud rakendused selles järjekorras, milles neid näidatakse. Järjekorra muutmiseks lohista rakendust käepidemest või liiguta see teise tsooni."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Selle paigutuse tsoonidesse paigutatud rakendused selles järjekorras, milles neid näidatakse. Järjekorra muutmiseks lohista rakendust käepidemest või liiguta see teise tsooni.",
+ "app.Show the closed apps in this zone": "Kuva selle tsooni suletud rakendused",
+ "app.Hide the closed apps in this zone": "Peida selle tsooni suletud rakendused",
+ "app.At startup, hide closed apps": "Peida käivitamisel suletud rakendused",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Iga tsooni nupp Dockis kuvab ja peidab neid endiselt. Kui kõik ei mahu Docki, peidetakse need ka siis, kui see on välja lülitatud."
 }

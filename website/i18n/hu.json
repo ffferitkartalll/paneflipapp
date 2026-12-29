@@ -79,6 +79,7 @@
  "more.dockH": "A Dockban",
  "more.dockA": "Mutass egy zóna számára, és kattints rá az ablakaihoz; a 0 az egész elrendezést nyitja meg.",
  "more.dockB": "Kattints jobb gombbal egy alkalmazásra, ha zónához adnád, másik zónába küldenéd vagy eltávolítanád a zónájából.",
+ "more.dockClosed": "A zóna nyílgombja elrejti a bezárt alkalmazásait, így a Dock rövid marad; egy újabb kattintás ismét megjeleníti őket.",
  "more.dockC": "A bal szélen lévő PaneFlip gomb a Beállításokat nyitja meg; jobb kattintásra a jelenetek, az Elrendezés Szerkesztése és a Kilépés jelenik meg. A Rendszerbeállításoknak a jobb szélen van gombja.",
  "more.dockD": "A saját Dockod nem változik: visszatér, amikor kilépsz a PaneFlipből.",
  "more.edgesH": "Zónaszélek az asztalon",
@@ -162,7 +163,7 @@
  "hero.icon": "A PaneFlip alkalmazás ikonja",
  "hero.intro": "Oszd zónákra a Maced képernyőit. Tegyél beléjük alkalmazásokat, és nézd meg minden zóna ablakait a Mission Controlban.",
  "copy": "Parancs másolása",
- "hero.needs": "Ingyenes és nyílt forráskódú (MIT). Apple chipes Mac és macOS 27 szükséges hozzá, kikapcsolt rendszerintegritás-védelemmel.",
+ "hero.needs": "Ingyenes és nyílt forráskódú (MIT). Apple chipes Mac és macOS 26 (26.0–26.7.5) vagy macOS 27 (27.0–27.3.1) szükséges hozzá, kikapcsolt rendszerintegritás-védelemmel. Az M6 chipek még nem támogatottak.",
  "snap.demo": "Egy ablakot egy zónába húznak, miközben a Control és az Option billentyű le van nyomva",
  "focus.demo": "A fókusz a billentyűkkel zónáról zónára lép, majd egy ablak megnő és visszatér",
  "beyond.demo": "A teljes elrendezés a képernyő jobb szélén túli képernyőkre csúszik",
@@ -404,5 +405,9 @@
  "app.Focused zone in the Dock": "Fókuszban lévő zóna a Dockban",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "A fókuszban lévő zóna fölötti sáv a Dockban, az alkalmazás színében. A látható zónák megtartják a sávjukat.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Kattintson jobb gombbal egy elrendezésre, hogy lássa a zónáiban lévő alkalmazásokat, módosítsa a sorrendjüket, áthelyezze őket másik zónába, vagy eltávolítsa őket. A használatban lévő elrendezésre nem érvényes: az alkalmazásait a Dockban és a rácsnézetben módosíthatja.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Az elrendezés zónáiba helyezett alkalmazások abban a sorrendben, ahogy megjelennek. A sorrend módosításához húzza az alkalmazást a fogantyújánál fogva, vagy helyezze át másik zónába."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Az elrendezés zónáiba helyezett alkalmazások abban a sorrendben, ahogy megjelennek. A sorrend módosításához húzza az alkalmazást a fogantyújánál fogva, vagy helyezze át másik zónába.",
+ "app.Show the closed apps in this zone": "A zóna bezárt alkalmazásainak megjelenítése",
+ "app.Hide the closed apps in this zone": "A zóna bezárt alkalmazásainak elrejtése",
+ "app.At startup, hide closed apps": "Indításkor a bezárt alkalmazások elrejtése",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Az egyes zónák gombja a Dockban továbbra is megjeleníti és elrejti őket. Ha nem fér el mind a Dockban, akkor is el lesznek rejtve, ha ez ki van kapcsolva."
 }

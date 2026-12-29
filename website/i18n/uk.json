@@ -79,6 +79,7 @@
  "more.dockH": "У Dock",
  "more.dockA": "Наведіть вказівник на номер зони й клацніть його, щоб побачити її вікна; 0 відкриває всю розкладку.",
  "more.dockB": "Клацніть програму правою кнопкою, щоб додати її до зони, надіслати до іншої або вилучити з її зони.",
+ "more.dockClosed": "Кнопка зі стрілкою в зоні ховає її закриті програми, тож Dock лишається коротким; ще одне клацання знову їх показує.",
  "more.dockC": "Кнопка PaneFlip на лівому кінці відкриває Параметри; клацніть її правою кнопкою, щоб побачити сцени, «Редагувати Розкладку» й «Вийти». Системні параметри мають кнопку на правому кінці.",
  "more.dockD": "Ваш власний Dock не змінюється: він повертається, коли ви виходите з PaneFlip.",
  "more.edgesH": "Краї зон на робочому столі",
@@ -162,7 +163,7 @@
  "hero.icon": "Піктограма програми PaneFlip",
  "hero.intro": "Розділіть екрани свого Mac на зони. Перетягніть у них програми й дивіться вікна кожної зони в Mission Control.",
  "copy": "Копіювати команду",
- "hero.needs": "Безкоштовно й з відкритим кодом (MIT). Потрібні Mac із чипом Apple та macOS 27 з вимкненим захистом цілісності системи.",
+ "hero.needs": "Безкоштовно й з відкритим кодом (MIT). Потрібні Mac із чипом Apple та macOS 26 (від 26.0 до 26.7.5) або macOS 27 (від 27.0 до 27.3.1) з вимкненим захистом цілісності системи. Чипи M6 поки не підтримуються.",
  "snap.demo": "Вікно перетягується в зону з утиснутими клавішами Control і Option",
  "focus.demo": "Фокус клавішами переходить із зони в зону, потім вікно збільшується й повертається",
  "beyond.demo": "Уся розкладка ковзає до екранів за правим краєм екрана",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Зона у фокусі в Dock",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Смуга над зоною у фокусі в Dock, у кольорі застосунку. Видимі зони зберігають свою смугу.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Клацніть правою кнопкою миші макет, щоб побачити застосунки в його зонах, змінити їхній порядок, перемістити в іншу зону або прибрати. Не для макета, що використовується: його застосунки змінюють у Dock та в режимі сітки.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Застосунки, розміщені в зонах цієї розкладки, у порядку, в якому вони показуються. Перетягніть застосунок за ручку, щоб змінити порядок, або перемістіть його в іншу зону."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Застосунки, розміщені в зонах цієї розкладки, у порядку, в якому вони показуються. Перетягніть застосунок за ручку, щоб змінити порядок, або перемістіть його в іншу зону.",
+ "app.Show the closed apps in this zone": "Показати закриті програми в цій зоні",
+ "app.Hide the closed apps in this zone": "Сховати закриті програми в цій зоні",
+ "app.At startup, hide closed apps": "Під час запуску ховати закриті програми",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Кнопка кожної зони в Dock і далі показує та ховає їх. Якщо в Dock бракує місця для всіх, вони ховаються, навіть коли це вимкнено."
 }

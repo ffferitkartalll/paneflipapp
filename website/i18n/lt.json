@@ -79,6 +79,7 @@
  "more.dockH": "„Dock“ juostoje",
  "more.dockA": "Užveskite žymeklį ant zonos numerio ir jį spustelėkite, kad pamatytumėte jos langus; 0 atidaro visą išdėstymą.",
  "more.dockB": "Dešiniuoju klavišu spustelėkite programą, kad pridėtumėte ją į zoną, nusiųstumėte į kitą arba pašalintumėte iš jos zonos.",
+ "more.dockClosed": "Zonos rodyklės mygtukas paslepia uždarytas jos programas, todėl „Dock“ lieka trumpas; dar vienas spustelėjimas vėl jas parodo.",
  "more.dockC": "„PaneFlip“ mygtukas kairiajame gale atidaro Nustatymus; dešiniuoju klavišu jį spustelėję rasite scenas, Redaguoti Išdėstymą ir Išeiti. Sistemos nustatymai turi mygtuką dešiniajame gale.",
  "more.dockD": "Jūsų paties „Dock“ nekeičiamas: jis grįžta, kai išeinate iš „PaneFlip“.",
  "more.edgesH": "Zonų kraštai darbalaukyje",
@@ -162,7 +163,7 @@
  "hero.icon": "„PaneFlip“ programos piktograma",
  "hero.intro": "Padalykite savo „Mac“ ekranus į zonas. Įmeskite į jas programas ir matykite kiekvienos zonos langus „Mission Control“.",
  "copy": "Kopijuoti komandą",
- "hero.needs": "Nemokama ir atvirojo kodo (MIT). Reikia „Mac“ su „Apple“ lustu ir „macOS 27“ su išjungta sistemos vientisumo apsauga.",
+ "hero.needs": "Nemokama ir atvirojo kodo (MIT). Reikia „Mac“ su „Apple“ lustu ir „macOS 26“ (nuo 26.0 iki 26.7.5) arba „macOS 27“ (nuo 27.0 iki 27.3.1) su išjungta sistemos vientisumo apsauga. M6 lustai dar nepalaikomi.",
  "snap.demo": "Langas vilkamas į zoną laikant klavišus „Control“ ir „Option“",
  "focus.demo": "Fokusas klavišais pereina iš zonos į zoną, tada langas padidinamas ir grįžta",
  "beyond.demo": "Visas išdėstymas nuslysta į ekranus už dešiniojo ekrano krašto",
@@ -405,5 +406,9 @@
  "app.Focused zone in the Dock": "Fokusuota zona Docke",
  "app.The band over the zone in focus in the Dock, in the app's colour. The zones in view keep their band.": "Juosta virš fokusuotos zonos Docke, programos spalva. Matomos zonos išlaiko savo juostą.",
  "app.Right-click a layout to see the apps in its zones, change their order, move them to another zone or take them out. Not for the layout in use: its apps are changed in the Dock and the grid view.": "Spustelėkite išdėstymą dešiniuoju pelės mygtuku, kad pamatytumėte jo zonų programas, pakeistumėte jų tvarką, perkeltumėte į kitą zoną arba pašalintumėte. Tai netaikoma naudojamam išdėstymui: jo programos keičiamos Docke ir tinklelio rodinyje.",
- "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Šio išdėstymo zonose esančios programos tokia tvarka, kokia jos rodomos. Vilkite programą už rankenėlės, kad pakeistumėte tvarką, arba perkelkite ją į kitą zoną."
+ "app.The apps placed in the zones of this layout, in the order they are shown. Drag an app by its handle to change the order, or move it to another zone.": "Šio išdėstymo zonose esančios programos tokia tvarka, kokia jos rodomos. Vilkite programą už rankenėlės, kad pakeistumėte tvarką, arba perkelkite ją į kitą zoną.",
+ "app.Show the closed apps in this zone": "Rodyti uždarytas šios zonos programas",
+ "app.Hide the closed apps in this zone": "Slėpti uždarytas šios zonos programas",
+ "app.At startup, hide closed apps": "Paleidžiant slėpti uždarytas programas",
+ "app.Each zone's button in the Dock still shows and hides them. If the Dock has no room for all of them, they are hidden even when this is off.": "Kiekvienos zonos mygtukas Docke vis tiek jas rodo ir slepia. Jei Docke visoms neužtenka vietos, jos slepiamos net kai tai išjungta."
 }

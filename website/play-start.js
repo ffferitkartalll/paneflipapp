@@ -23,7 +23,7 @@
     busy = true;
     perm?.el.remove();
     perm = null;
-    await docks(() => { PF.S().running = true; });
+    await docks(() => { const S = PF.S(); S.running = true; S.fold = { all: S.set.hideClosed, but: new Set() }; });
     busy = false;
     PF.render();
     view.focus({ preventScroll: true });
