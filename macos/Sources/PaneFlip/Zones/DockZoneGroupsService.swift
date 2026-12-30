@@ -24,6 +24,7 @@ final class DockZoneGroupsService: ZonePresenting {
     private let editLayout: () -> Void
     private let quit: () -> Void
     private let selectScene: (Int) -> Void
+    private let pressEditorTool: (Int) -> Void
     /// The items of the PaneFlip button's right-click menu, from `AppMenu.dockItems`.
     private let menuItems: () -> [DockMenuItem]
     /// The zone with the focus, and the part of each zone in view on a display (its layout's own offset, or the one given): what the Dock's bands show.
@@ -52,6 +53,7 @@ final class DockZoneGroupsService: ZonePresenting {
     /// `startsHidingClosed`: whether the zones hide their apps that are not running until their button is clicked.
     /// `openSettings`: the PaneFlip button at the left end of a bar was clicked (it opens the settings window).
     /// `editLayout`, `quit`, `selectScene`: items of the button's right-click menu were chosen; `selectScene` by the scene's place in the list.
+    /// `pressEditorTool`: a button of the layout editor in the Dock was clicked, by its place among the editor's tools.
     /// `menuItems`: what that menu shows, written to the Dock folder with the zones.
     /// `displays`: the displays connected. `restartDock`: a display's bar cannot be made or taken away in a running Dock, so other displays mean another Dock.
     init(memory: StackMemory, zones: @escaping () -> [(display: String, id: UUID, label: String)], grouping: DockZoneGrouping,
@@ -63,7 +65,7 @@ final class DockZoneGroupsService: ZonePresenting {
          open: @escaping (UUID) -> Void = { _ in }, openAll: @escaping () -> Void = {},
          startsHidingClosed: Bool = false,
          openSettings: @escaping () -> Void = {}, editLayout: @escaping () -> Void = {}, quit: @escaping () -> Void = {},
-         selectScene: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] },
+         selectScene: @escaping (Int) -> Void = { _ in }, pressEditorTool: @escaping (Int) -> Void = { _ in }, menuItems: @escaping () -> [DockMenuItem] = { [] },
          focusedZone: @escaping () -> UUID? = { nil },
          zoneSpans: @escaping (String, CGFloat?) -> [UUID: ClosedRange<CGFloat>] = { _, _ in [:] },
          zoneColumns: @escaping (String) -> [UUID: Int] = { _ in [:] },
@@ -83,6 +85,7 @@ final class DockZoneGroupsService: ZonePresenting {
         self.editLayout = editLayout
         self.quit = quit
         self.selectScene = selectScene
+        self.pressEditorTool = pressEditorTool
         self.menuItems = menuItems
         self.place = place
         self.add = add
@@ -107,6 +110,7 @@ final class DockZoneGroupsService: ZonePresenting {
         default: break
         }
         if let index = DockZoneGroups.sceneIndex(place) { return selectScene(index) }
+        if let index = DockZoneGroups.editorToolIndex(place) { return pressEditorTool(index) }
         let zones = zones()
         if let closed = DockZoneGroups.closedAppsPlace(place) {
             guard zones.indices.contains(closed - 1) else { return }

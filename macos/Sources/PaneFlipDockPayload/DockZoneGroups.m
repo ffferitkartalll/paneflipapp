@@ -5,6 +5,7 @@
 // Nothing is written to the Dock's preferences (the moves and the added tiles live in the running Dock), so a restarted Dock has the order it always had.
 #import "DockZoneGroups.h"
 #import "DockShownEntries.h"
+#import "DockEditorButtons.h"
 #import "DockTooWide.h"
 #import "DockHide.h"
 #import <notify.h>
@@ -46,7 +47,12 @@ static NSDictionary<NSNumber *, NSNumber *> *lightColumns;
 static BOOL settingsOpen;
 /// Whether System Settings runs: its window is open (it quits with it), so the gear button keeps its hover then.
 static BOOL systemSettingsOpen;
+/// The layout editor's buttons while it is open (@[code, enabled, symbol, title], as DockEditorButtons.h reads them), and the display it is on: that display's bar shows them and nothing else. As the app's editor file says.
+static NSArray<NSArray *> *editorButtons;
+static NSString *editorDisplay;
 @class PaneFlipLineFollower, PaneFlipToolbar;
+/// The change between a bar's own items and the editor's: those that are there fade out, the bar takes its new width with nothing in it, the others fade in.
+typedef NS_ENUM(int, PaneFlipTurn) { turnDone, turnHiding, turnSizing, turnShowing };
 /// What is done to one bar.
 @interface PaneFlipBarGroups : NSObject {
 @public
@@ -70,6 +76,12 @@ static BOOL systemSettingsOpen;
     PaneFlipToolbar *toolbar;                    // the PaneFlip button over the bar's first tile
     PaneFlipToolbar *endbar;                     // the System Settings button over the bar's last tile
     NSMutableDictionary<NSNumber *, PaneFlipToolbar *> *closedButtons; // zone -> the button over its tile in `closed`, while that is in the bar
+    BOOL editing;                                // the bar shows the layout editor's buttons: its own tiles stay in it, shrunk to nothing, so that the Dock's lists never change
+    BOOL leaving;                                // the editor has closed: its tiles shrink while the bar's own grow again, and are taken out then
+    PaneFlipTurn turn;                           // where the change between the bar's own items and the editor's is
+    int turns;                                   // counts its steps: one that was overtaken does nothing when its time is up
+    NSMutableDictionary<NSNumber *, id> *editorTiles;                    // code -> the tile under an editor button, while it is in the bar
+    NSMutableDictionary<NSNumber *, PaneFlipToolbar *> *editorToolbars;  // code -> that button
     NSHashTable *allowed;                        // a second bar: the only tiles that may stand in it (read from its animation thread)
     int failures;                                // rounds that left the order not as wanted; the bar is left alone after a few until the file changes
 }
@@ -86,6 +98,8 @@ static const NSInteger systemSettingsButton = -5;
 static const NSInteger closedAppsButton = 100000;
 static void drawLines(PaneFlipBarGroups *state);
 static void nameToolbar(PaneFlipBarGroups *state);
+static void nameTile(id tile, NSString *name);
+static void showFloorLines(PaneFlipBarGroups *state);
 static void drawToolbar(PaneFlipBarGroups *state);
 static void removeToolbar(PaneFlipBarGroups *state);
 static void removeLines(PaneFlipBarGroups *state);
@@ -95,6 +109,8 @@ static void pointerAt(CGEventType type, CGEventRef event);
 static void syncToolbarHover(void);
 static void unhoverClosed(PaneFlipBarGroups *state);
 static void watchTileMenus(void);
+static NSString *const fadeKey = @"paneflipFade", *const holdKey = @"paneflipHold";
+static void hold(CALayer *layer);
 static CALayer *layerOfTile(id tile);
 static CALayer *rootOf(CALayer *layer);
 static NSMutableArray<PaneFlipBarGroups *> *states;
@@ -726,9 +742,15 @@ static void freeFinder(PaneFlipBarGroups *state, BOOL on) {
         if ([NSStringFromClass([tile class]) isEqualToString:@"DOCKDesktopTile"]) DockFinderDrag(tile, on);
 }
 
+static PaneFlipBarGroups *stateOf(id bar);
+/// Whether a tile's running dot is out of sight: Finder's with no window open, and every one in a bar that shows the layout editor's buttons (a dot does not shrink with its tile).
+static BOOL dotOut(id tile) {
+    PaneFlipBarGroups *state = stateOf(send0(tile, "dock"));
+    return (hideFinderDot && [bundleOf(tile) isEqualToString:@"com.apple.finder"]) || (state && (state->editing || state->leaving));
+}
 static float (*oldDotOpacity)(id, SEL);
 static float dotOpacity(id self, SEL _cmd) {
-    if (hideFinderDot && [bundleOf(self) isEqualToString:@"com.apple.finder"]) return 0;
+    if (dotOut(self)) return 0;
     return oldDotOpacity(self, _cmd);
 }
 /// A drag takes the icon's dot away altogether and the Dock does not always give it back: a Finder that runs gets it again.
@@ -750,14 +772,20 @@ static CALayer *dotOf(id tile) {
 static void hideDot(id tile) {
     CALayer *dot = dotOf(tile);
     if (!dot) return;
-    objc_setAssociatedObject(dot, &dotHeld, hideFinderDot ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    dot.hidden = hideFinderDot;
+    BOOL out = dotOut(tile);
+    objc_setAssociatedObject(dot, &dotHeld, out ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    dot.hidden = out;
 }
 static void addDot(id self, SEL _cmd) {
     oldAddDot(self, _cmd);
-    if (hideFinderDot && [bundleOf(self) isEqualToString:@"com.apple.finder"]) hideDot(self);
+    if (dotOut(self)) hideDot(self);
 }
-static PaneFlipBarGroups *stateOf(id bar);
+/// Has the Dock ask again whether the tile's dot is in sight (`dotOut`).
+static void lookAtDot(id tile) {
+    SEL blend = sel_registerName("updateIndicatorBlendTarget");
+    if (![objc_getClass("Tile") instancesRespondToSelector:sel_registerName("targetIndicatorOpacity")]) hideDot(tile);
+    else if ([tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend);
+}
 static void setFinderDotHidden(BOOL hide) {
     id own = findDockBar();
     if (!own) return;
@@ -783,21 +811,26 @@ static void setFinderDotHidden(BOOL hide) {
     if ([dockGlobals respondsToSelector:clock]) ((void (*)(id, SEL, double))objc_msgSend)(dockGlobals, clock, CACurrentMediaTime() * 1000);
     NSMutableArray *bars = [NSMutableArray arrayWithObject:own];
     for (PaneFlipBarGroups *state in states) if (state->bar != own) [bars addObject:state->bar];
-    SEL blend = sel_registerName("updateIndicatorBlendTarget");
     for (id bar in bars) {
         giveFinderDot(bar);
         PaneFlipBarGroups *state = stateOf(bar);
         for (id tile in state ? [tilesOf(bar) arrayByAddingObjectsFromArray:state->hidden.allValues] : [tilesOf(bar) copy])
-            if ([bundleOf(tile) isEqualToString:@"com.apple.finder"]) { if (!asks) hideDot(tile); else if ([tile respondsToSelector:blend]) ((void (*)(id, SEL))objc_msgSend)(tile, blend); }
+            if ([bundleOf(tile) isEqualToString:@"com.apple.finder"]) lookAtDot(tile);
         wake(bar);
     }
 }
 
+static void endEditor(PaneFlipBarGroups *state);
+static NSArray<CALayer *> *itemLayers(PaneFlipBarGroups *state);
 /// The bar's tiles as they were before the first arrangement, the ones taken out included.
 static void putBack(PaneFlipBarGroups *state) {
     id bar = state->bar;
     NSArray *before = [tilesOf(bar) copy];
     freeFinder(state, NO);
+    state->turns++;
+    state->turn = turnDone;
+    for (CALayer *layer in itemLayers(state)) { [layer removeAnimationForKey:fadeKey]; [layer removeAnimationForKey:holdKey]; }
+    endEditor(state);
     takeBackExtras(state);
     if (!state->original) return;
     NSMutableArray *wanted = [NSMutableArray array];
@@ -866,6 +899,7 @@ static void markRunning(id bar) {
 static void arrangeNow(void);
 /// Arranges the bars if the app is one of a zone.
 static void arrangeFor(NSString *bundle) {
+    if (editorButtons) return arrangeNow();   // its icon goes out of sight
     for (NSArray *entry in groups) if ([entry[2] isEqualToString:bundle]) { arrangeNow(); break; }
 }
 /// How long the Dock is let do its part when an app starts or ends, before the bars are arranged.
@@ -1197,6 +1231,7 @@ static void anySqueeze(id self, SEL _cmd, BOOL value) {
 // shortcut: a Dock at the bottom only, as the heads' lines are; compare along y for a Dock at a side.
 static BOOL offZones(id bar, CGPoint point) {
     PaneFlipBarGroups *state = stateOf(bar);
+    if (state && state->editing) return YES;
     if (!state || ((long (*)(id, SEL))objc_msgSend)(bar, sel_registerName("barOrientation"))) return NO;
     id head;
     @synchronized (state) { head = state->spacers.firstObject; }
@@ -1474,6 +1509,8 @@ static void insert(id self, SEL _cmd, id tile, long long index, id why) {
         dispatch_async(dispatch_get_main_queue(), ^{ arrangeFor(bundle); });
     }
     if (why != reason && !dummy && !returning) tilesChanged();
+    // Nothing else is seen beside the editor's buttons, not for a moment either.
+    if (why != reason && into && into->editing) dispatch_async(dispatch_get_main_queue(), ^{ arrangeNow(); });
 }
 
 /// The window that carries a dragged icon outside the Dock writes "Remove" under it, as it is made. A zone's app is not removed by letting it go there: it goes back.
@@ -1550,8 +1587,165 @@ static BOOL keepZonedApps(NSSet<NSString *> *zoned) {
     return changed;
 }
 
+/// The line between two groups of the editor's buttons, and the room it has, in tiles.
+static BOOL isSeparator(NSArray *button) { return [button[2] isEqualToString:@"|"]; }
+static const double separatorUnits = 0.4;
+/// How long the bar's tiles take to change places with the editor's.
+static double editorTime(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0 : growTime; }
+/// The pointer rests where one tile goes and another comes: no name until it moves.
+static void quietNames(void) {
+    CGEventRef pointer = CGEventCreate(NULL);
+    if (!pointer) return;
+    quietAt = CGEventGetLocation(pointer);
+    CFRelease(pointer);
+    setQuiet(YES);
+}
+/// Draws the editor's buttons at each of the next frames (`tries` at most) until every one has its tile's layer.
+static void drawWhenStanding(PaneFlipBarGroups *state, int tries) {
+    if (!state->editing || state->editorToolbars.count >= state->editorTiles.count || !tries) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 16 * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+        if (!state->editing) return;
+        @try { drawLines(state); drawWhenStanding(state, tries - 1); } @catch (id exception) { os_log_error(groupsLog(), "groups: the editor's buttons threw %{public}@", exception); }
+    });
+}
+/// The bar shows the layout editor's buttons, each on a tile of its own before the bar's last one, and nothing else.
+static void arrangeEditor(PaneFlipBarGroups *state) {
+    id bar = state->bar;
+    BOOL enters = !state->editing, changed = enters;
+    double time = state->turn == turnSizing ? editorTime() : 0;
+    state->editing = YES;
+    state->leaving = NO;
+    if (!state->original) state->original = [tilesOf(bar) copy];   // a Dock that started while the editor is open
+    NSMutableDictionary<NSNumber *, id> *mine = [NSMutableDictionary dictionary];
+    NSMutableArray *order = [NSMutableArray array];
+    for (NSArray *button in editorButtons) {
+        id tile = spacerFor(state, button[0], NO);
+        if (!tile) continue;
+        objc_setAssociatedObject(tile, &unitsKey, isSeparator(button) ? @(separatorUnits) : @1, OBJC_ASSOCIATION_RETAIN);
+        nameTile(tile, button[3]);
+        mine[button[0]] = tile;
+        [order addObject:tile];
+    }
+    for (NSNumber *code in state->editorTiles) if (!mine[code]) { removeTile(bar, state->editorTiles[code]); changed = YES; }
+    state->editorTiles = mine;
+    @synchronized (state) { for (id tile in order) [state->allowed addObject:tile]; }
+    for (id tile in [tilesOf(bar) copy]) {
+        if ([order indexOfObjectIdenticalTo:tile] != NSNotFound) continue;
+        // One the Dock puts in meanwhile is not seen at all.
+        if (!shrunk(tile)) { resize(tile, NO, enters ? time : 0); changed = YES; }
+        lookAtDot(tile);
+    }
+    id next = tailOf(state);
+    for (id tile in order.reverseObjectEnumerator) {
+        NSArray *live = tilesOf(bar);
+        if ([live indexOfObjectIdenticalTo:tile] == NSNotFound) {
+            NSUInteger at = next ? [live indexOfObjectIdenticalTo:next] : NSNotFound;
+            showTile(tile, YES);
+            setMark(tile, "_updateDirect", YES);
+            ((void (*)(id, SEL, id, long long, id))objc_msgSend)(bar, sel_registerName("insertTile:atIndex:forReason:"), tile, (long long)(at == NSNotFound ? live.count : at), reason);
+            resize(tile, NO, 0);   // from nothing, not from a tenth: the bar's width starts where it is
+            resize(tile, YES, time);
+            changed = YES;
+        } else if (shrunk(tile)) { resize(tile, YES, time); changed = YES; }
+        next = tile;
+    }
+    if (changed) { layOut(bar, nil); wake(bar); }
+    drawLines(state);
+    // The Dock puts a new tile's layer into the bar in its own time, and only then can a button stand over it.
+    if (changed) drawWhenStanding(state, 40);
+}
+static void removeEditorToolbars(PaneFlipBarGroups *state);
+/// Takes the editor's tiles and buttons out of the bar.
+static void endEditor(PaneFlipBarGroups *state) {
+    if (!state->editing && !state->leaving) return;
+    state->editing = state->leaving = NO;
+    removeEditorToolbars(state);
+    for (id tile in state->editorTiles.allValues) removeTile(state->bar, tile);
+    state->editorTiles = [NSMutableDictionary dictionary];
+    for (id tile in [tilesOf(state->bar) copy]) lookAtDot(tile);
+    // The Dock's own lines (a second bar shows none).
+    if (state->bar == dockBar) showFloorLines(state);
+}
+/// The editor has closed: the bar's own tiles grow again as the editor's shrink.
+static void leaveEditor(PaneFlipBarGroups *state) {
+    id bar = state->bar;
+    double time = editorTime();
+    state->editing = NO;
+    state->leaving = YES;
+    for (id tile in [tilesOf(bar) copy]) resize(tile, [state->editorTiles.allValues indexOfObjectIdenticalTo:tile] == NSNotFound, time);
+    layOut(bar, nil);
+    wake(bar);
+}
+/// How long the items of a bar take to fade out or in, in milliseconds.
+static double itemFade(void) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0 : 180; }
+/// Keeps a layer out of sight until `fadeItems` shows it, whatever the Dock sets or animates on it meanwhile.
+static void hold(CALayer *layer) {
+    CABasicAnimation *hidden = [CABasicAnimation animationWithKeyPath:@"hidden"];
+    hidden.fromValue = hidden.toValue = @YES;
+    hidden.duration = HUGE_VALF;
+    [layer addAnimation:hidden forKey:holdKey];
+}
+/// Fades what stands in the bar, all but its glass, out or in from what is seen of it now, over the layers' own opacity.
+static void fadeItems(PaneFlipBarGroups *state, BOOL seen, double time) {
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    for (CALayer *layer in itemLayers(state)) {
+        BOOL held = [layer animationForKey:holdKey] != nil, fading = [layer animationForKey:fadeKey] != nil;
+        CABasicAnimation *fade = [CABasicAnimation animationWithKeyPath:@"opacity"];
+        // Nothing was seen of one that came while the items were out of sight.
+        fade.fromValue = !held && fading ? @(layer.presentationLayer.opacity) : seen ? @0 : nil;
+        fade.toValue = seen ? nil : @0;
+        fade.duration = MAX(time / 1000, 0.001);
+        fade.fillMode = kCAFillModeForwards;
+        fade.removedOnCompletion = seen;
+        [layer addAnimation:fade forKey:fadeKey];
+        [layer removeAnimationForKey:holdKey];
+    }
+    [CATransaction commit];
+}
+/// Runs `step` when `time` is up, unless another step has begun by then.
+static void nextStep(PaneFlipBarGroups *state, PaneFlipTurn turn, double time, void (^step)(void)) {
+    state->turn = turn;
+    int number = ++state->turns;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(time * NSEC_PER_MSEC)), dispatch_get_main_queue(), ^{
+        if (state->turns != number) return;
+        @try { step(); } @catch (id exception) { os_log_error(groupsLog(), "groups: the editor's change threw %{public}@", exception); }
+    });
+}
+static BOOL wantsEditor(PaneFlipBarGroups *state) { return editorButtons && [displayOf(state->bar) isEqualToString:editorDisplay]; }
+static void showItems(PaneFlipBarGroups *state) {
+    fadeItems(state, YES, itemFade());
+    nextStep(state, turnShowing, itemFade(), ^{ state->turn = turnDone; });
+}
+/// The bar takes the width of what it is to show, with nothing of it seen yet.
+static void sizeBar(PaneFlipBarGroups *state) {
+    // Not shorter with Reduce Motion: tiles resized at once are still slid to their places by the Dock, which is not to be seen.
+    nextStep(state, turnSizing, growTime, ^{
+        // Whatever goes wrong, the items come back in sight.
+        @try { if (state->leaving) { endEditor(state); layOut(state->bar, nil); state->turn = turnDone; arrangeNow(); } }
+        @finally { showItems(state); }
+    });
+    for (CALayer *layer in itemLayers(state)) hold(layer);
+    if (wantsEditor(state)) arrangeEditor(state); else leaveEditor(state);
+}
+/// Brings the bar nearer to what it is to show; YES when that is all there is to arrange. Turned round in the middle, it goes back from where it is.
+static BOOL turnBar(PaneFlipBarGroups *state) {
+    BOOL wants = wantsEditor(state);
+    if (wants != state->editing) {
+        if (state->turn == turnSizing) sizeBar(state);
+        else if (state->turn != turnHiding && !state->leaving) {
+            quietNames();
+            fadeItems(state, NO, itemFade());
+            nextStep(state, turnHiding, itemFade(), ^{ sizeBar(state); });
+        }
+        return YES;
+    }
+    if (state->turn == turnHiding) showItems(state);
+    if (wants) arrangeEditor(state);
+    return wants || state->leaving;
+}
 static void arrange(PaneFlipBarGroups *state) {
     id bar = state->bar;
+    if (turnBar(state)) return;
     if (state->failures >= 3) { setSpare(bar, 0); return; }
     if (bar == dockBar) {
         NSMutableSet<NSString *> *zoned = [NSMutableSet set];
@@ -1592,6 +1786,13 @@ static void readSettings(void) {
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/settings"];
     NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
     settingsOpen = text.integerValue != 0;
+}
+
+/// The editor file: its buttons while the layout editor is open (DockEditorButtons.h).
+static void readEditor(void) {
+    NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/editor"], *display = nil;
+    editorButtons = DockEditorButtons([NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil], &display);
+    editorDisplay = display;
 }
 
 /// The groups file: one line per icon, "display zone copy hidden label bundleID".
@@ -1800,6 +2001,8 @@ static void addState(id bar) {
     state->closed = [NSMutableDictionary dictionary];
     state->opened = [NSMutableSet set];
     state->closedButtons = [NSMutableDictionary dictionary];
+    state->editorToolbars = [NSMutableDictionary dictionary];
+    state->editorTiles = [NSMutableDictionary dictionary];   // never nil: a look for a tile in nil finds it at 0
     state->spacers = [NSMutableArray array];
     state->numbers = [NSMutableArray array];
     state->zones = [NSMutableArray array];
@@ -2114,6 +2317,8 @@ static CGFloat buttonLineX(CGRect frame, CGFloat unit, BOOL atEnd) {
 static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && layer.bounds.size.height > 20; }
 /// The x of the boundary line before a head, in the floor's coordinates: the same measure `place:` uses.
 - (CGFloat)lineXOf:(NSUInteger)index {
+    // The animation thread can look between `follow:`'s new lists and the runs made from them.
+    if (index >= self.tileLayers.count) return 0;
     CALayer *tile = self.tileLayers[index];
     if (!tile.superlayer) return 0;
     CGPoint middle = [tile.superlayer convertPoint:tile.position toLayer:self.floor];
@@ -2189,8 +2394,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
         [starts addObject:@(i)];
         [ends addObject:@(last)];
     }
-    self.runStarts = starts;
-    self.runEnds = ends;
+    @synchronized (self) { self.runStarts = starts; self.runEnds = ends; }
 }
 /// Where a head's group ends: the next head's line, or the end button's line where nothing follows. Without that line, the Dock's glass.
 - (CGFloat)endXOf:(NSUInteger)index {
@@ -2635,6 +2839,37 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [self follow:@[] numbers:@[] veils:@[]];
 }
 @end
+static char editorSymbolKey;
+/// How much is seen of an editor button that can do nothing now.
+static const float dimmed = 0.45;
+/// Makes an editor button look like an app's icon without a colour: near white with a dark symbol in a light Dock, near black with a white one in a dark Dock. Drawn once at twice the pixels it has at rest (`rest`, an icon's size in pixels), and shown at the size its tile (`unit` points) has now.
+static void dressEditor(CALayer *button, NSString *name, BOOL dark, CGFloat rest, CGFloat unit) {
+    CALayer *symbol = button.sublayers.firstObject;
+    NSString *key = [NSString stringWithFormat:@"%@ %d %.0f", name, dark, rest];
+    if (![objc_getAssociatedObject(symbol, &editorSymbolKey) isEqual:key]) {
+        NSImageSymbolConfiguration *look = [[NSImageSymbolConfiguration configurationWithPointSize:rest * 0.72 weight:NSFontWeightSemibold]
+            configurationByApplyingConfiguration:[NSImageSymbolConfiguration configurationWithPaletteColors:@[[NSColor colorWithWhite:dark ? 0.96 : 0.2 alpha:1]]]];
+        NSImage *image = [[NSImage imageWithSystemSymbolName:name accessibilityDescription:nil] imageWithSymbolConfiguration:look];
+        NSRect rect = NSMakeRect(0, 0, image.size.width, image.size.height);
+        CGImageRef glyph = image ? [image CGImageForProposedRect:&rect context:nil hints:nil] : NULL;
+        if (!glyph) return;
+        NSGradient *light = [[NSGradient alloc] initWithStartingColor:[NSColor colorWithWhite:dark ? 0.12 : 0.88 alpha:1] endingColor:[NSColor colorWithWhite:dark ? 0.26 : 1 alpha:1]];
+        NSImage *plate = [NSImage imageWithSize:NSMakeSize(8, 256) flipped:NO drawingHandler:^BOOL(NSRect area) { [light drawInRect:area angle:90]; return YES; }];
+        NSRect whole = NSMakeRect(0, 0, 8, 256);
+        button.contents = (__bridge id)[plate CGImageForProposedRect:&whole context:nil hints:nil];
+        button.masksToBounds = YES;
+        button.borderColor = [NSColor colorWithWhite:dark ? 1 : 0 alpha:dark ? 0.2 : 0.12].CGColor;
+        symbol.contentsGravity = kCAGravityResizeAspect;
+        symbol.minificationFilter = kCAFilterTrilinear;
+        symbol.contents = (__bridge id)glyph;
+        symbol.contentsScale = CGImageGetWidth(glyph) / image.size.width;   // 2 when any Retina display is connected, whichever this bar is on
+        objc_setAssociatedObject(symbol, &editorSymbolKey, key, OBJC_ASSOCIATION_RETAIN);
+    }
+    CGImageRef glyph = (__bridge CGImageRef)symbol.contents;
+    CGFloat each = unit / (2 * rest) / symbol.contentsScale;
+    symbol.bounds = CGRectMake(0, 0, CGImageGetWidth(glyph) * each, CGImageGetHeight(glyph) * each);
+    symbol.position = CGPointMake(button.bounds.size.width / 2, button.bounds.size.height / 2);
+}
 /// The PaneFlip button at the left end of every bar, stood in the floor over the first tile, the spacer `toolOf` made for it, with a line right of it like the one before a zone's number.
 /// It is a layer like the heads' buttons and follows the tile whenever the Dock moves it. It is as high and as round as a zone's button, as wide as its icon needs, and centred on the icons; it has a background only while the pointer is on it.
 /// A click on it is told to the app through `pointerAt`.
@@ -2663,6 +2898,11 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 @property(nonatomic) BOOL closedApps;
 /// Those apps are hidden.
 @property(nonatomic) BOOL hides;
+/// A button of the layout editor (as in `editorButtons`): it stands in the middle of its tile, as large as an icon's picture; a separator is the line alone.
+/// Atomic: the Dock's animation thread reads it as it places the button.
+@property(copy) NSArray *editor;
+/// The size of an icon at rest, in points: the symbol is drawn for it once, and scaled with the tile while that grows.
+@property(nonatomic) CGFloat rest;
 @property(nonatomic) BOOL hovered;
 @property(nonatomic) BOOL pressed;
 @property(nonatomic) int dressedLook; // 0: not dressed yet, 1: light Dock, 2: dark Dock
@@ -2678,6 +2918,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     CALayer *tile = self.tile, *ground = self.floor, *root = rootOf(ground);
     if (!tile.superlayer || !root) return;
     CGRect frame = [tile.superlayer convertRect:tile.frame toLayer:ground];
+    if (self.editor) return [self placeEditor:frame];
     if (frame.size.width < 1 || !self.startTile.superlayer) return;
     CGFloat unit = frame.size.width / self.units, start = [self.startTile.superlayer convertRect:self.startTile.frame toLayer:ground].size.width / toolUnits;
     // More than the rounding apart, one of the two is magnified: each grows with its own tile.
@@ -2726,6 +2967,28 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     [CATransaction commit];
     if (self.dressedLook) dressIcon(self.button, scale, self.dressedLook == 2, self.atEnd);
 }
+/// `frame`: the tile's, in the floor's coordinates.
+- (void)placeEditor:(CGRect)frame {
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    CGFloat unit = MIN(frame.size.width, frame.size.height);
+    // The icons' middle is the Dock's line's, not the tile's; a magnified one grows upwards.
+    CGFloat y = self.template ? CGRectGetMidY(self.template.frame) + (self.line ? 0 : MAX(unit - self.rest, 0) / 2) : CGRectGetMidY(frame);
+    CGPoint middle = snapped(self.floor, CGPointMake(CGRectGetMidX(frame), y), self.scale);
+    if (self.line) {
+        // It grows with its tile.
+        self.line.bounds = CGRectMake(0, 0, 1, (self.template ? self.template.bounds.size.height : self.rest) * MIN(frame.size.width / (self.rest * separatorUnits), 1));
+        self.line.position = CGPointMake(middle.x + 0.5, middle.y);
+    } else {
+        // An icon's picture starts 0.11 past its tile's edge.
+        CGFloat side = evenPoints(unit * 0.78);
+        self.button.bounds = CGRectMake(0, 0, side, side);
+        self.button.cornerRadius = side * 0.26;
+        self.button.borderWidth = 1 / self.scale;
+        self.button.position = middle;
+        if (self.dressedLook) dressEditor(self.button, self.editor[2], self.dressedLook == 2, self.rest * self.scale, unit);
+    }
+    [CATransaction commit];
+}
 - (void)setMeasured:(NSArray<CALayer *> *)layers {
     if (_measured == layers || [_measured isEqualToArray:layers]) return;
     for (NSString *key in @[@"position", @"bounds"]) {
@@ -2740,7 +3003,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     NSTimeInterval time = animated && !NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 0.22 : 0;
     [CATransaction begin];
     if (time) [CATransaction setAnimationDuration:time]; else [CATransaction setDisableActions:YES];
-    CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, self.hovered ? 0.16 : 0);
+    CGColorRef fill = CGColorCreateGenericGray(dark ? 1 : 0, self.hovered && !self.editor ? 0.16 : 0);   // an icon has no hover
     self.button.backgroundColor = fill;
     CGColorRelease(fill);
     [CATransaction commit];
@@ -2761,6 +3024,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
 }
 /// The button under a point of the bar's display (x from its left edge, y up from its bottom edge, as `zoneAt:tile:`): its code, or 0.
 - (NSInteger)buttonAt:(CGPoint)point {
+    if (self.editor && (![self.editor[1] boolValue] || [self.button animationForKey:holdKey])) return 0;   // also none that is out of sight
     CALayer *root = rootOf(self.floor);
     CGRect frame = CGRectInset([self.floor convertRect:self.button.frame toLayer:root], -1, -3);
     return CGRectContainsPoint(frame, point) ? self.code : 0;
@@ -2769,7 +3033,7 @@ static BOOL isLine(CALayer *layer) { return layer.bounds.size.width == 1 && laye
     if (pressed == self.pressed) return;
     self.pressed = pressed;
     [CATransaction begin]; [CATransaction setAnimationDuration:0.1];
-    self.button.opacity = pressed ? 0.6 : 1;
+    self.button.opacity = pressed ? 0.6 : self.editor && ![self.editor[1] boolValue] ? dimmed : 1;
     self.button.transform = pressed ? CATransform3DMakeScale(0.88, 0.88, 1) : CATransform3DIdentity;
     [CATransaction commit];
 }
@@ -2792,6 +3056,10 @@ static void syncToolbarHover(void) {
     CFRelease(pointer);
 }
 static void unhoverClosed(PaneFlipBarGroups *state) { for (PaneFlipToolbar *button in state->closedButtons.allValues) [button hover:NO]; }
+static void removeEditorToolbars(PaneFlipBarGroups *state) {
+    for (PaneFlipToolbar *button in state->editorToolbars.allValues) [button stop];
+    [state->editorToolbars removeAllObjects];
+}
 static void removeOneToolbar(PaneFlipToolbar *__strong *slot) {
     [*slot stop];
     *slot = nil;
@@ -2805,13 +3073,34 @@ static void removeToolbar(PaneFlipBarGroups *state) {
 /// Every button of a bar but the zones' own.
 static NSArray<PaneFlipToolbar *> *buttonsOf(PaneFlipBarGroups *state) {
     NSMutableArray *all = [state->closedButtons.allValues mutableCopy] ?: [NSMutableArray array];
+    [all addObjectsFromArray:state->editorToolbars.allValues];
     if (state->toolbar) [all addObject:state->toolbar];
     if (state->endbar) [all addObject:state->endbar];
     return all;
 }
 /// Whether what a button opens is open: PaneFlip's Settings or System Settings.
 static BOOL toolbarLit(PaneFlipToolbar *toolbar) {
-    return toolbar.closedApps ? NO : toolbar.atEnd ? systemSettingsOpen : settingsOpen;
+    return toolbar.closedApps || toolbar.editor ? NO : toolbar.atEnd ? systemSettingsOpen : settingsOpen;
+}
+/// A button over a tile, which it follows.
+static PaneFlipToolbar *makeToolbar(id bar, CALayer *floor, CALayer *tile) {
+    PaneFlipToolbar *toolbar = [PaneFlipToolbar new];
+    toolbar.floor = floor;
+    toolbar.tile = tile;
+    toolbar.scale = scaleOfBar(bar);
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    CALayer *button = [CALayer layer], *symbol = [CALayer layer];
+    button.cornerCurve = kCACornerCurveContinuous;
+    button.contentsScale = symbol.contentsScale = toolbar.scale;
+    [button addSublayer:symbol];
+    [floor addSublayer:button];
+    toolbar.button = button;
+    [CATransaction commit];
+    for (CALayer *layer in @[floor, tile]) {
+        [layer addObserver:toolbar forKeyPath:@"position" options:0 context:NULL];
+        [layer addObserver:toolbar forKeyPath:@"bounds" options:0 context:NULL];
+    }
+    return toolbar;
 }
 /// Puts one button and its line over a tile (made again when the Dock has given the bar another floor or tile layer), whatever the zones are.
 static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *slot, id tileID, BOOL atEnd, NSInteger code, CALayer *floor, CALayer *otherLine) {
@@ -2821,30 +3110,17 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
     PaneFlipToolbar *toolbar = *slot;
     if (!toolbar || toolbar.floor != floor || toolbar.tile != tile) {
         removeOneToolbar(slot);
-        toolbar = *slot = [PaneFlipToolbar new];
-        toolbar.floor = floor;
-        toolbar.tile = tile;
-        toolbar.scale = scaleOfBar(bar);
+        toolbar = *slot = makeToolbar(bar, floor, tile);
         toolbar.atEnd = atEnd;
         toolbar.closedApps = code > closedAppsButton;
         toolbar.units = toolbar.closedApps ? closedUnits : atEnd ? tailUnitsOf(bar) : toolUnits;
         toolbar.code = code;
-        [CATransaction begin]; [CATransaction setDisableActions:YES];
-        CALayer *button = [CALayer layer], *symbol = [CALayer layer];
-        button.cornerCurve = kCACornerCurveContinuous;
-        button.contentsScale = symbol.contentsScale = toolbar.scale;
-        [button addSublayer:symbol];
-        [floor addSublayer:button];
-        toolbar.button = button;
         if (!toolbar.closedApps) {
+            [CATransaction begin]; [CATransaction setDisableActions:YES];
             toolbar.line = [CALayer layer];
             toolbar.line.contentsScale = toolbar.scale;
             [floor addSublayer:toolbar.line];
-        }
-        [CATransaction commit];
-        for (CALayer *layer in @[floor, tile]) {
-            [layer addObserver:toolbar forKeyPath:@"position" options:0 context:NULL];
-            [layer addObserver:toolbar forKeyPath:@"bounds" options:0 context:NULL];
+            [CATransaction commit];
         }
     }
     toolbar.startTile = layerOfTile(toolOf(state));
@@ -2868,12 +3144,75 @@ static void drawOneToolbar(PaneFlipBarGroups *state, PaneFlipToolbar *__strong *
     // A button whose window is open stays hovered: PaneFlip's Settings for the first, System Settings for the end one.
     if (toolbarLit(toolbar)) [toolbar hover:YES];
 }
-/// The buttons of a bar: PaneFlip's at its start, System Settings' at its end and one for each zone with apps that are not running.
-static void drawToolbar(PaneFlipBarGroups *state) {
-    id bar = state->bar;
+/// The layer of the bar's window that the lines and buttons stand in.
+static CALayer *floorOf(id bar) {
     id window = send0(bar, "dockWindow");
     CALayer *root = [window respondsToSelector:sel_registerName("layer")] ? send0(window, "layer") : nil, *floor = nil;
     for (CALayer *candidate in [root.sublayers copy]) if ([NSStringFromClass([candidate class]) containsString:@"Floor"]) floor = candidate;
+    return floor;
+}
+/// The layers of all that stands in the bar: tiles, dots, lines, numbers, bands and buttons, without the glass and what lies under it.
+static NSArray<CALayer *> *itemLayers(PaneFlipBarGroups *state) {
+    CALayer *floor = floorOf(state->bar), *glass = glassOf(floor);
+    NSArray<CALayer *> *all = [floor.sublayers copy];
+    NSUInteger at = glass ? [all indexOfObjectIdenticalTo:glass] : NSNotFound;
+    NSMutableArray *items = [NSMutableArray array];
+    if (at != NSNotFound) [items addObjectsFromArray:[all subarrayWithRange:NSMakeRange(at + 1, all.count - at - 1)]];
+    if (state->follower.bandContainer) [items addObject:state->follower.bandContainer];
+    // The tiles and their dots stand beside the floor.
+    for (CALayer *layer in [rootOf(floor).sublayers copy]) if ([NSStringFromClass(layer.class) hasPrefix:@"DOCK"]) [items addObject:layer];
+    return items;
+}
+/// Puts the Dock's own lines back in sight (`drawEditor` hides them), with none of ours in the bar.
+static void showFloorLines(PaneFlipBarGroups *state) {
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    for (CALayer *line in [floorOf(state->bar).sublayers copy]) if (isLine(line)) line.hidden = NO;
+    [CATransaction commit];
+}
+/// The bar while the layout editor is open: its buttons, and no line, number or button of ours or the Dock's beside them.
+static void drawEditor(PaneFlipBarGroups *state) {
+    removeLines(state);
+    removeToolbar(state);
+    CALayer *floor = floorOf(state->bar), *template = nil;
+    NSArray *ours = [state->editorToolbars.allValues valueForKey:@"line"];
+    [CATransaction begin]; [CATransaction setDisableActions:YES];
+    for (CALayer *line in [floor.sublayers copy]) if (isLine(line) && [ours indexOfObjectIdenticalTo:line] == NSNotFound) { line.hidden = YES; template = line; }
+    [CATransaction commit];
+    for (NSNumber *code in state->editorToolbars.allKeys) if (!state->editorTiles[code]) { [state->editorToolbars[code] stop]; [state->editorToolbars removeObjectForKey:code]; }
+    for (NSArray *button in editorButtons) {
+        CALayer *tile = layerOfTile(state->editorTiles[button[0]]);
+        PaneFlipToolbar *toolbar = state->editorToolbars[button[0]];
+        if (toolbar && (toolbar.floor != floor || toolbar.tile != tile)) { [toolbar stop]; [state->editorToolbars removeObjectForKey:button[0]]; toolbar = nil; }
+        if (!floor || !tile.superlayer) continue;
+        if (!toolbar) {
+            [CATransaction begin];   // held in the same frame as it comes
+            toolbar = state->editorToolbars[button[0]] = makeToolbar(state->bar, floor, tile);
+            toolbar.code = [button[0] integerValue];
+            if (isSeparator(button)) {
+                [CATransaction begin]; [CATransaction setDisableActions:YES];
+                toolbar.line = [CALayer layer];
+                toolbar.line.contentsScale = toolbar.scale;
+                [floor addSublayer:toolbar.line];
+                [CATransaction commit];
+            }
+            if (state->turn == turnSizing) { hold(toolbar.button); if (toolbar.line) hold(toolbar.line); }
+            [CATransaction commit];
+        }
+        BOOL enabled = [button[1] boolValue];
+        toolbar.editor = button;
+        toolbar.template = template;
+        toolbar.rest = [[state->bar valueForKey:@"desiredTileSize"] floatValue];
+        [toolbar place];
+        [toolbar dress];
+        if (!enabled) [toolbar hover:NO];
+        if (!toolbar.pressed) toolbar.button.opacity = enabled ? 1 : dimmed;
+    }
+    watchPointer();
+}
+/// The buttons of a bar: PaneFlip's at its start, System Settings' at its end and one for each zone with apps that are not running.
+static void drawToolbar(PaneFlipBarGroups *state) {
+    id bar = state->bar;
+    CALayer *floor = floorOf(bar);
     if (!floor) { removeToolbar(state); return; }
     drawOneToolbar(state, &state->toolbar, toolOf(state), NO, openSettingsButton, floor, state->endbar.line);
     drawOneToolbar(state, &state->endbar, tailOf(state), YES, systemSettingsButton, floor, state->toolbar.line);
@@ -2998,7 +3337,7 @@ static id spacerMenu(id self, SEL _cmd, NSUInteger options) {
             @catch (id exception) { os_log_error(groupsLog(), "groups: the end button's menu threw %{public}@", exception); }
             return nil;
         }
-        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || [state->closed.allValues indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
+        if ([state->spacers indexOfObjectIdenticalTo:self] != NSNotFound || [state->closed.allValues indexOfObjectIdenticalTo:self] != NSNotFound || [state->editorTiles.allValues indexOfObjectIdenticalTo:self] != NSNotFound) return nil;
     }
     return oldSpacerMenu(self, _cmd, options);
 }
@@ -3160,6 +3499,8 @@ static void watchTileMenus(void) {
 /// Puts a line in the floor for each spacer. Where the Dock's own line stands tells the line's height and place in the floor.
 static void drawLines(PaneFlipBarGroups *state) {
     id bar = state->bar;
+    if (state->editing) return drawEditor(state);
+    if (state->leaving) return;
     drawToolbar(state);
     PaneFlipLineFollower *follower = state->follower;
     if (!dockGlobals || ![CALayer instancesRespondToSelector:sel_registerName("setMaterialControl:appearance:")]) return;
@@ -3273,7 +3614,8 @@ static void pointerAt(CGEventType type, CGEventRef event) {
     if (zone && zone == pressedZone) {
         if (zone == systemSettingsButton) openSystemSettings();
         else {
-            if (zone > closedAppsButton) { quietAt = at; setQuiet(YES); }
+            // The name would also lie over what an editor button opens.
+            if (zone > closedAppsButton || editorButtons) { quietAt = at; setQuiet(YES); }
             // While the bar is too wide a click is not the zone's lasting choice, which counts again once there is room.
             for (PaneFlipBarGroups *state in states) {
                 NSNumber *place = @(zone - closedAppsButton);
@@ -3316,6 +3658,7 @@ void DockZoneGroupsRevert(void) {
     DockOwnKeptOpen(NO);
     DockSlideBack();
     groups = @[];
+    editorButtons = nil;
     if (hideFinderDot) setFinderDotHidden(NO);
     unwatchPointer();
     for (PaneFlipBarGroups *state in states) {
@@ -3374,6 +3717,11 @@ void DockZoneGroupsStart(void) {
         readSettings();
         arrangeNow();
     });
+    static int editorToken;
+    notify_register_dispatch("dev.paneflip.dockPayload.editor", &editorToken, dispatch_get_main_queue(), ^(int token) {
+        readEditor();
+        arrangeNow();
+    });
     static int lightsToken;
     notify_register_dispatch("dev.paneflip.dockPayload.lights", &lightsToken, dispatch_get_main_queue(), ^(int token) {
         if (goodbye) return;
@@ -3405,6 +3753,7 @@ void DockZoneGroupsStart(void) {
     }];
     readGroups();
     readSettings();
+    readEditor();
     readLights();
     // System Settings quits with its window, so running is open: read once, then from the workspace's own notes (no polling).
     systemSettingsOpen = [NSRunningApplication runningApplicationsWithBundleIdentifier:systemSettingsBundle].count != 0;
