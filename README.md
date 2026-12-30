@@ -93,7 +93,7 @@ puts each app where it belongs, and lets several apps share one zone: Mission Co
 
 **Screens beyond the screen**
 - Any number of screens beyond each edge, one after the other, reached with the shortcuts, with the wheel or two fingers with the keys held,
-  or on the trackpad, by your choice: two fingers with the keys held, or four fingers.
+  or on the trackpad, by your choice: two fingers with the keys held, or four fingers. Over a Dock, the wheel or two fingers do it with no key held.
   The layout comes to rest at each screen. A window that gets the focus there brings its screen into view.
 
 **Everywhere**

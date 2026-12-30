@@ -4,7 +4,7 @@ import PaneFlipCore
 
 /// Listens with an event tap, which (unlike a monitor) can keep the scrolling from the app under the pointer, and needs only the
 /// Accessibility permission the app already has. It hears the mouse wheel and two fingers with the keys held that scroll the layout, two fingers up and down with the keys that
-/// open a zone's grid (when the settings ask for it), and, with no key held, the wheel and two fingers in the layout's Mission Control.
+/// open a zone's grid (when the settings ask for it), and, with no key held, the wheel and two fingers in the layout's Mission Control and over a Dock.
 /// Three and four fingers are `MultitouchSwipes`; the scroll the system makes of the first two of them is kept from the app here (`CrowdedScroll`).
 final class EventTapScrollSwitch: ScrollSwitchListening {
     private var tap: CFMachPort?
@@ -26,6 +26,9 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
     private let twoFingers: () -> Bool
     /// Whether the layout's Mission Control is open: the wheel and two fingers scroll it, whatever the settings and the keys.
     private let overMissionControl: () -> Bool
+    /// Whether the pointer is over a Dock whose layout may scroll now: the wheel and two fingers scroll it, whatever the settings and the keys.
+    private let overDock: () -> Bool
+    private var dockScroll = DockScroll()
     /// Whether a zone's Mission Control is open: a scroll the app does not use is kept from it, or the system enlarges the card under the pointer.
     private let overZoneMissionControl: () -> Bool
     /// How many fingers touch the trackpad: there only exactly two fingers scroll (three and four are `MultitouchSwipes`').
@@ -45,7 +48,7 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
     private var wheelSwipeOpen = false
     private lazy var wheelIdle = WheelIdle { [weak self] in self?.endWheelSwipe() }
 
-    init(gain: @escaping () -> CGFloat, twoFingers: @escaping () -> Bool, overMissionControl: @escaping () -> Bool, overZoneMissionControl: @escaping () -> Bool, fingers: @escaping () -> Int,
+    init(gain: @escaping () -> CGFloat, twoFingers: @escaping () -> Bool, overMissionControl: @escaping () -> Bool, overDock: @escaping () -> Bool, overZoneMissionControl: @escaping () -> Bool, fingers: @escaping () -> Int,
          crowded: @escaping () -> Bool, grid: @escaping () -> Bool, layoutGrid: @escaping () -> Bool, wheelMode: @escaping () -> WheelMode?,
          target: @escaping () -> ScrollSwitchTarget?) {
         self.wheelMode = wheelMode
@@ -55,6 +58,7 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         self.gain = gain
         self.twoFingers = twoFingers
         self.overMissionControl = overMissionControl
+        self.overDock = overDock
         self.overZoneMissionControl = overZoneMissionControl
         self.fingers = fingers
         self.target = target
@@ -105,7 +109,9 @@ final class EventTapScrollSwitch: ScrollSwitchListening {
         let wheel = kind == .notch || kind == .smooth
         // The end of a swipe and the glide after it have no fingers on the trackpad any more; they go on with the swipe they belong to.
         let touching = kind.reachesMissionControl(phase: Int(phase), momentum: Int(momentum), fingers: fingers)
+        let onDock = dockScroll.takes(kind, phase: Int(phase), overDock: overDock)
         var aimed: ScrollSwitchTarget? = (touching && overMissionControl() ? .strip : nil) ?? (wheel || freeSpin || twoFingers() ? target() : nil)
+            ?? (touching && onDock ? .strip : nil)
         if aimed == .zone, wheel || freeSpin { aimed = nil }   // a wheel does nothing with a zone's keys: it stays the app's
         // The keys were let go (or others taken) in the middle of a swipe: it ends here.
         if inGesture, aimed != gestureTarget {
