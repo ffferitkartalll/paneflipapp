@@ -3551,6 +3551,9 @@ static CFMachPortRef pointerTap;
 static CFRunLoopSourceRef pointerSource;
 static NSInteger pressedZone;
 static CGPoint pressedAt;
+/// Whether the pointer is over a bar, kept for the app as a notification's state: a scroll with no key held moves the layout there.
+static int pointerToken;
+static BOOL pointerOver;
 /// Tells the app a code, through the open file and its notification.
 static void tellApp(NSInteger code) {
     NSString *path = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/PaneFlip/Dock/open"];
@@ -3588,12 +3591,15 @@ static void pointerAt(CGEventType type, CGEventRef event) {
     // An icon (or anything else) dragged over a number is not a pointer on it.
     BOOL free = !dragging && (type != kCGEventLeftMouseDragged || pressedZone);
     NSInteger zone = 0;
+    BOOL over = NO;
     for (PaneFlipBarGroups *state in states) {
         PaneFlipLineFollower *follower = state->follower;
         CALayer *tile = nil;
         NSInteger here = 0;
         CGRect display = CGDisplayBounds([[state->bar valueForKeyPath:@"display.identifier"] unsignedIntValue]);
         BOOL inBar = free && CGRectContainsPoint(display, at) && CGRectContainsPoint([[state->bar valueForKey:@"inBarRect"] rectValue], at);
+        // A bar out of sight (it hides itself, or a full screen app does) may keep its rect: only the Dock's own flag says the pointer came onto it.
+        if (inBar && [[state->bar valueForKey:@"myInBar"] boolValue]) over = YES;
         CGPoint onDisplay = CGPointMake(at.x - display.origin.x, CGRectGetMaxY(display) - at.y);
         for (PaneFlipToolbar *toolbar in buttonsOf(state)) {
             NSInteger button = inBar ? [toolbar buttonAt:onDisplay] : 0;
@@ -3609,6 +3615,7 @@ static void pointerAt(CGEventType type, CGEventRef event) {
         BOOL pressed = here && (down || (type == kCGEventLeftMouseDragged && here == pressedZone));
         if (tile != follower.hovered || (tile && type != kCGEventMouseMoved)) [follower hover:tile pressed:pressed];
     }
+    if (over != pointerOver) notify_set_state(pointerToken, pointerOver = over);
     if (down) { pressedZone = zone; pressedAt = at; }
     if (type != kCGEventLeftMouseUp) return;
     if (zone && zone == pressedZone) {
@@ -3712,6 +3719,8 @@ void DockZoneGroupsStart(void) {
     states = [NSMutableArray array];
     watchMenuActions();
     static int groupsToken;
+    notify_register_check("dev.paneflip.dockPayload.pointer", &pointerToken);
+    notify_set_state(pointerToken, 0);   // the last Dock may have ended with the pointer over it
     notify_register_dispatch("dev.paneflip.dockPayload.groups", &groupsToken, dispatch_get_main_queue(), ^(int token) {
         readGroups();
         readSettings();

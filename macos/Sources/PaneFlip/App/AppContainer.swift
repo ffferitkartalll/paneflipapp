@@ -277,14 +277,16 @@ final class AppContainer {
             guard windows, canLeadGrid() else { return nil }
             return zoneWindows.pointedZone.map { .zone($0) }
         })
+        let dockPointer = DockPayloadPointer()
         let scrollSwitch: ScrollSwitchListening = EventTapScrollSwitch(gain: { [settings] in SystemTrackpadSpeed().scrollGain(multiplier: settings.values.trackpadSpeed) },
                                                        twoFingers: { [settings] in settings.values.trackpadMethod == .keysAndTwoFingers },
                                                        overMissionControl: { layoutMissionControl.isOpen },   // two fingers with no key held scroll its display, as the wheel does
+                                                       overDock: { [coordinator, editor] in dockPointer.isOverDock && !coordinator.placementOnly() && !editor.isShown && !missionControl() },
                                                        overZoneMissionControl: { zoneWindows.isOpen },
                                                        fingers: { fingerSwipes.fingers },
                                                        crowded: { [settings] in settings.values.trackpadMethod == .threeAndFourFingers && fingerSwipes.crowded }, grid: { zoneWindows.isOpen || canLeadGrid() },
-                                                       // With it open, two fingers down with its keys close it.
-                                                       layoutGrid: { [settings, keys] in layoutMissionControl.isOpen ? settings.values.stripScrollKeys.isHeld(using: keys) : canLeadLayoutGrid() }, wheelMode: { wheelModes.mode() }) { [settings, keys, coordinator, editor] in
+                                                       // Only with its keys held, not by a swipe over a Dock; with it open, two fingers down with its keys close it.
+                                                       layoutGrid: { [settings, keys] in settings.values.stripScrollKeys.isHeld(using: keys) && (layoutMissionControl.isOpen || canLeadLayoutGrid()) }, wheelMode: { wheelModes.mode() }) { [settings, keys, coordinator, editor] in
             if layoutMissionControl.isOpen { return .strip }   // the wheel turns the display under the pointer, with no key held
             let v = settings.values
             guard !coordinator.placementOnly(), !editor.isShown else { return nil }
