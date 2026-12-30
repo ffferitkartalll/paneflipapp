@@ -11,6 +11,10 @@ public enum DockZoneGroups {
     public static let scene = -100
     public static func sceneIndex(_ code: Int) -> Int? { code <= scene ? scene - code : nil }
 
+    /// A button of the layout editor in the Dock: the one at `index` of the editor's tools is `editorTool - index` (they end before the scenes begin).
+    public static let editorTool = -20
+    public static func editorToolIndex(_ code: Int) -> Int? { code <= editorTool && code > scene ? editorTool - code : nil }
+
     /// The click on the button of a zone's apps that are not running: the zone's place is the code less this.
     public static let closedApps = 100_000
     public static func closedAppsPlace(_ code: Int) -> Int? { code > closedApps ? code - closedApps : nil }

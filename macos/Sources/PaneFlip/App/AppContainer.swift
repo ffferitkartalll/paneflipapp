@@ -107,7 +107,8 @@ final class AppContainer {
                                       launcherZones: { [repository, screens] in screens.screens().reduce(into: Set<UUID>()) { $0.formUnion(repository.activeLayout(for: $1.key)?.launcherZones ?? []) } },
                                       apps: layoutApps, cards: zoneWindowCards, catalog: apps, installed: FolderInstalledApps(), ignored: { [settings] in Set(settings.values.ignoredApps) })
         engine.add(presenter: launchers)
-        let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings)
+        let editor = EditorController(repository: repository, layouts: layouts, screens: screens, settings: settings,
+                                      dock: DockEditorButtonFile(folder: DockPayloadService.defaultOwnerFile.deletingLastPathComponent()))
         self.editor = editor
         // The apps of every zone of the layouts in use side by side in the Dock; each with the number its layout shows in it.
         let dockProcess = RunningDockProcess(preload: DockPreloadJob(
@@ -137,6 +138,7 @@ final class AppContainer {
                guard all.indices.contains(index) else { return }
                sceneService.select(id: all[index].id)
            },
+           pressEditorTool: { [editor] in editor.press($0) },
            menuItems: { [scenes] in AppMenu.dockItems(scenes: scenes.scenes, active: scenes.activeScene.id) },
            focusedZone: { [coordinator] in coordinator.focusedZoneID },
            zoneSpans: { [planner, unowned engine] display, offset in

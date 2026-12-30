@@ -18,6 +18,9 @@ final class EditorModel {
     /// Zone being dragged onto a neighbour to merge, and where the pointer is.
     var mergeSource: UUID?
     var dragPoint: CGPoint?
+    /// The button whose popover is open, and the place in the view it points at: where the pointer was on the Dock.
+    var popover: EditorTool?
+    var popoverPlace = CGPoint.zero
     /// Where the view rests, in screen widths to the right of the screen's own place: the editor shows one screen's width of the
     /// strip from here, and scrolling moves it from one rest to the next.
     private(set) var offset = 0.0

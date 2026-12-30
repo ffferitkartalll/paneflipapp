@@ -6,15 +6,10 @@ struct EditorView: View {
     let model: EditorModel
     /// The area zones are laid out in, in points: one screen's width of the editor stands for it.
     let area: CGSize
-    @State private var showShapes = false
-    @State private var showGrid = false
+    /// The buttons the Dock is to show, at first and whenever they change.
+    let onButtons: ([DockEditorButton]) -> Void
     @State private var gridRows = 1
     @State private var gridColumns = 1
-    @State private var showSpacing = false
-    @State private var showInfo = false
-    /// The pointer is at the top of the screen, where the buttons are: they show only then, and while one of their popovers is open.
-    @State private var overControls = false
-    @State private var controlsWidth: CGFloat = 800
     /// The zone whose aspect-ratio list is open.
     @State private var aspectZone: UUID?
     /// Within this many points of the centre, a new or dragged divider snaps to exactly 50 %.
@@ -102,9 +97,10 @@ struct EditorView: View {
                     aspectButton(z, in: rect, screen: screenRect)
                 }
 
-                controls
+                toolPopover
             }
             .animation(.smooth(duration: 0.4), value: model.offset)
+            .onChange(of: model.dockButtons, initial: true) { _, buttons in onButtons(buttons) }
             .coordinateSpace(name: "editor")
         }
     }
@@ -131,7 +127,7 @@ struct EditorView: View {
         Button(action: action) { Image(systemName: symbol).frame(width: 18, height: 18) }
             .buttonStyle(.glass)
             .buttonBorderShape(.circle)
-            .controlSize(.large)   // as large as the buttons along the top
+            .controlSize(.large)
             .frame(width: Self.cornerSide, height: Self.cornerSide)
             .help(help)
     }
@@ -194,9 +190,7 @@ struct EditorView: View {
         .allowsHitTesting(false)
     }
 
-    // MARK: Controls
-
-    private var shapes: some View { shapeList }
+    // MARK: The popovers of the buttons in the Dock
 
     /// Rows and columns of a grid, shown on the layout as the sliders move; Apply keeps it, closing the popover otherwise puts the layout back.
     private var gridMaker: some View {
@@ -211,7 +205,7 @@ struct EditorView: View {
                 Spacer()
                 Button("Apply") {
                     model.applyGrid()
-                    showGrid = false
+                    model.popover = nil
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -220,7 +214,11 @@ struct EditorView: View {
         .frame(width: 340)
         .onChange(of: gridRows) { model.previewGrid(rows: gridRows, columns: gridColumns) }
         .onChange(of: gridColumns) { model.previewGrid(rows: gridRows, columns: gridColumns) }
-        .onAppear { model.previewGrid(rows: gridRows, columns: gridColumns) }
+        .onAppear {
+            gridRows = 1
+            gridColumns = 1
+            model.previewGrid(rows: gridRows, columns: gridColumns)
+        }
         .onDisappear { model.cancelGrid() }
     }
 
@@ -230,7 +228,7 @@ struct EditorView: View {
                 ForEach(LayoutPreset.suggested(for: area)) { preset in
                     Button {
                         model.useShape(preset)
-                        showShapes = false
+                        model.popover = nil
                     } label: {
                         LayoutMiniature(root: preset.root, screenSize: area, width: 120)
                     }
@@ -259,62 +257,22 @@ struct EditorView: View {
         .frame(width: 340)
     }
 
-    private var controls: some View {
-        VStack(spacing: 12) {
-            GlassEffectContainer(spacing: 12) {
-                HStack(spacing: 12) {
-                    Button { model.close() } label: { Label("Close", systemImage: "xmark") }
-                        .buttonStyle(.glass)
-                    Button { model.undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                        .buttonStyle(.glass)
-                        .keyboardShortcut("z", modifiers: .command)
-                        .disabled(!model.canUndo)
-                    Button { model.redo() } label: { Label("Redo", systemImage: "arrow.uturn.forward") }
-                        .buttonStyle(.glass)
-                        .keyboardShortcut("z", modifiers: [.command, .shift])
-                        .disabled(!model.canRedo)
-                    Button { showShapes = true } label: { Label("Layouts", systemImage: "square.grid.2x2") }
-                        .buttonStyle(.glass)
-                        .popover(isPresented: $showShapes) { shapes }
-                    Button { gridRows = 1; gridColumns = 1; showGrid = true } label: { Label("Grid", systemImage: "square.grid.3x3") }
-                        .buttonStyle(.glass)
-                        .popover(isPresented: $showGrid) { gridMaker }
-                    Button { showSpacing = true } label: { Label("Spacing", systemImage: "slider.horizontal.3") }
-                        .buttonStyle(.glass)
-                        .popover(isPresented: $showSpacing) { spacing }
-                    Button { model.reset() } label: { Label("Reset", systemImage: "arrow.counterclockwise") }
-                        .buttonStyle(.glass)
-                    Button { showInfo = true } label: { Label("Info", systemImage: "info.circle") }
-                        .buttonStyle(.glass)
-                        .popover(isPresented: $showInfo) { info }
-                    // A screen is added only where there is none beyond that edge: with the view at the outermost screen on that side.
-                    Button { model.addLeading() } label: { Label("Add a screen on the left", systemImage: "arrow.left.to.line") }
-                        .buttonStyle(.glass)
-                        .disabled(!model.canAddLeading)
-                    Button { model.addTrailing() } label: { Label("Add a screen on the right", systemImage: "arrow.right.to.line") }
-                        .buttonStyle(.glass)
-                        .disabled(!model.canAddTrailing)
-                    if model.editedArea != nil {
-                        Button { model.removeEditedArea() } label: { Label("Remove screen", systemImage: "trash") }
-                            .buttonStyle(.glass)
-                    }
-                    Button { model.apply() } label: { Label("Apply", systemImage: "checkmark") }
-                        .buttonStyle(.glassProminent)
-                        .keyboardShortcut(.defaultAction)
+    /// The popover of a button in the Dock, at the edge of the view nearest to it.
+    private var toolPopover: some View {
+        @Bindable var model = model
+        let place = model.popoverPlace
+        let edge: Edge = place.x <= 0 ? .trailing : place.x >= area.width ? .leading : .top
+        return Color.clear.frame(width: 1, height: 1)
+            .popover(item: $model.popover, arrowEdge: edge) { tool in
+                switch tool {
+                case .layouts: shapeList
+                case .grid: gridMaker
+                case .spacing: spacing
+                default: info
                 }
             }
-            .controlSize(.large)
-            .opacity(overControls || showShapes || showGrid || showSpacing || showInfo ? 1 : 0)
-            .animation(.easeOut(duration: 0.15), value: overControls)
-            .fixedSize()   // every button at its full title, in every language
-            .padding(.top, 28).padding(.horizontal, 40)
-            .frame(height: Self.controlsHeight, alignment: .top)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { controlsWidth = $0 }
-            .contentShape(Rectangle())
-            .onHover { overControls = $0 }
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
+            .position(x: min(max(place.x, 1), area.width - 1), y: min(max(place.y, 1), area.height - 1))   // whole inside the view: no popover opens at a place out of it
+            .allowsHitTesting(false)
     }
 
     /// How the editor is used, shown on request: the lines of the hint, and the one about the screens beyond the edges when the layout has any.
@@ -328,13 +286,6 @@ struct EditorView: View {
         .multilineTextAlignment(.center)
         .font(.callout).foregroundStyle(.secondary)
         .padding(14)
-    }
-
-    /// The room of the row of buttons at the top, as wide as the row is: the pointer in it shows them, and no zone is split by a click there.
-    private static let controlsHeight: CGFloat = 90
-
-    private func controlsRect(_ size: CGSize) -> CGRect {
-        CGRect(x: (size.width - controlsWidth) / 2, y: 0, width: controlsWidth, height: Self.controlsHeight)
     }
 
     // MARK: Merge
@@ -351,8 +302,7 @@ struct EditorView: View {
         DragGesture(minimumDistance: 10, coordinateSpace: .named("editor"))
             .onChanged { v in
                 if model.mergeSource == nil {
-                    guard !controlsRect(area.size).contains(v.startLocation),
-                          let z = zones.first(where: { $0.rect.contains(v.startLocation) }) else { return }
+                    guard let z = zones.first(where: { $0.rect.contains(v.startLocation) }) else { return }
                     model.mergeSource = z.id
                     model.hover = nil
                 }
@@ -402,7 +352,6 @@ struct EditorView: View {
     }
 
     private func splitTarget(at p: CGPoint, zones: [ZoneRect], dividers: [SplitDivider], size: CGSize) -> SplitTarget? {
-        if controlsRect(size).contains(p) { return nil }
         for d in dividers {
             let near = d.sideBySide
                 ? abs(p.x - d.position) < 14 && p.y >= d.parent.minY && p.y <= d.parent.maxY

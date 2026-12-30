@@ -269,4 +269,38 @@ final class EditorModelTests: XCTestCase {
         editor.undo()
         XCTAssertEqual(editor.root.leafIDs, [a], "one undo step for the whole drag")
     }
+
+    func testTheDocksButtonsFollowWhatCanBeDone() {
+        let editor = model()
+        func enabled(_ tool: EditorTool) -> Bool? { editor.dockButtons.first { $0.code == DockZoneGroups.editorTool - tool.rawValue }?.isEnabled }
+        XCTAssertEqual(enabled(.undo), false)
+        XCTAssertEqual(editor.dockButtons.indices.filter { editor.dockButtons[$0].symbol == "|" }, [1, editor.dockButtons.count - 2])
+        XCTAssertNil(enabled(.removeScreen), "there is no screen beyond an edge to remove")
+        editor.press(.undo)   // a dimmed button does nothing
+        XCTAssertFalse(editor.canRedo)
+
+        editor.press(.addLeading)
+        XCTAssertEqual(enabled(.undo), true)
+        XCTAssertEqual(enabled(.removeScreen), true)
+        editor.press(.undo)
+        XCTAssertEqual(enabled(.redo), true)
+    }
+
+    func testAButtonOpensAndClosesItsPopoverAndAGridOnlyLookedAtGoesBackFirst() {
+        let a = UUID()
+        var applied: StripLayout?
+        let editor = EditorModel(strip: StripLayout(root: .leaf(a)), onApply: { applied = $0.strip }, onClose: {})
+        editor.press(.grid)
+        XCTAssertEqual(editor.popover, .grid)
+        editor.press(.info)
+        XCTAssertEqual(editor.popover, .info)
+        editor.press(.info)
+        XCTAssertNil(editor.popover)
+
+        editor.press(.grid)
+        editor.previewGrid(rows: 2, columns: 2)
+        editor.press(.apply)
+        XCTAssertEqual(applied?.root.leafIDs, [a])
+        XCTAssertNil(editor.popover)
+    }
 }
